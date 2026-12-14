@@ -117,6 +117,8 @@ export function findWeeding(p: Paths, today: string): WeedingResult {
   return { flags, counts, due: flags.length > FLAG_THRESHOLD || (flags.length > 0 && stale) };
 }
 
+export const WEEDING_DUE_LINE = "weeding due: run job:curate for a weeding pass, listed in .machine/weeding.md";
+
 export const plural = (n: number): string => `${n} ${n === 1 ? "flag" : "flags"}`;
 
 export function writeWeeding(p: Paths, result: WeedingResult): void {
