@@ -8,6 +8,15 @@ behavior may change without notice.
 
 ## [Unreleased]
 
+### 2.0.0-alpha.0
+
+SuperBrain 2 replaces the plugin engine with a plain-Markdown store, a Librarian agent and a single-file CLI.
+
+- Removed: the distiller, the background reconcile process, the SQLite and vector index, the MCP server, per-tool-call
+  capture hooks and every native dependency.
+- Added: `superbrain` CLI (`init`, `lint`, `gate`, `finalise`, `index`, `doctor`, `install`, `uninstall`, `version`),
+  bundled to `dist/superbrain.mjs` with no install-time dependencies, and the adapter framework under `src/adapters/`.
+
 ## 0.8.1: a reliable first-run upgrade
 
 Fixes the rough first session after upgrading to the 0.8 line. The embedding model is now fetched during the one-time native-dependency bootstrap (in the background) instead of lazily inside a short-lived hook, so semantic recall is ready by your next session rather than racing a download mid-conversation. The download itself is hardened: it follows HuggingFace's relative redirects (a relative redirect on the tokenizer previously crashed the fetch), verifies each file's size before committing it (a truncated download can no longer leave a half-written model that silently pins recall to keyword-only), cleans up stale partial downloads, and serializes concurrent fetches. The one-time setup notice now says that recall and the session brief are warming up, so a fresh install no longer silently falls back to reading the vault by hand.
