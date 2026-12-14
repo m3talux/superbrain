@@ -114,15 +114,9 @@ describe.each<Scope>(["user", "project"])("claude-code adapter, %s scope", (scop
 
   it("a second install changes nothing", () => {
     claudeCode.install(ctxFor(scope));
-    const stable = () => {
-      const s = snapshot(sb.root);
-      const manifest = JSON.parse(s[path.join("sbhome", "installed.json")]);
-      s[path.join("sbhome", "installed.json")] = JSON.stringify(manifest.entries.map((e: { path: string }) => JSON.stringify(e)).sort());
-      return s;
-    };
-    const first = stable();
+    const first = snapshot(sb.root);
     claudeCode.install(ctxFor(scope));
-    expect(stable()).toEqual(first);
+    expect(snapshot(sb.root)).toEqual(first);
     const settings = readJson(settingsFile(scope));
     expect(settings.hooks.SessionStart).toHaveLength(1);
     expect(settings.hooks.PreToolUse).toHaveLength(1);

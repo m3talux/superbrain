@@ -90,7 +90,7 @@ describe("opencode adapter", () => {
         opencode.install(ctx(scope));
         const r = roots(scope);
         const before = [fs.readFileSync(r.agent, "utf8"), fs.readFileSync(r.instructions, "utf8")];
-        const entries = () => readManifest(resolvePaths(sb.env)).entries.map((e) => JSON.stringify(e)).sort();
+        const entries = () => fs.readFileSync(path.join(sb.home, "installed.json"), "utf8");
         const manifest = entries();
         opencode.install(ctx(scope));
         expect([fs.readFileSync(r.agent, "utf8"), fs.readFileSync(r.instructions, "utf8")]).toEqual(before);

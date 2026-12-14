@@ -112,13 +112,9 @@ describe("codex adapter", () => {
 
   it("is idempotent", () => {
     codex.install(ctxFor("user"));
-    const files = () => {
-      const { "sbhome/installed.json": manifest, ...rest } = snapshot(sb.root);
-      return { rest, entries: (JSON.parse(manifest).entries as { path: string }[]).map((e) => e.path).sort() };
-    };
-    const first = files();
+    const first = snapshot(sb.root);
     codex.install(ctxFor("user"));
-    expect(files()).toEqual(first);
+    expect(snapshot(sb.root)).toEqual(first);
     const agents = fs.readFileSync(path.join(sb.userHome, ".codex", "AGENTS.md"), "utf8");
     expect(agents.split(BLOCK_START).length).toBe(2);
   });

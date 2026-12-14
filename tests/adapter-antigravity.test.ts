@@ -115,10 +115,7 @@ describe("antigravity adapter", () => {
           const all = snapshot(sb.root);
           return Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith("sbhome/")));
         };
-        const entries = () =>
-          (JSON.parse(fs.readFileSync(path.join(sb.home, "installed.json"), "utf8")).entries as { path: string; kind: string }[])
-            .map((e) => `${e.kind} ${e.path}`)
-            .sort();
+        const entries = () => fs.readFileSync(path.join(sb.home, "installed.json"), "utf8");
         antigravity.install(ctxFor(scope));
         const first = harnessFiles();
         const recorded = entries();
