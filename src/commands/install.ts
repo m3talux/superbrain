@@ -27,6 +27,16 @@ function copyTree(from: string, to: string): void {
   fs.cpSync(from, to, { recursive: true });
 }
 
+const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
+
+function shimScript(ctx: CommandContext): string {
+  const p = ctx.paths;
+  const defaults: Array<[string, string]> = [["SUPERBRAIN_HOME", p.home]];
+  if (ctx.env.SUPERBRAIN_STORE) defaults.push(["SUPERBRAIN_STORE", p.store]);
+  const lines = defaults.map(([name, value]) => `if [ -z "\${${name}:-}" ]; then ${name}=${shellQuote(value)}; export ${name}; fi`);
+  return `#!/bin/sh\n${lines.join("\n")}\nexec node ${shellQuote(p.appFile)} "$@"\n`;
+}
+
 function installCore(ctx: CommandContext): void {
   const p = ctx.paths;
   const source = appSource();
@@ -37,7 +47,7 @@ function installCore(ctx: CommandContext): void {
   const content = contentDir(ctx.env);
   if (content && path.resolve(content) !== path.resolve(p.appDir, "content")) copyTree(content, path.join(p.appDir, "content"));
   else if (!content) ctx.err("superbrain install: warning: no packaged content found; adapters that need it will fail\n");
-  atomicWrite(p.shim, `#!/bin/sh\nexec node "${p.appFile}" "$@"\n`, 0o755);
+  atomicWrite(p.shim, shimScript(ctx), 0o755);
   fs.chmodSync(p.shim, 0o755);
   recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.appFile });
   recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.shim });
