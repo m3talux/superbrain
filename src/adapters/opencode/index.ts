@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   fillPlaceholders,
   installSkillFolder,
+  planKeeps,
   readCharter,
   readInstruction,
   readSkills,
@@ -48,7 +49,7 @@ function agentContent(ctx: AdapterContext): string {
 }
 
 function contractText(ctx: AdapterContext, p: Places): string {
-  const filled = readInstruction(ctx.env, "driving-contract").replaceAll("{{HOW_TO_CALL_LIBRARIAN}}", HOW_TO_CALL);
+  const filled = readInstruction(ctx.env, "driving-contract").replaceAll("{{HOW_TO_CALL_LIBRARIAN}}", () => HOW_TO_CALL);
   return fillPlaceholders(filled, ctx, { charterPath: p.agentFile }).replace(/\n+$/, "");
 }
 
@@ -59,9 +60,15 @@ export const opencode: Adapter = {
   detect: (ctx) => fs.existsSync(path.join(ctx.userHome, ".config", "opencode")) || fs.existsSync(path.join(ctx.projectDir, ".opencode")),
   plan(ctx): AdapterPlan {
     const p = places(ctx);
+    const blocks = [{ path: p.instructionFile, text: contractText(ctx, p) }];
     return {
-      files: [{ path: p.agentFile, content: agentContent(ctx) }, { path: p.pluginFile, content: pluginSource(ctx.paths.shim) }, ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile })],
-      blocks: [{ path: p.instructionFile, text: contractText(ctx, p) }],
+      files: [
+        { path: p.agentFile, content: agentContent(ctx) },
+        { path: p.pluginFile, content: pluginSource(ctx.paths.shim) },
+        ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile }),
+        ...planKeeps(ctx, blocks, []),
+      ],
+      blocks,
       notes: [
         `plugin ${p.pluginFile} runs session open when OpenCode loads it and adds the output to the model's context on the first turn only`,
         "no pre-write gate (the plugin documentation does not show a write tool's input fields) and no finalise hook (no event identifies the Librarian finishing); the driving contract tells the host to run finalise",

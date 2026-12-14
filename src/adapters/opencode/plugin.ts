@@ -35,17 +35,21 @@ function openSession() {
 export default Plugin.define({
   id: "superbrain",
   async setup(ctx) {
-    let pending = openSession()
-    if (pending === "") return
-    await ctx.session.hook("context", (event) => {
+    try {
+      let pending = openSession()
       if (pending === "") return
-      try {
-        event.system.push({ type: "text", text: pending })
-      } catch (e) {
-        warn("could not add the memory digest (" + (e && e.message) + ").")
-      }
-      pending = ""
-    })
+      await ctx.session.hook("context", (event) => {
+        if (pending === "") return
+        try {
+          event.system.push({ type: "text", text: pending })
+        } catch (e) {
+          warn("could not add the memory digest (" + (e && e.message) + ").")
+        }
+        pending = ""
+      })
+    } catch (e) {
+      warn("could not register the memory digest (" + String(e && e.message).split("\\n")[0] + ").")
+    }
   },
 })
 `;

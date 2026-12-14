@@ -1,3 +1,5 @@
+import { nodeCommand, withShim } from "../shared.js";
+
 export const HOOK_FILE = "superbrain.json";
 
 export type HookEvent = "session-start";
@@ -48,11 +50,11 @@ try {
 `;
 
 export function hookScript(_event: HookEvent, shim: string): string {
-  return SESSION_START.replace("__SHIM__", JSON.stringify(shim));
+  return withShim(SESSION_START, shim);
 }
 
 export function hookConfig(script: string): string {
-  const command = `node "${script}"`;
-  const entry = { type: "command", bash: command, powershell: command, cwd: ".", timeoutSec: 30 };
+  const powershell = `node '${script.replace(/'/g, "''")}'`;
+  const entry = { type: "command", bash: nodeCommand(script), powershell, cwd: ".", timeoutSec: 30 };
   return `${JSON.stringify({ version: 1, hooks: { sessionStart: [entry] } }, null, 2)}\n`;
 }

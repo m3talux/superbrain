@@ -96,3 +96,36 @@ describe("opencode plugin", () => {
     expect(e.system[0].text).toBe("ok");
   });
 });
+
+describe("opencode plugin: failure handling and awkward paths", () => {
+  it("prints one line and registers nothing when the host's hook call rejects", async () => {
+    const mod = await load(fakeShim("echo ok"), 6);
+    const lines: string[] = [];
+    const real = console.error;
+    console.error = (...a: unknown[]) => void lines.push(a.join(" "));
+    try {
+      await expect(mod.default.setup({ session: { hook: async () => Promise.reject(new Error("no such hook\nsecond line")) } })).resolves.toBeUndefined();
+    } finally {
+      console.error = real;
+    }
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^superbrain: /);
+    expect(lines[0]).not.toContain("\n");
+  });
+
+  it("does not reject when the host gives it no session at all", async () => {
+    const mod = await load(fakeShim("echo ok"), 7);
+    const real = console.error;
+    console.error = () => {};
+    try {
+      await expect(mod.default.setup({})).resolves.toBeUndefined();
+    } finally {
+      console.error = real;
+    }
+  });
+
+  it("embeds a shim path holding replacement patterns as text", () => {
+    const shim = "/Users/a$&b$'c$$d \"q\" `t`/bin/superbrain";
+    expect(pluginSource(shim)).toContain(`const SHIM = ${JSON.stringify(shim)}`);
+  });
+});

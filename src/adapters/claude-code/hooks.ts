@@ -1,3 +1,5 @@
+import { guardedBody, withShim } from "../shared.js";
+
 export const LIBRARIAN_AGENT = "superbrain-librarian";
 
 export type HookEvent = "session-start" | "pre-write" | "subagent-stop";
@@ -81,5 +83,5 @@ if (failure) {
 const BODIES: Record<HookEvent, string> = { "session-start": SESSION_START, "pre-write": PRE_WRITE, "subagent-stop": SUBAGENT_STOP };
 
 export function hookScript(event: HookEvent, shim: string): string {
-  return `${PRELUDE.replace("__SHIM__", JSON.stringify(shim))}${BODIES[event]}`;
+  return `${withShim(PRELUDE, shim)}${guardedBody(BODIES[event])}`;
 }

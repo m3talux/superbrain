@@ -101,9 +101,9 @@ describe("codex adapter", () => {
     codex.install(ctxFor("user"));
     for (const f of plan.files) expect(fs.readFileSync(f.path, "utf8")).toBe(f.content);
     for (const b of plan.blocks) expect(fs.readFileSync(b.path, "utf8")).toContain(b.text.trim());
-    const hooksJson = path.join(sb.userHome, ".codex", "hooks.json");
     const written = [
-      ...Object.keys(snapshot(sb.userHome)).map((r) => path.join(sb.userHome, r)).filter((f) => f !== hooksJson),
+      ...Object.keys(snapshot(sb.userHome)).map((r) => path.join(sb.userHome, r)),
+      ...Object.keys(snapshot(path.join(sb.home, "backups"))).map((r) => path.join(sb.home, "backups", r)),
       path.join(sb.home, "librarian", "charter.md"),
       ...Object.keys(snapshot(path.join(sb.home, "hooks"))).map((r) => path.join(sb.home, "hooks", r)),
     ];
@@ -160,7 +160,7 @@ describe.each<"user" | "project">(["user", "project"])("codex adapter hooks, %s 
     codex.install(ctxFor(scope));
     expect(fs.readFileSync(script(), "utf8")).toContain("session");
     expect(readJson(hooksFile(scope))).toEqual({
-      hooks: { SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: `node "${script()}"` }] }] },
+      hooks: { SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: `node '${script()}'` }] }] },
     });
     expect(fs.existsSync(path.join(sb.userHome, ".codex", "config.toml"))).toBe(false);
   });

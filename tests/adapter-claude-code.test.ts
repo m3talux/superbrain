@@ -90,7 +90,7 @@ describe.each<Scope>(["user", "project"])("claude-code adapter, %s scope", (scop
     expect(fs.readdirSync(hooksDir).sort()).toEqual(["claude-code-pre-write.mjs", "claude-code-session-start.mjs", "claude-code-settings.json", "claude-code-subagent-stop.mjs"]);
 
     const settings = readJson(settingsFile(scope));
-    expect(settings.hooks.SessionStart[0].hooks[0]).toEqual({ type: "command", command: `node "${path.join(hooksDir, "claude-code-session-start.mjs")}"` });
+    expect(settings.hooks.SessionStart[0].hooks[0]).toEqual({ type: "command", command: `node '${path.join(hooksDir, "claude-code-session-start.mjs")}'` });
     expect(settings.hooks.PreToolUse[0].matcher).toBe("Write");
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toContain("claude-code-pre-write.mjs");
     expect(settings.hooks.SubagentStop[0].matcher).toBe("superbrain-librarian");

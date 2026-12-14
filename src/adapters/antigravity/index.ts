@@ -1,16 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
-import { atomicWrite } from "../../core/atomic.js";
 import {
+  fileListText,
   fillPlaceholders,
   installSkillFolder,
+  mergedJson,
+  nodeCommand,
+  planKeeps,
   readCharter,
+  readFileList,
   readInstruction,
   readSkills,
   removeRecorded,
   skillFiles,
+  uninstallJsonFiles,
   writeManagedBlock,
   writeManagedFile,
+  writeMergedJson,
+  type JsonDoc,
 } from "../shared.js";
 import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 import { hookScript, type HookEvent } from "./hooks.js";
@@ -39,7 +46,7 @@ const HOOKS: { event: HookEvent; antigravityEvent: string }[] = [
 const hooksDir = (ctx: AdapterContext) => path.join(ctx.paths.home, "hooks");
 const script = (ctx: AdapterContext, event: HookEvent) => path.join(hooksDir(ctx), `${ID}-${event}.mjs`);
 const sidecar = (ctx: AdapterContext) => path.join(hooksDir(ctx), `${ID}-hooks-files.json`);
-const command = (file: string) => `node "${file}"`;
+const command = nodeCommand;
 
 function layout(ctx: Pick<AdapterContext, "scope" | "userHome" | "projectDir">): Layout {
   if (ctx.scope === "user") {
@@ -62,65 +69,36 @@ function layout(ctx: Pick<AdapterContext, "scope" | "userHome" | "projectDir">):
 
 type HookGroup = Record<string, { type?: string; command?: string }[]>;
 
-interface ParsedHooks {
-  hooks: Record<string, unknown>;
-  indent: string | number;
-  newline: boolean;
-}
-
-function parseHooks(file: string): ParsedHooks | null {
-  if (!fs.existsSync(file)) return null;
-  const text = fs.readFileSync(file, "utf8");
-  let hooks: unknown;
-  try {
-    hooks = JSON.parse(text);
-  } catch (e) {
-    throw new Error(`${file} is not valid JSON (${(e as Error).message}); fix it, then run install again. Nothing was changed`);
-  }
-  if (!hooks || typeof hooks !== "object" || Array.isArray(hooks)) throw new Error(`${file} is not a JSON object; nothing was changed`);
-  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? 2;
-  return { hooks: hooks as Record<string, unknown>, indent, newline: text.endsWith("\n") };
-}
-
-function writeHooks(file: string, p: ParsedHooks): void {
-  atomicWrite(file, `${JSON.stringify(p.hooks, null, p.indent)}${p.newline ? "\n" : ""}`);
-}
-
 function ourGroup(ctx: AdapterContext): HookGroup {
   return Object.fromEntries(HOOKS.map((h) => [h.antigravityEvent, [{ type: "command", command: command(script(ctx, h.event)) }]]));
 }
 
-function stripGroup(ctx: AdapterContext, hooks: Record<string, unknown>): void {
+function stripGroup(ctx: AdapterContext, hooks: JsonDoc, original: JsonDoc): void {
   const group = hooks[GROUP];
   if (!group || typeof group !== "object" || Array.isArray(group)) return;
-  const ours = new Set(HOOKS.map((h) => command(script(ctx, h.event))));
+  const ours = new Set(ourCommands(ctx));
+  const hadEvents = (original[GROUP] && typeof original[GROUP] === "object" ? original[GROUP] : {}) as Record<string, unknown>;
   const g = group as Record<string, unknown>;
+  let touched = false;
   for (const [event, entries] of Object.entries(g)) {
     if (!Array.isArray(entries)) continue;
     const kept = entries.filter((e) => !(e && typeof e === "object" && ours.has((e as { command?: string }).command ?? "")));
-    if (kept.length === 0) delete g[event];
+    if (kept.length === entries.length) continue;
+    touched = true;
+    if (kept.length === 0 && !(event in hadEvents)) delete g[event];
     else g[event] = kept;
   }
-  if (Object.keys(g).length === 0) delete hooks[GROUP];
+  if (touched && Object.keys(g).length === 0 && !(GROUP in original)) delete hooks[GROUP];
 }
 
-function readSidecar(file: string): string[] {
-  try {
-    const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { files?: unknown };
-    return Array.isArray(raw.files) ? raw.files.map(String) : [];
-  } catch {
-    return [];
-  }
-}
+const ourCommands = (ctx: AdapterContext): string[] => HOOKS.map((h) => command(script(ctx, h.event)));
 
-function hooksFiles(ctx: AdapterContext): string[] {
-  return [...new Set([...readSidecar(sidecar(ctx)), layout(ctx).hooksFile])].sort();
-}
+const hooksFiles = (ctx: AdapterContext): string[] => [...new Set([...readFileList(sidecar(ctx)), layout(ctx).hooksFile])].sort();
 
 function mergedHooks(ctx: AdapterContext, file: string): string {
-  const target = parseHooks(file) ?? { hooks: {}, indent: 2, newline: true };
-  target.hooks[GROUP] = ourGroup(ctx);
-  return `${JSON.stringify(target.hooks, null, target.indent)}${target.newline ? "\n" : ""}`;
+  return mergedJson(file, (doc) => {
+    doc[GROUP] = ourGroup(ctx);
+  });
 }
 
 function build(ctx: AdapterContext) {
@@ -129,7 +107,7 @@ function build(ctx: AdapterContext) {
   const agent = `---\nname: librarian\ndescription: ${AGENT_DESCRIPTION}\n---\n${fillPlaceholders(readCharter(ctx.env), ctx, values)}`;
   const block = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, values);
   const scripts = HOOKS.map((h) => ({ path: script(ctx, h.event), content: hookScript(h.event, ctx.paths.shim) }));
-  const record = { path: sidecar(ctx), content: `${JSON.stringify({ files: hooksFiles(ctx) }, null, 2)}\n` };
+  const record = { path: sidecar(ctx), content: fileListText(sidecar(ctx), where.hooksFile) };
   return { where, values, agent, block, hookFiles: [...scripts, record] };
 }
 
@@ -141,9 +119,11 @@ export const antigravity: Adapter = {
     fs.existsSync(path.join(userHome, ".gemini")) || fs.existsSync(path.join(projectDir, ".agents", "agents")),
   plan(ctx): AdapterPlan {
     const { where, values, agent, block, hookFiles } = build(ctx);
+    const blocks = [{ path: where.instruction, text: block }];
+    const hooks = { path: where.hooksFile, content: mergedHooks(ctx, where.hooksFile) };
     return {
-      files: [{ path: where.agent, content: agent }, ...skillFiles(ctx, where.skills, values), ...hookFiles, { path: where.hooksFile, content: mergedHooks(ctx, where.hooksFile) }],
-      blocks: [{ path: where.instruction, text: block }],
+      files: [{ path: where.agent, content: agent }, ...skillFiles(ctx, where.skills, values), ...hookFiles, hooks, ...planKeeps(ctx, blocks, [hooks])],
+      blocks,
       notes: [
         `merge a "${GROUP}" group with a session start hook into ${where.hooksFile}`,
         "the pre-write gate is not installed: the PreToolUse refusal and the file path and content fields of a write are not documented precisely enough",
@@ -157,27 +137,17 @@ export const antigravity: Adapter = {
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID, skill.name, where.skills, values);
     writeManagedBlock(ctx, ID, where.instruction, block);
     for (const f of hookFiles) writeManagedFile(ctx, ID, f.path, f.content);
-    if (ctx.dryRun) return;
-    atomicWrite(where.hooksFile, merged);
+    writeMergedJson(ctx, ID, where.hooksFile, merged);
   },
   uninstall(ctx) {
-    const removed: string[] = [];
-    if (!ctx.dryRun) {
-      for (const file of hooksFiles(ctx)) {
-        let parsed: ParsedHooks | null;
-        try {
-          parsed = parseHooks(file);
-        } catch {
-          continue;
-        }
-        if (!parsed) continue;
-        stripGroup(ctx, parsed.hooks);
-        if (Object.keys(parsed.hooks).length === 0) {
-          fs.rmSync(file);
-          removed.push(file);
-        } else writeHooks(file, parsed);
-      }
-    }
-    return [...removed, ...removeRecorded(ctx, ID)];
+    const ours = ourCommands(ctx);
+    const json = ctx.dryRun
+      ? { removed: [], keep: [] }
+      : uninstallJsonFiles(ctx, hooksFiles(ctx), {
+          strip: (doc, original) => stripGroup(ctx, doc, original),
+          ours,
+          held: [...HOOKS.map((h) => script(ctx, h.event)), sidecar(ctx)],
+        });
+    return [...json.removed, ...removeRecorded(ctx, ID, { keep: json.keep })];
   },
 };

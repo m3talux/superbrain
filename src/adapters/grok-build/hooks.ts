@@ -1,3 +1,5 @@
+import { guardedBody, withShim } from "../shared.js";
+
 export type HookEvent = "session-start" | "terminal-session-start";
 
 const CONTEXT_CAP = 10000;
@@ -60,5 +62,5 @@ if (text !== "") process.stdout.write(text + "\\n");
 const BODIES: Record<HookEvent, string> = { "session-start": SESSION_START, "terminal-session-start": TERMINAL_SESSION_START };
 
 export function hookScript(event: HookEvent, shim: string): string {
-  return `${PRELUDE.replace("__SHIM__", JSON.stringify(shim))}${BODIES[event]}`;
+  return `${withShim(PRELUDE, shim)}${guardedBody(BODIES[event])}`;
 }

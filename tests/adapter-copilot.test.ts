@@ -141,7 +141,7 @@ describe("copilot adapter", () => {
       expect(config).toEqual({
         version: 1,
         hooks: {
-          sessionStart: [{ type: "command", bash: `node "${script}"`, powershell: `node "${script}"`, cwd: ".", timeoutSec: 30 }],
+          sessionStart: [{ type: "command", bash: `node '${script}'`, powershell: `node '${script}'`, cwd: ".", timeoutSec: 30 }],
         },
       });
       expect(fs.readdirSync(path.join(sb.home, "hooks"))).toEqual(["copilot-session-start.mjs"]);

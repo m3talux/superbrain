@@ -1,3 +1,5 @@
+import { guardedBody, withShim } from "../shared.js";
+
 const CONTEXT_BUDGET = 9000;
 
 const SESSION_START = `import { spawnSync } from "node:child_process";
@@ -35,6 +37,9 @@ function fit(text) {
   return [...out, note].join("\\n");
 }
 
+`;
+
+const SESSION_START_BODY = `
 const id = sessionId();
 const args = ["session", "open"];
 if (id !== "") args.push("--id", id);
@@ -48,5 +53,5 @@ if (r.error || r.status !== 0) {
 `;
 
 export function sessionStartScript(shim: string): string {
-  return SESSION_START.replace("__SHIM__", JSON.stringify(shim));
+  return `${withShim(SESSION_START, shim)}${guardedBody(SESSION_START_BODY)}`;
 }

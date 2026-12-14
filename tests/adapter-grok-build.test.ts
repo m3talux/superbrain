@@ -173,7 +173,7 @@ describe("grok-build adapter", () => {
 });
 
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
-const hookCommand = (script: string) => `"${process.execPath}" "${script}"`;
+const hookCommand = (script: string) => `node '${script}'`;
 const scriptPath = (name: string) => path.join(sb.home, "hooks", `grok-build-${name}.mjs`);
 
 describe("grok-build agent file wording", () => {
