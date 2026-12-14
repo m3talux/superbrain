@@ -32,9 +32,10 @@ function files(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
 
+// WHY: a kept-original id is the hash of the absolute path it stands for, so it differs between two homes.
 const recorded = (box: Sandbox): string[] =>
   (JSON.parse(fs.readFileSync(path.join(box.home, "installed.json"), "utf8")).entries as Array<{ harness: string; kind: string; path: string }>)
-    .map((e) => `${e.harness} ${e.kind} ${e.path.replaceAll(box.root, "")}`)
+    .map((e) => `${e.harness} ${e.kind} ${e.path.replaceAll(box.root, "").replace(/\/backups\/[0-9a-f]{24}\./, "/backups/<path-hash>.")}`)
     .sort();
 
 describe("install and uninstall run in parallel", () => {
