@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { V1_PLUGIN, v1PluginEnabled } from "../adapters/claude-code/index.js";
+import { LEGACY_PLUGIN, legacyPluginEnabled } from "../adapters/claude-code/index.js";
 import { buildCatalogue } from "../core/catalogue.js";
 import { lintStore } from "../core/lint.js";
 import { readManifest } from "../core/manifest.js";
@@ -69,12 +69,12 @@ export const doctor: Command = {
     for (const [key, g] of groups) ok(`installed ${key}: ${g.files} files${g.blocks > 0 ? `, ${g.blocks} marked block${g.blocks > 1 ? "s" : ""}` : ""}`);
 
     for (const scope of ["user", "project"] as const) {
-      const v1 = v1PluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
-      if (v1.enabled) warn(`${V1_PLUGIN} (SuperBrain 1) is enabled in ${v1.file} (${scope} scope) beside SuperBrain 2, so both sets of hooks would run; disable the old plugin with /plugin`);
+      const legacy = legacyPluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
+      if (legacy.enabled) warn(`${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${legacy.file} (${scope} scope) beside SuperBrain 2, so both sets of hooks would run; disable the old plugin with /plugin`);
     }
 
-    const v1Data = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs.existsSync(path.join(p.home, n)));
-    if (v1Data.length > 0) ok(`v1 data found in ${p.home} (${v1Data.join(", ")}); left untouched`);
+    const legacyData = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs.existsSync(path.join(p.home, n)));
+    if (legacyData.length > 0) ok(`0.x data found in ${p.home} (${legacyData.join(", ")}); left untouched`);
     return failed ? 1 : 0;
   },
 };

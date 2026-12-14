@@ -106,7 +106,7 @@ describe("doctor", () => {
     expect(r.out).toContain("gone.md");
   });
 
-  it.each([["user"], ["project"]])("warns when the v1 plugin is enabled in %s scope", async (scope) => {
+  it.each([["user"], ["project"]])("warns when the 0.x plugin is enabled in %s scope", async (scope) => {
     const project = path.join(sb.root, "project");
     const settings = path.join(scope === "user" ? sb.userHome : project, ".claude", "settings.json");
     fs.mkdirSync(path.dirname(settings), { recursive: true });
@@ -117,7 +117,7 @@ describe("doctor", () => {
     expect(r.code).toBe(0);
   });
 
-  it("says nothing about v1 when its plugin is not enabled", async () => {
+  it("says nothing about 0.x when its plugin is not enabled", async () => {
     const r = await cli(sb, ["doctor"]);
     expect(r.out).not.toContain("superbrain@m3talux");
   });
@@ -133,10 +133,10 @@ describe("doctor", () => {
     expect(r.code).toBe(0);
   });
 
-  it("notes v1 data that is left alone", async () => {
+  it("notes 0.x data that is left alone", async () => {
     fs.mkdirSync(path.join(sb.home, "vault"), { recursive: true });
     const r = await cli(sb, ["doctor"]);
-    expect(r.out).toContain("v1");
+    expect(r.out).toContain("0.x");
   });
 });
 

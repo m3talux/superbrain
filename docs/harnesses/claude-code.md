@@ -38,10 +38,10 @@ and every other entry are untouched. A second install adds nothing. Uninstall re
 a project's `settings.json` when run from another folder) and deletes the file only if it is left empty. If the file is
 not valid JSON, install changes nothing and says so.
 
-## v1 warning
+## 0.x warning
 
-If the SuperBrain 1 plugin (`superbrain@m3talux`) is enabled in the scope's `settings.json` or `settings.local.json`,
-install prints a warning: its hooks and these would both run. The check is exported as `v1PluginEnabled` from
+If the SuperBrain 0.x plugin (`superbrain@m3talux`) is enabled in the scope's `settings.json` or `settings.local.json`,
+install prints a warning: its hooks and these would both run. The check is exported as `legacyPluginEnabled` from
 `src/adapters/claude-code/index.ts` for `doctor`.
 
 ## What it leaves out

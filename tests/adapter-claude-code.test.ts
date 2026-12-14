@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { claudeCode, v1PluginEnabled } from "../src/adapters/claude-code/index.js";
+import { claudeCode, legacyPluginEnabled } from "../src/adapters/claude-code/index.js";
 import type { AdapterContext, Scope } from "../src/adapters/types.js";
 import { resolvePaths } from "../src/core/paths.js";
 import { sandbox, type Sandbox } from "./helpers.js";
@@ -195,27 +195,27 @@ describe("claude-code adapter: uninstall from another working folder", () => {
   });
 });
 
-describe("claude-code adapter: v1 plugin warning", () => {
-  it("v1PluginEnabled reads enabledPlugins in the scope's settings files", () => {
-    expect(v1PluginEnabled(ctxFor("user")).enabled).toBe(false);
+describe("claude-code adapter: 0.x plugin warning", () => {
+  it("legacyPluginEnabled reads enabledPlugins in the scope's settings files", () => {
+    expect(legacyPluginEnabled(ctxFor("user")).enabled).toBe(false);
     fs.mkdirSync(claudeDir("user"), { recursive: true });
     fs.writeFileSync(settingsFile("user"), JSON.stringify({ enabledPlugins: { "superbrain@m3talux": false } }));
-    expect(v1PluginEnabled(ctxFor("user")).enabled).toBe(false);
+    expect(legacyPluginEnabled(ctxFor("user")).enabled).toBe(false);
     fs.writeFileSync(settingsFile("user"), JSON.stringify({ enabledPlugins: { "superbrain@m3talux": true } }));
-    expect(v1PluginEnabled(ctxFor("user"))).toEqual({ enabled: true, file: settingsFile("user") });
-    expect(v1PluginEnabled(ctxFor("project")).enabled).toBe(false);
+    expect(legacyPluginEnabled(ctxFor("user"))).toEqual({ enabled: true, file: settingsFile("user") });
+    expect(legacyPluginEnabled(ctxFor("project")).enabled).toBe(false);
     fs.mkdirSync(claudeDir("project"), { recursive: true });
     fs.writeFileSync(path.join(claudeDir("project"), "settings.local.json"), JSON.stringify({ enabledPlugins: { "superbrain@m3talux": true } }));
-    expect(v1PluginEnabled(ctxFor("project")).enabled).toBe(true);
+    expect(legacyPluginEnabled(ctxFor("project")).enabled).toBe(true);
   });
 
-  it("v1PluginEnabled is false for an unreadable settings file", () => {
+  it("legacyPluginEnabled is false for an unreadable settings file", () => {
     fs.mkdirSync(claudeDir("user"), { recursive: true });
     fs.writeFileSync(settingsFile("user"), "nope");
-    expect(v1PluginEnabled(ctxFor("user")).enabled).toBe(false);
+    expect(legacyPluginEnabled(ctxFor("user")).enabled).toBe(false);
   });
 
-  it("install prints a warning when v1 is enabled, and still installs", () => {
+  it("install prints a warning when 0.x is enabled, and still installs", () => {
     fs.mkdirSync(claudeDir("user"), { recursive: true });
     fs.writeFileSync(settingsFile("user"), JSON.stringify({ enabledPlugins: { "superbrain@m3talux": true } }));
     claudeCode.install(ctxFor("user"));
@@ -225,7 +225,7 @@ describe("claude-code adapter: v1 plugin warning", () => {
     expect(readJson(settingsFile("user")).enabledPlugins).toEqual({ "superbrain@m3talux": true });
   });
 
-  it("install says nothing when v1 is absent", () => {
+  it("install says nothing when 0.x is absent", () => {
     claudeCode.install(ctxFor("user"));
     expect(said).toEqual({ out: "", err: "" });
   });
