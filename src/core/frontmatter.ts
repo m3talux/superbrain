@@ -63,7 +63,7 @@ export function setField(text: string, key: string, value: unknown, opts: { firs
   if (!s) throw new Error("note has no front matter");
   const doc = YAML.parseDocument(s.frontMatter);
   if (doc.errors.length > 0) throw new Error(`front matter is malformed: ${doc.errors[0].message}`);
-  if (doc.contents === null) doc.contents = doc.createNode({}) as typeof doc.contents;
+  if (doc.contents === null) doc.contents = doc.createNode({}) as unknown as typeof doc.contents;
   if (doc.has(key)) {
     doc.set(key, value);
   } else if (opts.first) {

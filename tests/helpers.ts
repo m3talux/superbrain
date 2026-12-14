@@ -54,3 +54,12 @@ export const NOTE = (over: Record<string, string> = {}, body = "# A decision\n\n
     .map(([k, v]) => `${k}: ${v}`);
   return `---\n${lines.join("\n")}\n---\n${body}`;
 };
+
+export function registerTopic(sb: Sandbox, area: string, slug: string, extra: Record<string, string> = {}): void {
+  const file = path.join(sb.store, ".machine", "topics", `${area}.md`);
+  const fields = { topic_type: "general", description: "a topic", borders: "none", aliases: "none", status: "live", decided: "2026-12-01", reason: "needed", ...extra };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const prior = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : `# Topics: ${area}\n`;
+  const entry = `\n## ${slug}\n${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join("\n")}\n`;
+  fs.writeFileSync(file, prior + entry);
+}
