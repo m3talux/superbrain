@@ -1,10 +1,12 @@
 import { FIT_LINES, guardedBody, withShim } from "../shared.js";
 
 export const LIBRARIAN_AGENT = "superbrain-librarian";
+export const FINALISE_SEEN = "claude-code-finalise-seen.json";
 
 export type HookEvent = "session-start" | "pre-write" | "subagent-stop";
 
 const PRELUDE = `import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 
 const SHIM = __SHIM__;
@@ -69,15 +71,26 @@ if (!target) {
 `;
 
 const SUBAGENT_STOP = `
+const SEEN = new URL(${JSON.stringify(FINALISE_SEEN)}, import.meta.url);
 const input = readInput() || {};
 if (typeof input.agent_type === "string" && input.agent_type !== ${JSON.stringify(LIBRARIAN_AGENT)}) process.exit(0);
 const { failure, r } = runShim(["finalise"]);
 if (failure) {
   warn("finalise failed (" + failure + "); run it by hand.");
-} else {
+} else if (r.status !== 0) {
   const report = (r.stdout + r.stderr).trim();
-  const note = r.status === 0 ? "" : "\\nfinalise exited " + r.status + "; act on what it reports.";
-  reply("SubagentStop", "superbrain finalise:\\n" + report + note);
+  const key = crypto.createHash("sha256").update(String(input.session_id || "") + "\\n" + report).digest("hex");
+  let seen = [];
+  try {
+    seen = JSON.parse(fs.readFileSync(SEEN, "utf8"));
+  } catch {}
+  if (!Array.isArray(seen)) seen = [];
+  if (!seen.includes(key)) {
+    try {
+      fs.writeFileSync(SEEN, JSON.stringify([...seen, key].slice(-20)));
+    } catch {}
+    reply("SubagentStop", "superbrain finalise:\\n" + report + "\\nfinalise exited " + r.status + "; act on what it reports.");
+  }
 }
 `;
 

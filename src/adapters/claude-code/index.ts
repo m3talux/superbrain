@@ -20,7 +20,7 @@ import {
   type JsonDoc,
 } from "../shared.js";
 import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
-import { hookScript, LIBRARIAN_AGENT, type HookEvent } from "./hooks.js";
+import { FINALISE_SEEN, hookScript, LIBRARIAN_AGENT, type HookEvent } from "./hooks.js";
 
 const ID = "claude-code";
 export const LEGACY_PLUGIN = "superbrain@m3talux";
@@ -159,6 +159,7 @@ function uninstall(ctx: AdapterContext): string[] {
         ours,
         held: [...HOOKS.map((h) => l.script(h.event)), l.sidecar],
       });
+  if (!ctx.dryRun) fs.rmSync(path.join(l.hooksDir, FINALISE_SEEN), { force: true });
   return [...json.removed, ...removeRecorded(ctx, ID, { keep: json.keep })];
 }
 
