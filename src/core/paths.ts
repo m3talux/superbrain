@@ -22,7 +22,7 @@ export interface HomeConfig {
 }
 
 export interface StoreConfig {
-  format: 2;
+  format: 1;
   areas: string[];
   owner: string | null;
 }
@@ -73,8 +73,8 @@ export function resolvePaths(env: NodeJS.ProcessEnv = process.env): Paths {
 export function readStoreConfig(paths: Paths): StoreConfig | null {
   try {
     const raw = JSON.parse(fs.readFileSync(paths.storeConfig, "utf8")) as Partial<StoreConfig>;
-    if (raw.format !== 2 || !Array.isArray(raw.areas)) return null;
-    return { format: 2, areas: raw.areas.map(String), owner: raw.owner ?? null };
+    if (raw.format !== 1 || !Array.isArray(raw.areas)) return null;
+    return { format: 1, areas: raw.areas.map(String), owner: raw.owner ?? null };
   } catch {
     return null;
   }

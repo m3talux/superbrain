@@ -9,7 +9,7 @@ import { readLogs } from "./log.js";
 import type { Source, SourceFile } from "./source.js";
 import { cutAtHyphen, cutAtWord, demoteHeadings, deriveSummary, firstHeading, isoDate, rewriteLinks, slugify } from "./text.js";
 
-export const SESSION_CONSTANT = "migration-from-superbrain-v1";
+export const SESSION_CONSTANT = "migration-from-superbrain-0.x";
 export const GENERAL_TOPIC = "migrated-notes";
 export const UNFILED_DIR = ".machine/migration/unfiled";
 
@@ -41,7 +41,7 @@ export type FateName = "migrate" | "unfiled" | "skipped" | "already";
 
 export interface Item {
   file: SourceFile;
-  v1type: string;
+  legacyType: string;
   fate: FateName;
   reason?: string;
   dest?: string;
@@ -113,7 +113,7 @@ function statusFor(folder: KindFolder, raw: string | undefined, superseded: bool
 
 export function planMigration(opts: PlanOptions): Plan {
   const { paths, source, area, today } = opts;
-  const label = source.v1 ? "superbrain-v1" : `folder:${path.basename(source.root)}`;
+  const label = source.legacy ? "superbrain-0.x" : `folder:${path.basename(source.root)}`;
   const register = loadRegisters(paths, [area]).get(area);
   const logs = readLogs(paths);
   const handled = new Set<string>();
@@ -133,10 +133,10 @@ export function planMigration(opts: PlanOptions): Plan {
   const take = (folder: string, name: string): boolean => used.has(`${folder}/${name}`) || fs.existsSync(path.join(paths.store, folder, `${name}.md`));
 
   for (const file of source.files) {
-    const item: Item = { file, v1type: "(none)", fate: "unfiled" };
+    const item: Item = { file, legacyType: "(none)", fate: "unfiled" };
     items.push(item);
     if (file.trash) {
-      Object.assign(item, { fate: "skipped", v1type: "(trash)", reason: "soft-deleted in the earlier store" });
+      Object.assign(item, { fate: "skipped", legacyType: "(trash)", reason: "soft-deleted in the earlier store" });
       continue;
     }
     if (file.text === null) {
@@ -150,18 +150,18 @@ export function planMigration(opts: PlanOptions): Plan {
     }
     item.dest = unfiledDest;
     const note = parseNote(file.text);
-    if (note.hasFrontMatter && !note.error) item.v1type = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
-    if (!source.v1) {
-      item.reason = "not a SuperBrain v1 vault, so every note is filed by judgement";
+    if (note.hasFrontMatter && !note.error) item.legacyType = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
+    if (!source.legacy) {
+      item.reason = "not a SuperBrain 0.x vault, so every note is filed by judgement";
       continue;
     }
     if (note.error) {
       item.reason = `the front matter cannot be read (${note.error.split("\n")[0]})`;
       continue;
     }
-    const folder = KIND_OF_TYPE[item.v1type];
+    const folder = KIND_OF_TYPE[item.legacyType];
     if (!folder) {
-      item.reason = item.v1type === "(none)" ? "no type" : `type "${item.v1type}" has no kind of the same meaning`;
+      item.reason = item.legacyType === "(none)" ? "no type" : `type "${item.legacyType}" has no kind of the same meaning`;
       continue;
     }
     const built = buildCandidate(item, folder, note.data, note.body, { paths, register, area, take });
@@ -314,15 +314,15 @@ function render(c: Candidate, opts: PlanOptions, label: string, resolve: (target
   if (c.status === "archived") fields.archive_reason = statusFor(c.folder, c.rawStatus, false).archiveReason;
   fields.migrated_from = label;
   fields.migrated_path = c.item.file.rel;
-  if (c.rawStatus !== undefined && c.rawStatus !== c.status) fields.v1_status = c.rawStatus;
-  if (c.supersededRaw !== undefined && !flexible) fields.v1_superseded_by = c.supersededRaw;
-  if (c.data.project !== undefined && (c.rawProject === undefined || slugify(c.rawProject) !== c.rawProject)) fields.v1_project = c.data.project;
+  if (c.rawStatus !== undefined && c.rawStatus !== c.status) fields.legacy_status = c.rawStatus;
+  if (c.supersededRaw !== undefined && !flexible) fields.legacy_superseded_by = c.supersededRaw;
+  if (c.data.project !== undefined && (c.rawProject === undefined || slugify(c.rawProject) !== c.rawProject)) fields.legacy_project = c.data.project;
   const used = new Set(CONSUMED);
   if (c.folder === "sessions") used.add("session");
   for (const [k, v] of Object.entries(c.data)) {
     if (used.has(k)) continue;
     if (k === "summary" && singleLine(v) !== undefined) continue;
-    fields[`v1_${k}`] = link(v);
+    fields[`legacy_${k}`] = link(v);
   }
   const trimmed = c.body.replace(/^\s*\n/, "");
   const body = c.daily

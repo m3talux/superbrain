@@ -15,7 +15,7 @@ import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 import { hookScript, LIBRARIAN_AGENT, type HookEvent } from "./hooks.js";
 
 const ID = "claude-code";
-export const V1_PLUGIN = "superbrain@m3talux";
+export const LEGACY_PLUGIN = "superbrain@m3talux";
 
 interface HookSpec {
   event: HookEvent;
@@ -125,18 +125,18 @@ function stripHooks(settings: Settings, hooksDir: string): void {
   if (Object.keys(hooks).length === 0) delete settings.hooks;
 }
 
-export interface V1PluginStatus {
+export interface LegacyPluginStatus {
   enabled: boolean;
   file: string | null;
 }
 
-export function v1PluginEnabled(ctx: Pick<AdapterContext, "scope" | "userHome" | "projectDir">): V1PluginStatus {
+export function legacyPluginEnabled(ctx: Pick<AdapterContext, "scope" | "userHome" | "projectDir">): LegacyPluginStatus {
   const root = path.join(ctx.scope === "user" ? ctx.userHome : ctx.projectDir, ".claude");
   for (const name of ["settings.json", "settings.local.json"]) {
     const file = path.join(root, name);
     try {
       const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { enabledPlugins?: Record<string, unknown> };
-      if (raw.enabledPlugins?.[V1_PLUGIN] === true) return { enabled: true, file };
+      if (raw.enabledPlugins?.[LEGACY_PLUGIN] === true) return { enabled: true, file };
     } catch {
       continue;
     }
@@ -144,8 +144,8 @@ export function v1PluginEnabled(ctx: Pick<AdapterContext, "scope" | "userHome" |
   return { enabled: false, file: null };
 }
 
-function v1Warning(file: string): string {
-  return `${V1_PLUGIN} (SuperBrain 1) is enabled in ${file}. Its hooks and the hooks installed here would both run. Disable the old plugin (/plugin, or set "${V1_PLUGIN}": false in enabledPlugins) before relying on SuperBrain 2.`;
+function legacyWarning(file: string): string {
+  return `${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${file}. Its hooks and the hooks installed here would both run. Disable the old plugin (/plugin, or set "${LEGACY_PLUGIN}": false in enabledPlugins) before relying on SuperBrain 1.0.`;
 }
 
 function agentFile(ctx: AdapterContext): string {
@@ -168,16 +168,16 @@ function plan(ctx: AdapterContext): AdapterPlan {
   for (const h of HOOKS) files.push({ path: l.script(h.event), content: hookScript(h.event, ctx.paths.shim) });
   files.push({ path: l.sidecar, content: `${JSON.stringify({ files: mergedSettingsList(ctx) }, null, 2)}\n` });
   const notes = [`merge session start, pre-write gate and Librarian stop hooks into ${l.settingsFile}`];
-  const v1 = v1PluginEnabled(ctx);
-  if (v1.enabled && v1.file) notes.push(`WARNING: ${v1Warning(v1.file)}`);
+  const legacy = legacyPluginEnabled(ctx);
+  if (legacy.enabled && legacy.file) notes.push(`WARNING: ${legacyWarning(legacy.file)}`);
   return { files, blocks: [{ path: l.instructionFile, text: contract(ctx) }], notes };
 }
 
 function install(ctx: AdapterContext): void {
   const l = layout(ctx);
   const existing = parseSettings(l.settingsFile);
-  const v1 = v1PluginEnabled(ctx);
-  if (v1.enabled && v1.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${v1Warning(v1.file)}\n`);
+  const legacy = legacyPluginEnabled(ctx);
+  if (legacy.enabled && legacy.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${legacyWarning(legacy.file)}\n`);
   const planned = plan(ctx);
   for (const f of planned.files) if (!f.path.startsWith(l.skillsDir + path.sep)) writeManagedFile(ctx, ID, f.path, f.content);
   const values = { charterPath: l.agentFile, howToCallLibrarian: HOW_TO_CALL };

@@ -12,14 +12,14 @@ export interface SourceFile {
 export interface Source {
   root: string;
   display: string;
-  v1: boolean;
+  legacy: boolean;
   files: SourceFile[];
   ignored: number;
 }
 
 export type SourceResult = { ok: true; source: Source } | { ok: false; error: string };
 
-const V1_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
+const LEGACY_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
 
 function expand(p: string, userHome: string): string {
   if (p === "~") return userHome;
@@ -96,7 +96,7 @@ export function openSource(from: string, storeDir: string): SourceResult {
   const files: SourceFile[] = [];
   const counters = { ignored: 0 };
   walk(root, root, files, counters);
-  const layout = V1_FOLDERS.filter((f) => isDir(path.join(root, f))).length;
-  const v1 = fs.existsSync(path.join(root, ".superbrain")) || layout >= 3;
-  return { ok: true, source: { root, display: path.resolve(from), v1, files, ignored: counters.ignored } };
+  const layout = LEGACY_FOLDERS.filter((f) => isDir(path.join(root, f))).length;
+  const legacy = fs.existsSync(path.join(root, ".superbrain")) || layout >= 3;
+  return { ok: true, source: { root, display: path.resolve(from), legacy, files, ignored: counters.ignored } };
 }

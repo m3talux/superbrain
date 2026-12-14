@@ -55,7 +55,7 @@ export const init: Command = {
     for (const folder of KIND_FOLDERS) writeIfAbsent(path.join(paths.store, folder, "README.md"), readmeFor(content, folder));
     for (const area of areas) writeIfAbsent(path.join(paths.machine, "topics", `${area}.md`), `# Topics: ${area}\n\nEach topic is a "## <slug>" entry with topic_type, description, borders, aliases, status, decided and reason.\n`);
     writeIfAbsent(path.join(paths.store, ".gitignore"), GITIGNORE);
-    writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 2, areas, owner: null }, null, 2)}\n`);
+    writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 1, areas, owner: null }, null, 2)}\n`);
     let git = "git not found; the store is not under version control";
     if (!fs.existsSync(path.join(paths.store, ".git"))) {
       try {

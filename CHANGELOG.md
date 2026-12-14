@@ -2,15 +2,15 @@
 
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project aims
-to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once it
+to follow [Semantic Versioning](https://semver.org/) once it
 reaches a tagged release. The project is pre-1.0 and in active development;
 behavior may change without notice.
 
 ## [Unreleased]
 
-### 2.0.0-alpha.0
+### 1.0.0-alpha.0
 
-SuperBrain 2 replaces the plugin engine with a plain-Markdown store, a Librarian agent and a single-file CLI.
+SuperBrain 1.0 replaces the plugin engine with a plain-Markdown store, a Librarian agent and a single-file CLI.
 
 - Removed: the distiller, the background reconcile process, the SQLite and vector index, the MCP server, per-tool-call
   capture hooks and every native dependency.

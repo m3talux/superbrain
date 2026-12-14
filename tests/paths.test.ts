@@ -33,14 +33,14 @@ describe("paths", () => {
     expect(resolvePaths({ ...sb.env, SUPERBRAIN_STORE: "/tmp/x-store" }).store).toBe("/tmp/x-store");
   });
 
-  it("reads the store config only when format is 2", () => {
+  it("reads the store config only when format is 1", () => {
     sb = sandbox();
     const p = resolvePaths(sb.env);
     expect(readStoreConfig(p)).toBeNull();
     fs.mkdirSync(path.dirname(p.storeConfig), { recursive: true });
-    fs.writeFileSync(p.storeConfig, JSON.stringify({ format: 2, areas: ["a"], owner: null }));
+    fs.writeFileSync(p.storeConfig, JSON.stringify({ format: 1, areas: ["a"], owner: null }));
     expect(readStoreConfig(p)?.areas).toEqual(["a"]);
-    fs.writeFileSync(p.storeConfig, JSON.stringify({ format: 1, areas: ["a"] }));
+    fs.writeFileSync(p.storeConfig, JSON.stringify({ format: 2, areas: ["a"] }));
     expect(readStoreConfig(p)).toBeNull();
   });
 });

@@ -45,7 +45,7 @@ describe("install", () => {
     expect(r.code).toBe(0);
     expect(fs.existsSync(path.join(sb.home, "app", "superbrain.mjs"))).toBe(true);
     expect(fs.statSync(path.join(sb.home, "bin", "superbrain")).mode & 0o111).not.toBe(0);
-    expect(execFileSync(path.join(sb.home, "bin", "superbrain"), ["version"], { env: sb.env, encoding: "utf8" })).toMatch(/^2\.0\.0-alpha\.0/);
+    expect(execFileSync(path.join(sb.home, "bin", "superbrain"), ["version"], { env: sb.env, encoding: "utf8" })).toMatch(/^1\.0\.0-alpha\.0/);
     expect(fs.existsSync(path.join(sb.store, ".machine/config/store.json"))).toBe(true);
     expect(fs.readFileSync(path.join(target, "AGENTS.md"), "utf8")).toContain("superbrain:start");
     const manifest = JSON.parse(fs.readFileSync(path.join(sb.home, "installed.json"), "utf8"));

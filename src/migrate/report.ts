@@ -4,10 +4,10 @@ export const RULES = [
   "area: the --area value, else the store's first area",
   "summary: the note's own summary when it has one, else its first heading, else its first sentence, cut to 200 characters on a word boundary",
   "topics: the earlier project field, as a topic; a project topic with the project's note as its hub when that note is migrated, else a general topic. A note with no project takes the general topic migrated-notes; people and dailies take none",
-  "session: the note's own session id when it has one, else migration-from-superbrain-v1",
+  "session: the note's own session id when it has one, else migration-from-superbrain-0.x",
   "created and updated: the note's own dates, else the date in its file name, else the file's modification date",
-  "status: active stays; paused and done become active with the old value kept in v1_status; archived stays archived with an archive_reason for decisions and lessons, and becomes active with v1_status for the other kinds; a superseded_by makes a decision or lesson superseded",
-  "every other earlier field is kept as v1_<field>; nothing is dropped",
+  "status: active stays; paused and done become active with the old value kept in legacy_status; archived stays archived with an archive_reason for decisions and lessons, and becomes active with legacy_status for the other kinds; a superseded_by makes a decision or lesson superseded",
+  "every other earlier field is kept as legacy_<field>; nothing is dropped",
   "names: no date and no id; a collision takes the project's word, else -2",
 ];
 
@@ -29,7 +29,7 @@ export const totalsLine = (c: Counts): string => `files read: ${c.read} = ${c.mi
 
 function groups(items: Item[]): string[] {
   const byType = new Map<string, Item[]>();
-  for (const i of items) byType.set(i.v1type, [...(byType.get(i.v1type) ?? []), i]);
+  for (const i of items) byType.set(i.legacyType, [...(byType.get(i.legacyType) ?? []), i]);
   const lines: string[] = [];
   for (const [type, list] of [...byType].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const parts: string[] = [];
@@ -48,7 +48,7 @@ export function formatReport(plan: Plan, store: string, apply: boolean): string 
   const c = countItems(plan.items);
   const out: string[] = [];
   out.push(apply ? "migrate: applying" : "migrate: dry run (nothing is written; pass --apply to write)");
-  out.push(`source: ${plan.source.display} (${plan.source.v1 ? "a SuperBrain v1 vault" : "a folder of Markdown"}; opened read-only)`);
+  out.push(`source: ${plan.source.display} (${plan.source.legacy ? "a SuperBrain 0.x vault" : "a folder of Markdown"}; opened read-only)`);
   out.push(`destination: ${store}`);
   out.push(`area: ${plan.area}`);
   out.push(totalsLine(c));
