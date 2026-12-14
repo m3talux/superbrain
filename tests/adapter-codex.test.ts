@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -70,7 +71,6 @@ describe("codex adapter", () => {
     const skill = fs.readFileSync(path.join(sb.userHome, ".agents", "skills", "superbrain-capture", "SKILL.md"), "utf8");
     expect(skill).toContain(charter);
     expect(fs.existsSync(path.join(sb.userHome, ".codex", "agents"))).toBe(false);
-    expect(fs.existsSync(path.join(sb.userHome, ".codex", "hooks.json"))).toBe(false);
   });
 
   it("installs into the project for the project scope", () => {
@@ -101,9 +101,11 @@ describe("codex adapter", () => {
     codex.install(ctxFor("user"));
     for (const f of plan.files) expect(fs.readFileSync(f.path, "utf8")).toBe(f.content);
     for (const b of plan.blocks) expect(fs.readFileSync(b.path, "utf8")).toContain(b.text.trim());
+    const hooksJson = path.join(sb.userHome, ".codex", "hooks.json");
     const written = [
-      ...Object.keys(snapshot(sb.userHome)).map((r) => path.join(sb.userHome, r)),
+      ...Object.keys(snapshot(sb.userHome)).map((r) => path.join(sb.userHome, r)).filter((f) => f !== hooksJson),
       path.join(sb.home, "librarian", "charter.md"),
+      ...Object.keys(snapshot(path.join(sb.home, "hooks"))).map((r) => path.join(sb.home, "hooks", r)),
     ];
     expect(Object.keys(snapshot(path.join(sb.home, "librarian")))).toEqual(["charter.md"]);
     const planned = [...plan.files.map((f) => f.path), ...plan.blocks.map((b) => b.path)];
@@ -145,5 +147,152 @@ describe("codex adapter", () => {
     const code = await installWith(c, [codex], { scope: "user", dryRun: false });
     expect(code).toBe(0);
     expect(c.buf.out).toContain("codex: installed");
+  });
+});
+
+const hooksFile = (scope: "user" | "project") =>
+  scope === "user" ? path.join(sb.userHome, ".codex", "hooks.json") : path.join(sb.root, "project", ".codex", "hooks.json");
+const readJson = (f: string) => JSON.parse(fs.readFileSync(f, "utf8"));
+const script = () => path.join(sb.home, "hooks", "codex-session-start.mjs");
+
+describe.each<"user" | "project">(["user", "project"])("codex adapter hooks, %s scope", (scope) => {
+  it("writes the session start wrapper and merges one entry into hooks.json", () => {
+    codex.install(ctxFor(scope));
+    expect(fs.readFileSync(script(), "utf8")).toContain("session");
+    expect(readJson(hooksFile(scope))).toEqual({
+      hooks: { SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: `node "${script()}"` }] }] },
+    });
+    expect(fs.existsSync(path.join(sb.userHome, ".codex", "config.toml"))).toBe(false);
+  });
+
+  it("plan lists the wrapper and install writes exactly the planned files", () => {
+    const plan = codex.plan(ctxFor(scope, true));
+    expect(plan.files.map((f) => f.path)).toContain(script());
+    expect(plan.notes.join("\n")).toContain(hooksFile(scope));
+    codex.install(ctxFor(scope));
+    for (const f of plan.files) expect(fs.readFileSync(f.path, "utf8")).toBe(f.content);
+  });
+
+  it("a second install changes nothing, including installed.json", () => {
+    codex.install(ctxFor(scope));
+    const first = snapshot(sb.root);
+    codex.install(ctxFor(scope));
+    expect(snapshot(sb.root)).toEqual(first);
+  });
+
+  it("keeps the user's own hooks and uninstall restores the file byte for byte", () => {
+    fs.mkdirSync(path.dirname(hooksFile(scope)), { recursive: true });
+    const mine = {
+      description: "mine",
+      hooks: {
+        SessionStart: [{ matcher: "compact", hooks: [{ type: "command", command: "echo mine" }] }],
+        Stop: [{ hooks: [{ type: "command", command: "echo stop" }] }],
+      },
+    };
+    const text = `${JSON.stringify(mine, null, 4)}\n`;
+    fs.writeFileSync(hooksFile(scope), text);
+    codex.install(ctxFor(scope));
+    const merged = readJson(hooksFile(scope));
+    expect(merged.hooks.SessionStart).toHaveLength(2);
+    expect(merged.hooks.SessionStart[0]).toEqual(mine.hooks.SessionStart[0]);
+    expect(merged.hooks.Stop).toEqual(mine.hooks.Stop);
+    codex.uninstall(ctxFor(scope));
+    expect(fs.readFileSync(hooksFile(scope), "utf8")).toBe(text);
+    expect(fs.existsSync(script())).toBe(false);
+  });
+
+  it("uninstall removes a hooks.json it created, and leaves a user hook in the same group", () => {
+    codex.install(ctxFor(scope));
+    codex.uninstall(ctxFor(scope));
+    expect(fs.existsSync(hooksFile(scope))).toBe(false);
+    fs.mkdirSync(path.dirname(hooksFile(scope)), { recursive: true });
+    const shared = { hooks: { SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: "echo mine" }] }] } };
+    fs.writeFileSync(hooksFile(scope), JSON.stringify(shared));
+    codex.install(ctxFor(scope));
+    codex.uninstall(ctxFor(scope));
+    expect(readJson(hooksFile(scope))).toEqual(shared);
+  });
+
+  it("refuses to touch an unparseable hooks.json and writes nothing", () => {
+    fs.mkdirSync(path.dirname(hooksFile(scope)), { recursive: true });
+    fs.writeFileSync(hooksFile(scope), "{ nope");
+    expect(() => codex.install(ctxFor(scope))).toThrow(/not valid JSON/);
+    expect(fs.readFileSync(hooksFile(scope), "utf8")).toBe("{ nope");
+    expect(fs.existsSync(script())).toBe(false);
+    expect(fs.existsSync(path.join(sb.home, "installed.json"))).toBe(false);
+  });
+
+  it("dry run writes nothing", () => {
+    codex.install(ctxFor(scope, true));
+    expect(fs.existsSync(hooksFile(scope))).toBe(false);
+  });
+});
+
+describe("codex adapter: uninstall from another working folder", () => {
+  it("removes the entry from a project hooks.json merged from a different folder", () => {
+    codex.install(ctxFor("project"));
+    const elsewhere = { ...ctxFor("project"), projectDir: path.join(sb.root, "elsewhere") };
+    codex.uninstall(elsewhere);
+    expect(fs.existsSync(hooksFile("project"))).toBe(false);
+  });
+});
+
+describe("codex session start wrapper", () => {
+  let log: string;
+  const fakeShim = (body: string) => {
+    fs.mkdirSync(path.join(sb.home, "bin"), { recursive: true });
+    fs.writeFileSync(path.join(sb.home, "bin", "superbrain"), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  };
+  const run = (stdin: string) => spawnSync("node", [script()], { input: stdin, encoding: "utf8", env: sb.env });
+  beforeEach(() => {
+    codex.install(ctxFor("user"));
+    log = path.join(sb.root, "calls.log");
+  });
+
+  it("opens the session with the harness's id and answers with the documented envelope", () => {
+    fakeShim(`echo "$@" >> "${log}"\necho "session s-1 /x"\necho "unclosed session s-0 /y: left"\necho "digest line"`);
+    const r = run(JSON.stringify({ session_id: "abc-123", hook_event_name: "SessionStart" }));
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(log, "utf8")).toBe("session open --id abc-123\n");
+    const out = JSON.parse(r.stdout);
+    expect(out.hookSpecificOutput.hookEventName).toBe("SessionStart");
+    expect(out.hookSpecificOutput.additionalContext).toBe("session s-1 /x\nunclosed session s-0 /y: left\ndigest line");
+  });
+
+  it("trims whole digest lines from the end to about 9,000 characters, keeps the session lines and says so", () => {
+    fakeShim(
+      `echo "session s-1 /x"\necho "unclosed session s-0 /y: left"\nnode -e 'for (let i = 0; i < 400; i++) console.log("digest " + String(i).padStart(3, "0") + " " + "z".repeat(40))'`,
+    );
+    const ctx = JSON.parse(run("{}").stdout).hookSpecificOutput.additionalContext as string;
+    expect(ctx.length).toBeLessThanOrEqual(9000);
+    const lines = ctx.split("\n");
+    expect(lines[0]).toBe("session s-1 /x");
+    expect(lines[1]).toBe("unclosed session s-0 /y: left");
+    expect(lines[2]).toBe(`digest 000 ${"z".repeat(40)}`);
+    expect(lines.at(-1)).toMatch(/^superbrain: .*trimmed/);
+    const kept = lines.filter((l) => l.startsWith("digest "));
+    expect(kept.at(-1)).toBe(`digest ${String(kept.length - 1).padStart(3, "0")} ${"z".repeat(40)}`);
+    expect(kept.length).toBeLessThan(400);
+  });
+
+  it("passes a short digest through untrimmed", () => {
+    fakeShim(`echo "session s-1 /x"\necho "digest"`);
+    const ctx = JSON.parse(run("{}").stdout).hookSpecificOutput.additionalContext as string;
+    expect(ctx).toBe("session s-1 /x\ndigest");
+  });
+
+  it("exits 0 with one line and no output when the shim fails or the input is not JSON", () => {
+    fakeShim(`echo broken >&2\nexit 3`);
+    const r = run("garbage");
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("");
+    expect(r.stderr.trim().split("\n")).toHaveLength(1);
+    expect(r.stderr).toContain("superbrain");
+  });
+
+  it("exits 0 with one line when the shim is missing", () => {
+    const r = run("{}");
+    expect(r.status).toBe(0);
+    expect(r.stderr.trim().split("\n")).toHaveLength(1);
   });
 });
