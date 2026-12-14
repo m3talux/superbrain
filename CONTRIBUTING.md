@@ -51,3 +51,14 @@ Libraries are `devDependencies` and are bundled in; the package has no runtime d
 ## CI
 
 CI runs the gate (typecheck + build + test + `git diff --exit-code dist`) on `ubuntu-latest`, plus a `compat` job on macOS and Ubuntu with Node 22. Local development on macOS or Linux mirrors the CI job. Windows is not tested.
+
+## Reporting bugs / requesting features
+
+Use the GitHub issue templates. For bugs, include your OS, Node version, and the
+exact steps and observed vs. expected behavior. For features, describe the
+problem first, then the proposed solution.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the
+project's [MIT License](LICENSE).
