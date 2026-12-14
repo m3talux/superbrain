@@ -76,3 +76,36 @@ describe("two adapters on one skills folder", () => {
     expect(fs.existsSync(neutralCharter())).toBe(true);
   });
 });
+
+describe("uninstall", () => {
+  const files = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)).map((f) => `${e.name}/${f}`) : [e.name]));
+
+  it("takes --scope, prints one removed line per thing removed and clears the folders the installer made", async () => {
+    const before = files(project);
+    await run(["install", "--harness", "claude-code", "--scope", "project"]);
+    const r = await run(["uninstall", "--harness", "claude-code", "--scope", "project"]);
+    expect(r.code).toBe(0);
+    const lines = r.out.trim().split("\n");
+    expect(lines.every((l) => l.startsWith("removed "))).toBe(true);
+    expect(new Set(lines).size).toBe(lines.length);
+    expect(lines).toContain(`removed ${path.join(project, ".claude", "settings.json")}`);
+    expect(lines).toContain(`removed ${path.join(project, ".claude", "agents")}`);
+    expect(files(project)).toEqual(before);
+    expect(fs.existsSync(path.join(project, ".claude"))).toBe(true);
+  });
+
+  it("leaves a folder that held something else", async () => {
+    await run(["install", "--harness", "codex", "--scope", "project"]);
+    fs.writeFileSync(path.join(project, ".agents", "skills", "mine.md"), "mine");
+    await run(["uninstall", "--harness", "codex"]);
+    expect(fs.readFileSync(path.join(project, ".agents", "skills", "mine.md"), "utf8")).toBe("mine");
+    expect(fs.existsSync(path.join(project, ".agents", "skills", "superbrain-recall"))).toBe(false);
+  });
+
+  it("rejects a bad scope", async () => {
+    const r = await run(["uninstall", "--scope", "galaxy"]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("--scope");
+  });
+});
