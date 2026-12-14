@@ -13,3 +13,16 @@ describe("CONTRIBUTING.md", () => {
     expect(text).toContain("By contributing, you agree that your contributions are licensed under the\nproject's [MIT License](LICENSE).");
   });
 });
+
+describe("the CI workflow", () => {
+  const ci = read(".github/workflows/ci.yml");
+
+  it("runs for pushes and pull requests on main and v1", () => {
+    expect(ci).toMatch(/push:\n\s+branches: \[main, v1\]/);
+    expect(ci).toMatch(/pull_request:\n\s+branches: \[main, v1\]/);
+  });
+
+  it("keeps the first job's name, which branch protection requires", () => {
+    expect(ci).toContain("name: typecheck • build • test");
+  });
+});
