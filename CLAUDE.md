@@ -1,6 +1,6 @@
 # SuperBrain: repository rules
 
-This branch is SuperBrain 2: a plain-Markdown memory store, a Librarian agent that keeps it, and a small CLI that
+This branch is SuperBrain 1.0: a plain-Markdown memory store, a Librarian agent that keeps it, and a small CLI that
 installs both into any coding-agent harness. It has no database, no daemon, no MCP server and no native dependency.
 Version 1 (a Claude Code plugin) lives on `main`; this branch replaces its engine entirely.
 
@@ -43,7 +43,7 @@ tests/                vitest; every test works in a temporary directory
 
 ## Workflow
 
-- Branch from `v2`; open a pull request; CI must be green before merge.
+- Branch from `v1`; open a pull request; CI must be green before merge.
 - Commit messages: lower-case conventional prefix (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/adapters.md](docs/adapters.md).

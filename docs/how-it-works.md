@@ -1,6 +1,6 @@
-# How SuperBrain v2 works
+# How SuperBrain 1.0 works
 
-This page explains what SuperBrain v2 puts on a machine and what the agent does differently. Installing is covered in one page per harness, such as [the Claude Code install page](harnesses/claude-code.md).
+This page explains what SuperBrain 1.0 puts on a machine and what the agent does differently. Installing is covered in one page per harness, such as [the Claude Code install page](harnesses/claude-code.md).
 
 ## What is on the machine?
 
@@ -9,7 +9,7 @@ This page explains what SuperBrain v2 puts on a machine and what the agent does 
 - **An instruction block** in the file the agent always loads (`CLAUDE.md`, `AGENTS.md`). It says when to call the Librarian.
 - **A command-line tool**: one bundled file, `~/.superbrain/app/superbrain.mjs`, run through the shim `~/.superbrain/bin/superbrain`. It needs Node 20 or later.
 
-There is no database, no background process and no native dependency, and the tool never calls a model. If git is present, each finished Librarian job is committed to the store. `~/.superbrain/installed.json` lists everything the installer wrote. Only the Claude Code adapter installs hooks today; elsewhere the instruction block tells the agent to run those steps itself. SuperBrain v2 is an alpha release.
+There is no database, no background process and no native dependency, and the tool never calls a model. If git is present, each finished Librarian job is committed to the store. `~/.superbrain/installed.json` lists everything the installer wrote. Only the Claude Code adapter installs hooks today; elsewhere the instruction block tells the agent to run those steps itself. SuperBrain 1.0 is an alpha release.
 
 ## What is in the store?
 

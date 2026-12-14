@@ -1,6 +1,6 @@
 {
   "name": "superbrain",
-  "version": "2.0.0-alpha.0",
+  "version": "1.0.0-alpha.0",
   "description": "A plain-Markdown memory store and a Librarian agent, installable into any coding-agent harness.",
   "type": "module",
   "license": "MIT",

@@ -70,7 +70,7 @@ export const doctor: Command = {
 
     for (const scope of ["user", "project"] as const) {
       const legacy = legacyPluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
-      if (legacy.enabled) warn(`${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${legacy.file} (${scope} scope) beside SuperBrain 2, so both sets of hooks would run; disable the old plugin with /plugin`);
+      if (legacy.enabled) warn(`${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${legacy.file} (${scope} scope) beside SuperBrain 1.0, so both sets of hooks would run; disable the old plugin with /plugin`);
     }
 
     const legacyData = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs.existsSync(path.join(p.home, n)));

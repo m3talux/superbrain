@@ -1,20 +1,20 @@
 # Migrating from SuperBrain 0.x
 
-This page moves a SuperBrain 0.x vault into a SuperBrain v2 store. It shows how to read the dry run and what to do with the notes the tool cannot file by rule.
+This page moves a SuperBrain 0.x vault into a SuperBrain 1.0 store. It shows how to read the dry run and what to do with the notes the tool cannot file by rule.
 
-The migration never changes the 0.x vault. It reads it, writes copies and rewrites into the v2 store, and leaves the original exactly as it was.
+The migration never changes the 0.x vault. It reads it, writes copies and rewrites into the v1 store, and leaves the original exactly as it was.
 
 ## Before starting
 
-- A v2 store. The command refuses to run without one; create it with `superbrain init`. The store is `~/.superbrain/brain` unless the `SUPERBRAIN_STORE` environment variable or the SuperBrain config file points elsewhere.
-- v2 installed into Claude Code, for the Librarian step at the end. From a clone of the `v2` branch: `node dist/superbrain.mjs install --harness claude-code --scope user`.
+- A v1 store. The command refuses to run without one; create it with `superbrain init`. The store is `~/.superbrain/brain` unless the `SUPERBRAIN_STORE` environment variable or the SuperBrain config file points elsewhere.
+- v1 installed into Claude Code, for the Librarian step at the end. From a clone of the `v1` branch: `node dist/superbrain.mjs install --harness claude-code --scope user`.
 - Node 20 or later.
 
 Commands below are written `superbrain ...`. If that is not on the path, use the shim at `~/.superbrain/bin/superbrain`, or from a clone of the branch, `node dist/superbrain.mjs`.
 
 ## Does it touch the 0.x vault?
 
-No. The source is opened read-only and is never written, moved or deleted. A source that is the store, sits inside it, or contains it is refused. The 0.x plugin's other files under `~/.superbrain` (`vault/`, `index.db`, `sessions/`, `transcripts/` and the rest) stay as they are, and v2 uses the separate folder `~/.superbrain/brain`.
+No. The source is opened read-only and is never written, moved or deleted. A source that is the store, sits inside it, or contains it is refused. The 0.x plugin's other files under `~/.superbrain` (`vault/`, `index.db`, `sessions/`, `transcripts/` and the rest) stay as they are, and v1 uses the separate folder `~/.superbrain/brain`.
 
 `superbrain doctor` reports the 0.x data it finds and says it is left untouched.
 
@@ -64,7 +64,7 @@ files read: 18 = 10 migrated + 7 unfiled + 0 already migrated + 1 skipped
 
 Six 0.x types map directly:
 
-| 0.x type | v2 folder |
+| 0.x type | v1 folder |
 |---|---|
 | project | `projects/` |
 | person | `people/` |
@@ -77,9 +77,9 @@ Each migrated note records where it came from in two front matter fields: `migra
 
 ### What changes in a migrated note
 
-- **Names.** v2 names carry no date and no id. `decisions/2026-03-10-use-sqlite.md` becomes `decisions/use-sqlite.md`, and the date stays in `created`. If the name is taken, the project's name is added, else `-2`: a second `use-sqlite` becomes `use-sqlite-2`. A session note is named after its first heading.
+- **Names.** v1 names carry no date and no id. `decisions/2026-03-10-use-sqlite.md` becomes `decisions/use-sqlite.md`, and the date stays in `created`. If the name is taken, the project's name is added, else `-2`: a second `use-sqlite` becomes `use-sqlite-2`. A session note is named after its first heading.
 - **Missing fields** are filled by the rules the report prints. The summary comes from the note's first heading or first sentence, cut to 200 characters. The topic comes from the 0.x `project` field; a note with no project gets the topic `migrated-notes`. A note that never had a session is given one that names the migration.
-- **Statuses.** A 0.x status that v2 has no equivalent for is kept in a field named `legacy_status`. Any other field with no v2 equivalent is kept the same way, under its old name with `legacy_` in front. Nothing is dropped. `superbrain lint` reports these fields as warnings, not errors.
+- **Statuses.** A 0.x status that v1 has no equivalent for is kept in a field named `legacy_status`. Any other field with no v1 equivalent is kept the same way, under its old name with `legacy_` in front. Nothing is dropped. `superbrain lint` reports these fields as warnings, not errors.
 - **Links.** `[[folder/slug]]` is rewritten to the new name where its target migrated. A bare `[[slug]]` is rewritten only when exactly one source file has that name. Other links are left as written.
 - **Dailies.** A daily's own headings become bold labels under a heading for the area, such as `## Personal`.
 
@@ -127,7 +127,7 @@ Running `--apply` again migrates nothing twice. It prints `nothing to migrate` a
 
 The brief tells the Librarian to read each file and decide what it is: a decision, a lesson, a project, a person, research, a to-do, or none of these. A note is written for each memory worth keeping. A preference, a capture or a map is rarely one note, so it is split into one note per memory. A file with nothing a later session would need is not filed.
 
-The brief says to add today's date and the session id. In a Claude Code session with v2 installed, ask for it by name, along these lines:
+The brief says to add today's date and the session id. In a Claude Code session with v1 installed, ask for it by name, along these lines:
 
 ```
 Use the superbrain-librarian subagent to run job:curate with the brief in
@@ -174,7 +174,7 @@ superbrain recall "<a project name>"
 | `superbrain: no store at <path>. Run `superbrain init` first.` | Run `superbrain init`, then migrate again. |
 | `superbrain migrate: no source. Pass --from <path>; no vault was found through ...` | Pass `--from` with the vault folder. |
 | `superbrain migrate: unknown area "<area>"; configured areas are ...` | Use one of the configured areas. |
-| `... is the store or inside it; the store cannot be its own source.` | Point `--from` at the 0.x notes, not the v2 store. |
+| `... is the store or inside it; the store cannot be its own source.` | Point `--from` at the 0.x notes, not the v1 store. |
 | `... contains the store at ...; choose the folder of notes itself.` | Point `--from` at the folder of notes, one level down. |
 | `... is not a folder.` | Check the path. |
 
@@ -182,4 +182,4 @@ If `--apply` ends with lint errors, the notes are already written. Fix the error
 
 ## Is the 0.x plugin still on?
 
-If the 0.x plugin (`superbrain@m3talux`) is still enabled in Claude Code beside v2, both sets of hooks run. The Claude Code installer prints a warning when it finds it. Disable it with `/plugin`. Or turn it off in the Claude Code settings file for that scope, the one the warning names: in the list of enabled plugins (`enabledPlugins`), set `"superbrain@m3talux": false`.
+If the 0.x plugin (`superbrain@m3talux`) is still enabled in Claude Code beside v1, both sets of hooks run. The Claude Code installer prints a warning when it finds it. Disable it with `/plugin`. Or turn it off in the Claude Code settings file for that scope, the one the warning names: in the list of enabled plugins (`enabledPlugins`), set `"superbrain@m3talux": false`.

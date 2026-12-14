@@ -145,7 +145,7 @@ export function legacyPluginEnabled(ctx: Pick<AdapterContext, "scope" | "userHom
 }
 
 function legacyWarning(file: string): string {
-  return `${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${file}. Its hooks and the hooks installed here would both run. Disable the old plugin (/plugin, or set "${LEGACY_PLUGIN}": false in enabledPlugins) before relying on SuperBrain 2.`;
+  return `${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${file}. Its hooks and the hooks installed here would both run. Disable the old plugin (/plugin, or set "${LEGACY_PLUGIN}": false in enabledPlugins) before relying on SuperBrain 1.0.`;
 }
 
 function agentFile(ctx: AdapterContext): string {
