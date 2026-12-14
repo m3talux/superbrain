@@ -184,7 +184,7 @@ export function validateNote(input: ValidateInput): Issue[] {
   if (spec.topics === "none") {
     if (d.topics !== undefined) err(`a ${kind} note carries no topics`);
   } else {
-    const topicsDue = spec.topics === "required" && !(folder === "sessions" && str("outcome") === "open");
+    const topicsDue = spec.topics === "required" && !(folder === "sessions" && ["open", "ended unclosed"].includes(str("outcome")));
     if (topicsDue && topics.length === 0) err('missing field "topics"');
     if ((folder === "todos" || folder === "projects") && topics.length > 1) err(`${kind} notes take exactly one topic`);
     if (topics.length > 0 && !present("topic_reason")) warn("topics are set without a topic_reason");

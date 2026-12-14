@@ -6,7 +6,7 @@ import { parseNote } from "../src/core/frontmatter.js";
 import { lintFiles } from "../src/core/lint.js";
 import { resolvePaths } from "../src/core/paths.js";
 import { cli } from "./cli-helpers.js";
-import { sandbox, type Sandbox } from "./helpers.js";
+import { NOTE, sandbox, type Sandbox } from "./helpers.js";
 
 let sb: Sandbox;
 beforeEach(async () => {
@@ -17,6 +17,11 @@ afterEach(() => sb?.cleanup());
 
 const sessions = () => fs.readdirSync(path.join(sb.store, "sessions")).filter((f) => f !== "README.md");
 const note = (name: string) => parseNote(fs.readFileSync(path.join(sb.store, "sessions", name), "utf8"));
+
+const makeOld = (name: string) => {
+  const file = path.join(sb.store, "sessions", name);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^created: .*$/m, "created: 2020-01-01"));
+};
 
 describe("session open", () => {
   it("opens a note the repository lint accepts, with its outcome open", async () => {
@@ -65,13 +70,65 @@ describe("session open", () => {
     expect(note(sessions().find((s) => String(note(s).data.session) === id)!).data.outcome).toBe("open");
   });
 
-  it("names every earlier session still open, worded for the driving contract", async () => {
+  it("closes every earlier session still open by the tool, as ended unclosed, and says how many", async () => {
     await cli(sb, ["session", "open", "--id", "old-one", "--label", "old work"]);
+    await cli(sb, ["session", "open", "--id", "old-two", "--label", "more old work"]);
+    makeOld("old-work.md");
+    makeOld("more-old-work.md");
     const r = await cli(sb, ["session", "open", "--id", "new-one", "--label", "new work"]);
     const lines = r.out.split("\n");
     expect(lines[0]).toContain("session new-one ");
-    expect(lines[1]).toBe(`unclosed session old-one ${path.join(sb.store, "sessions/old-work.md")}: it ended without its close; run job:close with recovering: old-one`);
-    expect(r.out).not.toContain("unclosed session new-one");
+    expect(lines[1]).toBe("2 earlier sessions were closed as ended unclosed");
+    expect(r.out).not.toContain("unclosed session");
+    expect(r.out).not.toContain("recovering");
+    for (const name of ["old-work.md", "more-old-work.md"]) {
+      const n = note(name);
+      expect(n.data.outcome).toBe("ended unclosed");
+      expect(n.data.updated).toBe(new Date().toISOString().slice(0, 10));
+      expect(n.body).toContain("The session ended without a close and nothing was recorded for it.");
+    }
+    expect(note("new-work.md").data.outcome).toBe("open");
+    const paths = resolvePaths(sb.env);
+    const files = ["old-work.md", "more-old-work.md"].map((n) => ({ rel: `sessions/${n}`, abs: path.join(sb.store, "sessions", n) }));
+    expect(lintFiles(paths, files, { checkDuplicates: false }).errors).toBe(0);
+  });
+
+  it("says nothing when there was nothing to close, and closes nothing on a second open of the same id", async () => {
+    await cli(sb, ["session", "open", "--id", "old-one", "--label", "old work"]);
+    makeOld("old-work.md");
+    const first = await cli(sb, ["session", "open", "--id", "new-one", "--label", "new work"]);
+    expect(first.out).toContain("1 earlier session was closed as ended unclosed");
+    const again = await cli(sb, ["session", "open", "--id", "new-one"]);
+    expect(again.out).not.toContain("earlier session");
+    expect(sessions()).toHaveLength(2);
+    const quiet = await cli(sb, ["session", "open", "--id", "third"]);
+    expect(quiet.out).not.toContain("earlier session");
+  });
+
+  it("leaves a session opened less than twelve hours ago open and unmentioned", async () => {
+    await cli(sb, ["session", "open", "--id", "side-by-side", "--label", "parallel work"]);
+    const r = await cli(sb, ["session", "open", "--id", "other"]);
+    expect(note("parallel-work.md").data.outcome).toBe("open");
+    expect(r.out).not.toContain("earlier session");
+    expect(r.out).not.toContain("side-by-side");
+  });
+
+  it("labels a closed untitled session from the first note carrying its id, and keeps an empty one", async () => {
+    await cli(sb, ["session", "open", "--id", "gone"]);
+    await cli(sb, ["session", "open", "--id", "empty"]);
+    makeOld("untitled-session.md");
+    makeOld("untitled-session-2.md");
+    fs.mkdirSync(path.join(sb.store, "decisions"), { recursive: true });
+    fs.writeFileSync(path.join(sb.store, "decisions/pick-sqlite.md"), NOTE({ session: "gone", id: "m-1" }, "# Pick sqlite for the cache\n\nBody.\n"));
+    const r = await cli(sb, ["session", "open", "--id", "now"]);
+    expect(r.out).toContain("2 earlier sessions were closed");
+    expect(sessions()).toContain("pick-sqlite-for-the-cache.md");
+    const labelled = note("pick-sqlite-for-the-cache.md");
+    expect(labelled.data.summary).toBe("Pick sqlite for the cache");
+    expect(labelled.data.outcome).toBe("ended unclosed");
+    expect(labelled.body).toContain("# Pick sqlite for the cache");
+    expect(note("untitled-session-2.md").data.summary).toBe("Untitled session");
+    expect(note("untitled-session-2.md").data.outcome).toBe("ended unclosed");
   });
 
   it("does not name a session whose outcome is set", async () => {

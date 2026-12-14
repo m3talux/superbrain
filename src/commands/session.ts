@@ -3,7 +3,7 @@ import path from "node:path";
 import { readStdinIfPiped, sessionIdFromJson, str, todayUtc } from "../session/args.js";
 import { buildDigest } from "../session/digest.js";
 import { findWeeding, WEEDING_DUE_LINE, writeWeeding } from "../session/weeding.js";
-import { closeProblems, findSession, listSessions, openSession, relabelSession, type SessionNote } from "../session/notes.js";
+import { closeProblems, closeStaleSessions, findSession, listSessions, openSession, relabelSession, type SessionNote } from "../session/notes.js";
 import { requireStore } from "./shared.js";
 import type { Command, CommandContext } from "./types.js";
 
@@ -21,13 +21,11 @@ const where = (s: SessionNote, ctx: CommandContext) => path.join(ctx.paths.store
 
 async function open(ctx: CommandContext): Promise<number> {
   const id = (await resolveId(ctx, true))!;
+  const isNew = !findSession(ctx.paths, id);
   const note = openSession(ctx.paths, id, str(ctx.values.label), todayUtc());
   ctx.out(`session ${id} ${where(note, ctx)}\n`);
-  for (const other of listSessions(ctx.paths)) {
-    if (other.outcome === "open" && other.id !== id) {
-      ctx.out(`unclosed session ${other.id} ${where(other, ctx)}: it ended without its close; run job:close with recovering: ${other.id}\n`);
-    }
-  }
+  const closed = isNew ? closeStaleSessions(ctx.paths, id, todayUtc()) : 0;
+  if (closed > 0) ctx.out(`${closed} earlier ${closed === 1 ? "session was" : "sessions were"} closed as ended unclosed\n`);
   ctx.out(`${buildDigest(ctx.paths, { days: 7 })}\n`);
   const weeding = findWeeding(ctx.paths, todayUtc());
   if (weeding.due) {
