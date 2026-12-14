@@ -7792,7 +7792,7 @@ function hookScript(event, shim) {
 
 // src/adapters/claude-code/index.ts
 var ID = "claude-code";
-var V1_PLUGIN = "superbrain@m3talux";
+var LEGACY_PLUGIN = "superbrain@m3talux";
 var HOOKS = [
   { event: "session-start", claudeEvent: "SessionStart" },
   { event: "pre-write", claudeEvent: "PreToolUse", matcher: "Write" },
@@ -7864,21 +7864,21 @@ function stripHooks(settings, hooksDir2) {
   }
   if (Object.keys(hooks).length === 0) delete settings.hooks;
 }
-function v1PluginEnabled(ctx) {
+function legacyPluginEnabled(ctx) {
   const root = path4.join(ctx.scope === "user" ? ctx.userHome : ctx.projectDir, ".claude");
   for (const name of ["settings.json", "settings.local.json"]) {
     const file = path4.join(root, name);
     try {
       const raw = JSON.parse(fs5.readFileSync(file, "utf8"));
-      if (raw.enabledPlugins?.[V1_PLUGIN] === true) return { enabled: true, file };
+      if (raw.enabledPlugins?.[LEGACY_PLUGIN] === true) return { enabled: true, file };
     } catch {
       continue;
     }
   }
   return { enabled: false, file: null };
 }
-function v1Warning(file) {
-  return `${V1_PLUGIN} (SuperBrain 1) is enabled in ${file}. Its hooks and the hooks installed here would both run. Disable the old plugin (/plugin, or set "${V1_PLUGIN}": false in enabledPlugins) before relying on SuperBrain 2.`;
+function legacyWarning(file) {
+  return `${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${file}. Its hooks and the hooks installed here would both run. Disable the old plugin (/plugin, or set "${LEGACY_PLUGIN}": false in enabledPlugins) before relying on SuperBrain 1.0.`;
 }
 function agentFile(ctx) {
   const l = layout(ctx);
@@ -7907,15 +7907,15 @@ function plan(ctx) {
   files.push({ path: l.sidecar, content: `${JSON.stringify({ files: mergedSettingsList(ctx) }, null, 2)}
 ` });
   const notes = [`merge session start, pre-write gate and Librarian stop hooks into ${l.settingsFile}`];
-  const v1 = v1PluginEnabled(ctx);
-  if (v1.enabled && v1.file) notes.push(`WARNING: ${v1Warning(v1.file)}`);
+  const legacy = legacyPluginEnabled(ctx);
+  if (legacy.enabled && legacy.file) notes.push(`WARNING: ${legacyWarning(legacy.file)}`);
   return { files, blocks: [{ path: l.instructionFile, text: contract(ctx) }], notes };
 }
 function install(ctx) {
   const l = layout(ctx);
   const existing = parseSettings(l.settingsFile);
-  const v1 = v1PluginEnabled(ctx);
-  if (v1.enabled && v1.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${v1Warning(v1.file)}
+  const legacy = legacyPluginEnabled(ctx);
+  if (legacy.enabled && legacy.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${legacyWarning(legacy.file)}
 `);
   const planned = plan(ctx);
   for (const f of planned.files) if (!f.path.startsWith(l.skillsDir + path4.sep)) writeManagedFile(ctx, ID, f.path, f.content);
@@ -8085,8 +8085,8 @@ function resolvePaths(env = process.env) {
 function readStoreConfig(paths) {
   try {
     const raw = JSON.parse(fs8.readFileSync(paths.storeConfig, "utf8"));
-    if (raw.format !== 2 || !Array.isArray(raw.areas)) return null;
-    return { format: 2, areas: raw.areas.map(String), owner: raw.owner ?? null };
+    if (raw.format !== 1 || !Array.isArray(raw.areas)) return null;
+    return { format: 1, areas: raw.areas.map(String), owner: raw.owner ?? null };
   } catch {
     return null;
   }
@@ -8438,7 +8438,7 @@ function lintStore(p) {
 // package.json
 var package_default = {
   name: "superbrain",
-  version: "2.0.0-alpha.0",
+  version: "1.0.0-alpha.0",
   description: "A plain-Markdown memory store and a Librarian agent, installable into any coding-agent harness.",
   type: "module",
   license: "MIT",
@@ -8493,7 +8493,7 @@ var doctor = {
     if (Number(process.versions.node.split(".")[0]) < 20) fail("node 20 or later is required");
     const cfg = readStoreConfig(p);
     if (!fs11.existsSync(p.store)) fail(`store: nothing at ${p.store}; run \`superbrain init\``);
-    else if (!cfg) fail(`store: ${p.store} has no format 2 config at .machine/config/store.json`);
+    else if (!cfg) fail(`store: ${p.store} has no format 1 config at .machine/config/store.json`);
     else {
       ok(`store: ${p.store} (areas: ${cfg.areas.join(", ")})`);
       const missing = KIND_FOLDERS.filter((k) => !fs11.existsSync(path9.join(p.store, k)));
@@ -8529,11 +8529,11 @@ var doctor = {
     }
     for (const [key, g] of groups2) ok(`installed ${key}: ${g.files} files${g.blocks > 0 ? `, ${g.blocks} marked block${g.blocks > 1 ? "s" : ""}` : ""}`);
     for (const scope of ["user", "project"]) {
-      const v1 = v1PluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
-      if (v1.enabled) warn(`${V1_PLUGIN} (SuperBrain 1) is enabled in ${v1.file} (${scope} scope) beside SuperBrain 2, so both sets of hooks would run; disable the old plugin with /plugin`);
+      const legacy = legacyPluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
+      if (legacy.enabled) warn(`${LEGACY_PLUGIN} (SuperBrain 0.x) is enabled in ${legacy.file} (${scope} scope) beside SuperBrain 1.0, so both sets of hooks would run; disable the old plugin with /plugin`);
     }
-    const v1Data = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs11.existsSync(path9.join(p.home, n)));
-    if (v1Data.length > 0) ok(`v1 data found in ${p.home} (${v1Data.join(", ")}); left untouched`);
+    const legacyData = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs11.existsSync(path9.join(p.home, n)));
+    if (legacyData.length > 0) ok(`0.x data found in ${p.home} (${legacyData.join(", ")}); left untouched`);
     return failed ? 1 : 0;
   }
 };
@@ -8945,7 +8945,7 @@ var init = {
 Each topic is a "## <slug>" entry with topic_type, description, borders, aliases, status, decided and reason.
 `);
     writeIfAbsent(path14.join(paths.store, ".gitignore"), GITIGNORE);
-    writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 2, areas, owner: null }, null, 2)}
+    writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 1, areas, owner: null }, null, 2)}
 `);
     let git = "git not found; the store is not under version control";
     if (!fs18.existsSync(path14.join(paths.store, ".git"))) {
@@ -10145,7 +10145,7 @@ function rewriteLinks(text, resolve) {
 }
 
 // src/migrate/plan.ts
-var SESSION_CONSTANT = "migration-from-superbrain-v1";
+var SESSION_CONSTANT = "migration-from-superbrain-0.x";
 var GENERAL_TOPIC = "migrated-notes";
 var UNFILED_DIR = ".machine/migration/unfiled";
 var KIND_OF_TYPE = {
@@ -10181,7 +10181,7 @@ function statusFor(folder, raw, superseded) {
 }
 function planMigration(opts) {
   const { paths, source, area, today } = opts;
-  const label2 = source.v1 ? "superbrain-v1" : `folder:${path23.basename(source.root)}`;
+  const label2 = source.legacy ? "superbrain-0.x" : `folder:${path23.basename(source.root)}`;
   const register = loadRegisters(paths, [area]).get(area);
   const logs = readLogs(paths);
   const handled = /* @__PURE__ */ new Set();
@@ -10199,10 +10199,10 @@ function planMigration(opts) {
   const used = /* @__PURE__ */ new Map();
   const take = (folder, name) => used.has(`${folder}/${name}`) || fs26.existsSync(path23.join(paths.store, folder, `${name}.md`));
   for (const file of source.files) {
-    const item = { file, v1type: "(none)", fate: "unfiled" };
+    const item = { file, legacyType: "(none)", fate: "unfiled" };
     items.push(item);
     if (file.trash) {
-      Object.assign(item, { fate: "skipped", v1type: "(trash)", reason: "soft-deleted in the earlier store" });
+      Object.assign(item, { fate: "skipped", legacyType: "(trash)", reason: "soft-deleted in the earlier store" });
       continue;
     }
     if (file.text === null) {
@@ -10216,18 +10216,18 @@ function planMigration(opts) {
     }
     item.dest = unfiledDest;
     const note = parseNote(file.text);
-    if (note.hasFrontMatter && !note.error) item.v1type = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
-    if (!source.v1) {
-      item.reason = "not a SuperBrain v1 vault, so every note is filed by judgement";
+    if (note.hasFrontMatter && !note.error) item.legacyType = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
+    if (!source.legacy) {
+      item.reason = "not a SuperBrain 0.x vault, so every note is filed by judgement";
       continue;
     }
     if (note.error) {
       item.reason = `the front matter cannot be read (${note.error.split("\n")[0]})`;
       continue;
     }
-    const folder = KIND_OF_TYPE[item.v1type];
+    const folder = KIND_OF_TYPE[item.legacyType];
     if (!folder) {
-      item.reason = item.v1type === "(none)" ? "no type" : `type "${item.v1type}" has no kind of the same meaning`;
+      item.reason = item.legacyType === "(none)" ? "no type" : `type "${item.legacyType}" has no kind of the same meaning`;
       continue;
     }
     const built = buildCandidate(item, folder, note.data, note.body, { paths, register, area, take });
@@ -10362,15 +10362,15 @@ function render(c, opts, label2, resolve) {
   if (c.status === "archived") fields.archive_reason = statusFor(c.folder, c.rawStatus, false).archiveReason;
   fields.migrated_from = label2;
   fields.migrated_path = c.item.file.rel;
-  if (c.rawStatus !== void 0 && c.rawStatus !== c.status) fields.v1_status = c.rawStatus;
-  if (c.supersededRaw !== void 0 && !flexible) fields.v1_superseded_by = c.supersededRaw;
-  if (c.data.project !== void 0 && (c.rawProject === void 0 || slugify(c.rawProject) !== c.rawProject)) fields.v1_project = c.data.project;
+  if (c.rawStatus !== void 0 && c.rawStatus !== c.status) fields.legacy_status = c.rawStatus;
+  if (c.supersededRaw !== void 0 && !flexible) fields.legacy_superseded_by = c.supersededRaw;
+  if (c.data.project !== void 0 && (c.rawProject === void 0 || slugify(c.rawProject) !== c.rawProject)) fields.legacy_project = c.data.project;
   const used = new Set(CONSUMED);
   if (c.folder === "sessions") used.add("session");
   for (const [k, v] of Object.entries(c.data)) {
     if (used.has(k)) continue;
     if (k === "summary" && singleLine(v) !== void 0) continue;
-    fields[`v1_${k}`] = link(v);
+    fields[`legacy_${k}`] = link(v);
   }
   const trimmed = c.body.replace(/^\s*\n/, "");
   const body = c.daily ? `# ${c.name}
@@ -10448,10 +10448,10 @@ var RULES = [
   "area: the --area value, else the store's first area",
   "summary: the note's own summary when it has one, else its first heading, else its first sentence, cut to 200 characters on a word boundary",
   "topics: the earlier project field, as a topic; a project topic with the project's note as its hub when that note is migrated, else a general topic. A note with no project takes the general topic migrated-notes; people and dailies take none",
-  "session: the note's own session id when it has one, else migration-from-superbrain-v1",
+  "session: the note's own session id when it has one, else migration-from-superbrain-0.x",
   "created and updated: the note's own dates, else the date in its file name, else the file's modification date",
-  "status: active stays; paused and done become active with the old value kept in v1_status; archived stays archived with an archive_reason for decisions and lessons, and becomes active with v1_status for the other kinds; a superseded_by makes a decision or lesson superseded",
-  "every other earlier field is kept as v1_<field>; nothing is dropped",
+  "status: active stays; paused and done become active with the old value kept in legacy_status; archived stays archived with an archive_reason for decisions and lessons, and becomes active with legacy_status for the other kinds; a superseded_by makes a decision or lesson superseded",
+  "every other earlier field is kept as legacy_<field>; nothing is dropped",
   "names: no date and no id; a collision takes the project's word, else -2"
 ];
 function countItems(items) {
@@ -10462,7 +10462,7 @@ function countItems(items) {
 var totalsLine = (c) => `files read: ${c.read} = ${c.migrated} migrated + ${c.unfiled} unfiled + ${c.already} already migrated + ${c.skipped} skipped`;
 function groups(items) {
   const byType = /* @__PURE__ */ new Map();
-  for (const i of items) byType.set(i.v1type, [...byType.get(i.v1type) ?? [], i]);
+  for (const i of items) byType.set(i.legacyType, [...byType.get(i.legacyType) ?? [], i]);
   const lines = [];
   for (const [type, list] of [...byType].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
     const parts = [];
@@ -10480,7 +10480,7 @@ function formatReport2(plan2, store, apply) {
   const c = countItems(plan2.items);
   const out = [];
   out.push(apply ? "migrate: applying" : "migrate: dry run (nothing is written; pass --apply to write)");
-  out.push(`source: ${plan2.source.display} (${plan2.source.v1 ? "a SuperBrain v1 vault" : "a folder of Markdown"}; opened read-only)`);
+  out.push(`source: ${plan2.source.display} (${plan2.source.legacy ? "a SuperBrain 0.x vault" : "a folder of Markdown"}; opened read-only)`);
   out.push(`destination: ${store}`);
   out.push(`area: ${plan2.area}`);
   out.push(totalsLine(c));
@@ -10556,7 +10556,7 @@ function applyPlan(paths, plan2, today) {
 // src/migrate/source.ts
 import fs29 from "node:fs";
 import path26 from "node:path";
-var V1_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
+var LEGACY_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
 function expand(p, userHome) {
   if (p === "~") return userHome;
   if (p.startsWith("~/")) return path26.join(userHome, p.slice(2));
@@ -10628,9 +10628,9 @@ function openSource(from, storeDir) {
   const files = [];
   const counters = { ignored: 0 };
   walk2(root, root, files, counters);
-  const layout6 = V1_FOLDERS.filter((f) => isDir(path26.join(root, f))).length;
-  const v1 = fs29.existsSync(path26.join(root, ".superbrain")) || layout6 >= 3;
-  return { ok: true, source: { root, display: path26.resolve(from), v1, files, ignored: counters.ignored } };
+  const layout6 = LEGACY_FOLDERS.filter((f) => isDir(path26.join(root, f))).length;
+  const legacy = fs29.existsSync(path26.join(root, ".superbrain")) || layout6 >= 3;
+  return { ok: true, source: { root, display: path26.resolve(from), legacy, files, ignored: counters.ignored } };
 }
 
 // src/commands/migrate.ts
