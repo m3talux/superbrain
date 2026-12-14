@@ -20,6 +20,11 @@ describe("the recall skill", () => {
     expect(skill).toMatch(/\{\{SUPERBRAIN_BIN\}\} recall "<wording>"`[^\n]*each wording/);
   });
 
+  it("quotes the store path in the line-count command, so a path with a space works", () => {
+    expect(skill).toContain('`wc -l < "{{STORE_PATH}}/.machine/index.md"`');
+    expect(skill).not.toMatch(/< \{\{STORE_PATH\}\}/);
+  });
+
   it("picks up to fifteen by meaning, reads them, keeps those that answer, follows a superseded note", () => {
     expect(skill).toMatch(/up to fifteen candidates by meaning/);
     expect(skill).toMatch(/cues/);

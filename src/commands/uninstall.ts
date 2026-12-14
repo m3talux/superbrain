@@ -2,8 +2,41 @@ import fs from "node:fs";
 import { adapters, findAdapter } from "../adapters/index.js";
 import { removeRecorded } from "../adapters/shared.js";
 import type { AdapterContext } from "../adapters/types.js";
+import { withLock } from "../core/lock.js";
 import { readManifest } from "../core/manifest.js";
-import type { Command } from "./types.js";
+import { rejectStrayArguments } from "./shared.js";
+import type { Command, CommandContext } from "./types.js";
+
+function uninstallNow(ctx: CommandContext): number {
+  const dryRun = ctx.values["dry-run"] === true;
+  const scope = (ctx.values.scope ?? "user") as string;
+  if (scope !== "user" && scope !== "project") {
+    ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".\n`);
+    return 1;
+  }
+  const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
+  const only = typeof ctx.values.harness === "string" ? ctx.values.harness : undefined;
+  if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
+    ctx.err(`superbrain uninstall: nothing is recorded for "${only}".\n`);
+    return 1;
+  }
+  const targets = only ? adapters.filter((a) => a.id === only) : adapters;
+  const removed = new Set<string>();
+  if (!dryRun) for (const a of targets) if (a.implemented) for (const f of a.uninstall(actx)) removed.add(f);
+  for (const f of removeRecorded(actx, only)) removed.add(f);
+  for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}\n`);
+  if (!only && !dryRun) {
+    fs.rmSync(ctx.paths.appDir, { recursive: true, force: true });
+    fs.rmSync(ctx.paths.shim, { force: true });
+    try {
+      fs.rmdirSync(ctx.paths.binDir);
+    } catch {
+      /* a directory the user put other files in stays */
+    }
+    if (readManifest(ctx.paths).entries.length === 0) fs.rmSync(ctx.paths.installed, { force: true });
+  }
+  return 0;
+}
 
 export const uninstall: Command = {
   name: "uninstall",
@@ -11,33 +44,9 @@ export const uninstall: Command = {
   usage: "superbrain uninstall [--harness <name>] [--scope user|project] [--dry-run]",
   options: { harness: { type: "string" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
   run(ctx) {
-    const dryRun = ctx.values["dry-run"] === true;
-    const scope = (ctx.values.scope ?? "user") as string;
-    if (scope !== "user" && scope !== "project") {
-      ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".\n`);
-      return 1;
-    }
-    const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
-    const only = typeof ctx.values.harness === "string" ? ctx.values.harness : undefined;
-    if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
-      ctx.err(`superbrain uninstall: nothing is recorded for "${only}".\n`);
-      return 1;
-    }
-    const targets = only ? adapters.filter((a) => a.id === only) : adapters;
-    const removed = new Set<string>();
-    if (!dryRun) for (const a of targets) if (a.implemented) for (const f of a.uninstall(actx)) removed.add(f);
-    for (const f of removeRecorded(actx, only)) removed.add(f);
-    for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}\n`);
-    if (!only && !dryRun) {
-      fs.rmSync(ctx.paths.appDir, { recursive: true, force: true });
-      fs.rmSync(ctx.paths.shim, { force: true });
-      try {
-        fs.rmdirSync(ctx.paths.binDir);
-      } catch {
-        /* a directory the user put other files in stays */
-      }
-      if (readManifest(ctx.paths).entries.length === 0) fs.rmSync(ctx.paths.installed, { force: true });
-    }
-    return 0;
+    const stray = rejectStrayArguments(ctx, "uninstall");
+    if (stray !== 0) return stray;
+    if (ctx.values["dry-run"] === true || !fs.existsSync(ctx.paths.home)) return uninstallNow(ctx);
+    return withLock(ctx.paths.installLock, () => uninstallNow(ctx));
   },
 };

@@ -14,8 +14,13 @@ SuperBrain 1.0 replaces the plugin engine with a plain-Markdown store, a Librari
 
 - Removed: the distiller, the background reconcile process, the SQLite and vector index, the MCP server, per-tool-call
   capture hooks and every native dependency.
-- Added: `superbrain` CLI (`init`, `lint`, `gate`, `finalise`, `index`, `doctor`, `install`, `uninstall`, `version`),
-  bundled to `dist/superbrain.mjs` with no install-time dependencies, and the adapter framework under `src/adapters/`.
+- Added: `superbrain` CLI with all fourteen commands (`init`, `install`, `uninstall`, `doctor`, `lint`, `gate`,
+  `finalise`, `index`, `recall`, `digest`, `session`, `weeding`, `migrate`, `version`), bundled to
+  `dist/superbrain.mjs` with no install-time dependencies.
+- Added: seven adapters, `claude-code`, `copilot`, `codex`, `grok-build`, `antigravity`, `opencode` and `generic` (a
+  fallback for any harness that reads an `AGENTS.md` file and a folder of Agent Skills).
+- Added: the Librarian charter, five skills (recall, capture, curate, close, rollup), the driving contract, and a filled
+  orchestrator section that `install` writes to `<SuperBrain home>/instructions/for-orchestrators.md`.
 
 ## 0.8.1: a reliable first-run upgrade
 

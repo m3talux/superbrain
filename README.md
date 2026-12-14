@@ -24,11 +24,13 @@ cd superbrain
 node dist/superbrain.mjs install --harness claude-code
 ```
 
-- `--harness` takes `claude-code`, `copilot`, `codex`, `grok-build`, `antigravity`, `opencode` or `generic`. Without it, `install` uses every harness it detects and prints which.
+- `--harness` takes `claude-code`, `copilot`, `codex`, `grok-build`, `antigravity`, `opencode` or `generic`. Without it, `install` uses every harness it detects and prints which. `--all` says the same thing outright (it never adds `generic`, which is chosen by name) and cannot be combined with `--harness`.
 - The default is the user's home folders. `--scope project` installs into the current project instead.
 - `--dry-run` lists every path without writing.
 
 `install` copies the tool to `~/.superbrain/app/` with a shim at `~/.superbrain/bin/superbrain`, and creates the store at `~/.superbrain/brain` if there is none. To create it by hand, or somewhere else, run `superbrain init [--store <path>] [--areas a,b]`. `superbrain doctor` shows what is installed.
+
+The shim remembers the home it was installed for (and a store set by `SUPERBRAIN_STORE`), so hooks that run it with a bare environment still use that store; a `SUPERBRAIN_HOME` or `SUPERBRAIN_STORE` set when it runs takes precedence. Installs and uninstalls take a lock, so two running at once wait for each other. Extra words after `install` or `uninstall` are refused: name a harness with `--harness`.
 
 An `npx` form, `npx -y github:m3talux/superbrain#v1 install`, is untested and may not work yet. The package is not on npm; the `superbrain` there is an unrelated project.
 
@@ -46,7 +48,7 @@ Every adapter installs the Librarian's five jobs (recall, capture, curate, close
 | [Antigravity](docs/harnesses/antigravity.md) | A `librarian` subagent and a session-start hook |
 | [Any other](docs/harnesses/generic.md) | For a harness that reads `AGENTS.md` and a folder of Agent Skills, with no hooks and no subagent, installed by name only |
 
-For a multi-agent orchestrator, paste [`content/instructions/for-orchestrators.md`](content/instructions/for-orchestrators.md) into its instructions. The orchestrator decides when the store is read and written; the Librarian decides how.
+For a multi-agent orchestrator, paste the installed copy of the orchestrator section, `<SuperBrain home>/instructions/for-orchestrators.md` (`~/.superbrain/instructions/for-orchestrators.md` by default; `install` prints its path), into its instructions. It has this machine's paths filled in. The orchestrator decides when the store is read and written; the Librarian decides how.
 
 ## What happens after install?
 

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { readStdinIfPiped, sessionIdFromJson, str, todayUtc } from "../session/args.js";
 import { buildDigest } from "../session/digest.js";
+import { findWeeding, WEEDING_DUE_LINE, writeWeeding } from "../session/weeding.js";
 import { closeProblems, findSession, listSessions, openSession, relabelSession, type SessionNote } from "../session/notes.js";
 import { requireStore } from "./shared.js";
 import type { Command, CommandContext } from "./types.js";
@@ -28,6 +29,11 @@ async function open(ctx: CommandContext): Promise<number> {
     }
   }
   ctx.out(`${buildDigest(ctx.paths, { days: 7 })}\n`);
+  const weeding = findWeeding(ctx.paths, todayUtc());
+  if (weeding.due) {
+    writeWeeding(ctx.paths, weeding);
+    ctx.out(`${WEEDING_DUE_LINE}\n`);
+  }
   return 0;
 }
 
