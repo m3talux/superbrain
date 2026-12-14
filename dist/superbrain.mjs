@@ -5729,7 +5729,7 @@ var require_lexer = __commonJS({
   "node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
-    function isEmpty(ch) {
+    function isEmpty2(ch) {
       switch (ch) {
         case void 0:
         case " ":
@@ -5807,7 +5807,7 @@ var require_lexer = __commonJS({
         }
         if (ch === "-" || ch === ".") {
           const dt = this.buffer.substr(offset, 3);
-          if ((dt === "---" || dt === "...") && isEmpty(this.buffer[offset + 3]))
+          if ((dt === "---" || dt === "...") && isEmpty2(this.buffer[offset + 3]))
             return -1;
         }
         return offset;
@@ -5906,7 +5906,7 @@ var require_lexer = __commonJS({
           if (!this.atEnd && !this.hasChars(4))
             return this.setNext("line-start");
           const s = this.peek(3);
-          if ((s === "---" || s === "...") && isEmpty(this.charAt(3))) {
+          if ((s === "---" || s === "...") && isEmpty2(this.charAt(3))) {
             yield* this.pushCount(3);
             this.indentValue = 0;
             this.indentNext = 0;
@@ -5914,7 +5914,7 @@ var require_lexer = __commonJS({
           }
         }
         this.indentValue = yield* this.pushSpaces(false);
-        if (this.indentNext > this.indentValue && !isEmpty(this.charAt(1)))
+        if (this.indentNext > this.indentValue && !isEmpty2(this.charAt(1)))
           this.indentNext = this.indentValue;
         return yield* this.parseBlockStart();
       }
@@ -5922,7 +5922,7 @@ var require_lexer = __commonJS({
         const [ch0, ch1] = this.peek(2);
         if (!ch1 && !this.atEnd)
           return this.setNext("block-start");
-        if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty(ch1)) {
+        if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty2(ch1)) {
           const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
           this.indentNext = this.indentValue + 1;
           this.indentValue += n;
@@ -5986,7 +5986,7 @@ var require_lexer = __commonJS({
         const line = this.getLine();
         if (line === null)
           return this.setNext("flow");
-        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty(line[3])) {
+        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty2(line[3])) {
           const atFlowEndMarker = indent === this.indentNext - 1 && this.flowLevel === 1 && (line[0] === "]" || line[0] === "}");
           if (!atFlowEndMarker) {
             this.flowLevel = 0;
@@ -6028,7 +6028,7 @@ var require_lexer = __commonJS({
             return yield* this.parseQuotedScalar();
           case ":": {
             const next = this.charAt(1);
-            if (this.flowKey || isEmpty(next) || next === ",") {
+            if (this.flowKey || isEmpty2(next) || next === ",") {
               this.flowKey = false;
               yield* this.pushCount(1);
               yield* this.pushSpaces(true);
@@ -6091,7 +6091,7 @@ var require_lexer = __commonJS({
           else if (ch !== "-")
             break;
         }
-        return yield* this.pushUntil((ch) => isEmpty(ch) || ch === "#");
+        return yield* this.pushUntil((ch) => isEmpty2(ch) || ch === "#");
       }
       *parseBlockScalar() {
         let nl = this.pos - 1;
@@ -6173,10 +6173,10 @@ var require_lexer = __commonJS({
         while (ch = this.buffer[++i]) {
           if (ch === ":") {
             const next = this.buffer[i + 1];
-            if (isEmpty(next) || inFlow && flowIndicatorChars.has(next))
+            if (isEmpty2(next) || inFlow && flowIndicatorChars.has(next))
               break;
             end = i;
-          } else if (isEmpty(ch)) {
+          } else if (isEmpty2(ch)) {
             let next = this.buffer[i + 1];
             if (ch === "\r") {
               if (next === "\n") {
@@ -6243,7 +6243,7 @@ var require_lexer = __commonJS({
             case ":": {
               const inFlow = this.flowLevel > 0;
               const ch1 = this.charAt(1);
-              if (isEmpty(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
+              if (isEmpty2(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
                 if (!inFlow)
                   this.indentNext = this.indentValue + 1;
                 else if (this.flowKey)
@@ -6262,7 +6262,7 @@ var require_lexer = __commonJS({
         if (this.charAt(1) === "<") {
           let i = this.pos + 2;
           let ch = this.buffer[i];
-          while (!isEmpty(ch) && ch !== ">")
+          while (!isEmpty2(ch) && ch !== ">")
             ch = this.buffer[++i];
           return yield* this.pushToIndex(ch === ">" ? i + 1 : i, false);
         } else {
@@ -7802,26 +7802,26 @@ var AGENT_DESCRIPTION = "Keeper of the user's long-term memory store. Use proact
 var HOW_TO_CALL = `Send the \`${LIBRARIAN_AGENT}\` subagent a brief naming the job and the skill it uses (\`superbrain-capture\` for \`job:capture\`, and so on), and in the background for a capture, a curate or a rollup. Start it by naming it: "Use the ${LIBRARIAN_AGENT} subagent to run job:capture ...".`;
 function layout(ctx) {
   const root = path4.join(ctx.scope === "user" ? ctx.userHome : ctx.projectDir, ".claude");
-  const hooksDir = path4.join(ctx.paths.home, "hooks");
+  const hooksDir2 = path4.join(ctx.paths.home, "hooks");
   return {
     root,
     agentFile: path4.join(root, "agents", `${LIBRARIAN_AGENT}.md`),
     skillsDir: path4.join(root, "skills"),
     instructionFile: ctx.scope === "user" ? path4.join(root, "CLAUDE.md") : path4.join(ctx.projectDir, "CLAUDE.md"),
     settingsFile: path4.join(root, "settings.json"),
-    hooksDir,
-    script: (event) => path4.join(hooksDir, `${ID}-${event}.mjs`),
-    sidecar: path4.join(hooksDir, `${ID}-settings.json`)
+    hooksDir: hooksDir2,
+    script: (event) => path4.join(hooksDir2, `${ID}-${event}.mjs`),
+    sidecar: path4.join(hooksDir2, `${ID}-settings.json`)
   };
 }
-var command = (script) => `node "${script}"`;
+var command = (script2) => `node "${script2}"`;
 function mergedSettingsList(ctx) {
   const l = layout(ctx);
   return [.../* @__PURE__ */ new Set([...readSidecar(l.sidecar), l.settingsFile])].sort();
 }
-function readSidecar(sidecar) {
+function readSidecar(sidecar2) {
   try {
-    const raw = JSON.parse(fs5.readFileSync(sidecar, "utf8"));
+    const raw = JSON.parse(fs5.readFileSync(sidecar2, "utf8"));
     return Array.isArray(raw.files) ? raw.files.map(String) : [];
   } catch {
     return [];
@@ -7843,22 +7843,22 @@ function parseSettings(file) {
 function writeSettings(file, p) {
   atomicWrite(file, `${JSON.stringify(p.settings, null, p.indent)}${p.newline ? "\n" : ""}`);
 }
-var isOurs = (c, hooksDir) => typeof c === "string" && HOOKS.some((h) => c === command(path4.join(hooksDir, `${ID}-${h.event}.mjs`)));
-function addHooks(settings, hooksDir) {
+var isOurs = (c, hooksDir2) => typeof c === "string" && HOOKS.some((h) => c === command(path4.join(hooksDir2, `${ID}-${h.event}.mjs`)));
+function addHooks(settings, hooksDir2) {
   const hooks = settings.hooks ??= {};
   for (const h of HOOKS) {
     const groups2 = hooks[h.claudeEvent] ??= [];
-    const cmd = command(path4.join(hooksDir, `${ID}-${h.event}.mjs`));
+    const cmd = command(path4.join(hooksDir2, `${ID}-${h.event}.mjs`));
     if (groups2.some((g) => g.hooks?.some((x) => x.command === cmd))) continue;
     groups2.push({ ...h.matcher ? { matcher: h.matcher } : {}, hooks: [{ type: "command", command: cmd }] });
   }
 }
-function stripHooks(settings, hooksDir) {
+function stripHooks(settings, hooksDir2) {
   const hooks = settings.hooks;
   if (!hooks || typeof hooks !== "object") return;
   for (const [event, groups2] of Object.entries(hooks)) {
     if (!Array.isArray(groups2)) continue;
-    const kept = groups2.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => !isOurs(x.command, hooksDir)) } : g).filter((g, i) => !(Array.isArray(groups2[i].hooks) && g.hooks?.length === 0));
+    const kept = groups2.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => !isOurs(x.command, hooksDir2)) } : g).filter((g, i) => !(Array.isArray(groups2[i].hooks) && g.hooks?.length === 0));
     if (kept.length === 0) delete hooks[event];
     else hooks[event] = kept;
   }
@@ -8946,34 +8946,153 @@ import path21 from "node:path";
 // src/adapters/antigravity/index.ts
 import fs19 from "node:fs";
 import path15 from "node:path";
+
+// src/adapters/antigravity/hooks.ts
+var LIMIT = 1e4;
+var PRELUDE2 = `import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+
+const SHIM = __SHIM__;
+
+function warn(message) {
+  process.stderr.write("superbrain: " + message + "\\n");
+}
+
+function readInput() {
+  try {
+    const value = JSON.parse(fs.readFileSync(0, "utf8"));
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function runShim(args) {
+  const r = spawnSync(SHIM, args, { encoding: "utf8", input: "", timeout: 20000 });
+  return { failure: r.error ? r.error.message : null, r };
+}
+
+function firstLine(text) {
+  return String(text || "").trim().split("\\n")[0];
+}
+`;
+var SESSION_START2 = `
+const LIMIT = ${LIMIT};
+const NOTE = "[digest trimmed to fit " + LIMIT + " characters]";
+
+function fit(text) {
+  if (text.length <= LIMIT) return text;
+  const lines = text.split("\\n");
+  while (lines.length > 1 && lines.join("\\n").length + 1 + NOTE.length > LIMIT) lines.pop();
+  return (lines.join("\\n") + "\\n" + NOTE).slice(0, LIMIT);
+}
+
+const input = readInput() || {};
+const args = ["session", "open"];
+if (typeof input.conversationId === "string" && input.conversationId !== "") args.push("--id", input.conversationId);
+const { failure, r } = runShim(args);
+if (failure || r.status !== 0) {
+  warn("session open failed (" + (failure || firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.");
+} else if (r.stdout.trim() !== "") {
+  process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: fit(r.stdout.trim()) } }] }) + "\\n");
+}
+`;
+var BODIES2 = { "session-start": SESSION_START2 };
+function hookScript2(event, shim) {
+  return `${PRELUDE2.replace("__SHIM__", JSON.stringify(shim))}${BODIES2[event]}`;
+}
+
+// src/adapters/antigravity/index.ts
 var ID2 = "antigravity";
 var AGENT_DESCRIPTION2 = "The Librarian keeps the user's SuperBrain memory store. Delegate to it for recall, capture, curate, close and rollup jobs; the request names the job and carries today's date and the session id.";
-var HOW_TO_CALL2 = "Send the `librarian` subagent a brief naming the job, and in the background for a capture, a curate or a rollup where Antigravity allows it. Antigravity's planner picks a subagent from its description, so name the `librarian` agent in the brief.";
+var HOW_TO_CALL2 = "Call the `librarian` subagent with the `invoke_subagent` tool, with a brief naming the job, and in the background for a capture, a curate or a rollup where Antigravity allows it. Antigravity's planner picks a subagent from its description, so name the `librarian` agent in the brief.";
+var GROUP = "superbrain";
+var HOOKS2 = [
+  { event: "session-start", antigravityEvent: "SessionStart" }
+];
+var hooksDir = (ctx) => path15.join(ctx.paths.home, "hooks");
+var script = (ctx, event) => path15.join(hooksDir(ctx), `${ID2}-${event}.mjs`);
+var sidecar = (ctx) => path15.join(hooksDir(ctx), `${ID2}-hooks-files.json`);
+var command2 = (file) => `node "${file}"`;
 function layout2(ctx) {
   if (ctx.scope === "user") {
     const config = path15.join(ctx.userHome, ".gemini", "config");
     return {
       skills: path15.join(config, "skills"),
       agent: path15.join(config, "agents", "librarian.md"),
-      instruction: path15.join(ctx.userHome, ".gemini", "AGENTS.md")
+      instruction: path15.join(ctx.userHome, ".gemini", "AGENTS.md"),
+      hooksFile: path15.join(config, "hooks.json")
     };
   }
   const agents = path15.join(ctx.projectDir, ".agents");
   return {
     skills: path15.join(agents, "skills"),
     agent: path15.join(agents, "agents", "librarian.md"),
-    instruction: path15.join(ctx.projectDir, "AGENTS.md")
+    instruction: path15.join(ctx.projectDir, "AGENTS.md"),
+    hooksFile: path15.join(agents, "hooks.json")
   };
+}
+function parseHooks(file) {
+  if (!fs19.existsSync(file)) return null;
+  const text = fs19.readFileSync(file, "utf8");
+  let hooks;
+  try {
+    hooks = JSON.parse(text);
+  } catch (e) {
+    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
+  }
+  if (!hooks || typeof hooks !== "object" || Array.isArray(hooks)) throw new Error(`${file} is not a JSON object; nothing was changed`);
+  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? 2;
+  return { hooks, indent, newline: text.endsWith("\n") };
+}
+function writeHooks(file, p) {
+  atomicWrite(file, `${JSON.stringify(p.hooks, null, p.indent)}${p.newline ? "\n" : ""}`);
+}
+function ourGroup(ctx) {
+  return Object.fromEntries(HOOKS2.map((h) => [h.antigravityEvent, [{ type: "command", command: command2(script(ctx, h.event)) }]]));
+}
+function stripGroup(ctx, hooks) {
+  const group = hooks[GROUP];
+  if (!group || typeof group !== "object" || Array.isArray(group)) return;
+  const ours = new Set(HOOKS2.map((h) => command2(script(ctx, h.event))));
+  const g = group;
+  for (const [event, entries] of Object.entries(g)) {
+    if (!Array.isArray(entries)) continue;
+    const kept = entries.filter((e) => !(e && typeof e === "object" && ours.has(e.command ?? "")));
+    if (kept.length === 0) delete g[event];
+    else g[event] = kept;
+  }
+  if (Object.keys(g).length === 0) delete hooks[GROUP];
+}
+function readSidecar2(file) {
+  try {
+    const raw = JSON.parse(fs19.readFileSync(file, "utf8"));
+    return Array.isArray(raw.files) ? raw.files.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+function hooksFiles(ctx) {
+  return [.../* @__PURE__ */ new Set([...readSidecar2(sidecar(ctx)), layout2(ctx).hooksFile])].sort();
+}
+function mergedHooks(ctx, file) {
+  const target = parseHooks(file) ?? { hooks: {}, indent: 2, newline: true };
+  target.hooks[GROUP] = ourGroup(ctx);
+  return `${JSON.stringify(target.hooks, null, target.indent)}${target.newline ? "\n" : ""}`;
 }
 function build(ctx) {
   const where2 = layout2(ctx);
   const values3 = { charterPath: where2.agent, howToCallLibrarian: HOW_TO_CALL2 };
   const agent = `---
+name: librarian
 description: ${AGENT_DESCRIPTION2}
 ---
 ${fillPlaceholders(readCharter(ctx.env), ctx, values3)}`;
   const block = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, values3);
-  return { where: where2, values: values3, agent, block };
+  const scripts = HOOKS2.map((h) => ({ path: script(ctx, h.event), content: hookScript2(h.event, ctx.paths.shim) }));
+  const record = { path: sidecar(ctx), content: `${JSON.stringify({ files: hooksFiles(ctx) }, null, 2)}
+` };
+  return { where: where2, values: values3, agent, block, hookFiles: [...scripts, record] };
 }
 var antigravity = {
   id: ID2,
@@ -8981,27 +9100,105 @@ var antigravity = {
   implemented: true,
   detect: ({ userHome, projectDir }) => fs19.existsSync(path15.join(userHome, ".gemini")) || fs19.existsSync(path15.join(projectDir, ".agents", "agents")),
   plan(ctx) {
-    const { where: where2, values: values3, agent, block } = build(ctx);
+    const { where: where2, values: values3, agent, block, hookFiles } = build(ctx);
     return {
-      files: [{ path: where2.agent, content: agent }, ...skillFiles(ctx, where2.skills, values3)],
+      files: [{ path: where2.agent, content: agent }, ...skillFiles(ctx, where2.skills, values3), ...hookFiles, { path: where2.hooksFile, content: mergedHooks(ctx, where2.hooksFile) }],
       blocks: [{ path: where2.instruction, text: block }],
-      notes: ["hooks are not installed: the hook file format is not documented precisely enough"]
+      notes: [
+        `merge a "${GROUP}" group with a session start hook into ${where2.hooksFile}`,
+        "the pre-write gate is not installed: the PreToolUse refusal and the file path and content fields of a write are not documented precisely enough"
+      ]
     };
   },
   install(ctx) {
-    const { where: where2, values: values3, agent, block } = build(ctx);
+    const { where: where2, values: values3, agent, block, hookFiles } = build(ctx);
+    const merged = mergedHooks(ctx, where2.hooksFile);
     writeManagedFile(ctx, ID2, where2.agent, agent);
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID2, skill.name, where2.skills, values3);
     writeManagedBlock(ctx, ID2, where2.instruction, block);
+    for (const f of hookFiles) writeManagedFile(ctx, ID2, f.path, f.content);
+    if (ctx.dryRun) return;
+    atomicWrite(where2.hooksFile, merged);
   },
   uninstall(ctx) {
-    return removeRecorded(ctx, ID2);
+    const removed = [];
+    if (!ctx.dryRun) {
+      for (const file of hooksFiles(ctx)) {
+        let parsed;
+        try {
+          parsed = parseHooks(file);
+        } catch {
+          continue;
+        }
+        if (!parsed) continue;
+        stripGroup(ctx, parsed.hooks);
+        if (Object.keys(parsed.hooks).length === 0) {
+          fs19.rmSync(file);
+          removed.push(file);
+        } else writeHooks(file, parsed);
+      }
+    }
+    return [...removed, ...removeRecorded(ctx, ID2)];
   }
 };
 
 // src/adapters/codex/index.ts
 import fs20 from "node:fs";
 import path16 from "node:path";
+
+// src/adapters/codex/hooks.ts
+var CONTEXT_BUDGET = 9e3;
+var SESSION_START3 = `import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+
+const SHIM = __SHIM__;
+const BUDGET = ${CONTEXT_BUDGET};
+
+function warn(message) {
+  process.stderr.write("superbrain: " + message + "\\n");
+}
+
+function sessionId() {
+  try {
+    const value = JSON.parse(fs.readFileSync(0, "utf8"));
+    return value && typeof value.session_id === "string" ? value.session_id : "";
+  } catch {
+    return "";
+  }
+}
+
+function fit(text) {
+  const lines = text.split("\\n");
+  const isKept = (l) => l.startsWith("session ") || l.startsWith("unclosed session ");
+  const head = lines.filter(isKept);
+  const rest = lines.filter((l) => !isKept(l));
+  const total = (xs) => xs.join("\\n").length;
+  if (total(lines) <= BUDGET) return text;
+  const note = "superbrain: the digest was trimmed to fit the context limit; run superbrain digest for the rest.";
+  const out = [...head];
+  for (const l of rest) {
+    if (total([...out, l, note]) > BUDGET) break;
+    out.push(l);
+  }
+  return [...out, note].join("\\n");
+}
+
+const id = sessionId();
+const args = ["session", "open"];
+if (id !== "") args.push("--id", id);
+const r = spawnSync(SHIM, args, { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"] });
+if (r.error || r.status !== 0) {
+  const why = r.error ? r.error.message : String(r.stderr || "").trim().split("\\n")[0] || "exit " + r.status;
+  warn("session open failed (" + why + "); no memory digest was loaded.");
+} else if (r.stdout.trim() !== "") {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: fit(r.stdout.trim()) } }) + "\\n");
+}
+`;
+function sessionStartScript(shim) {
+  return SESSION_START3.replace("__SHIM__", JSON.stringify(shim));
+}
+
+// src/adapters/codex/index.ts
 var ID3 = "codex";
 function targets(ctx) {
   const user = ctx.scope === "user";
@@ -9010,8 +9207,54 @@ function targets(ctx) {
   return {
     skillsRoot: path16.join(user ? ctx.userHome : ctx.projectDir, ".agents", "skills"),
     instructionFile: fs20.existsSync(override) ? override : path16.join(instructionDir, "AGENTS.md"),
-    charterFile: neutralCharterPath(ctx)
+    charterFile: neutralCharterPath(ctx),
+    hooksFile: path16.join(user ? ctx.userHome : ctx.projectDir, ".codex", "hooks.json"),
+    hooksDir: path16.join(ctx.paths.home, "hooks"),
+    script: path16.join(ctx.paths.home, "hooks", `${ID3}-session-start.mjs`),
+    sidecar: path16.join(ctx.paths.home, "hooks", `${ID3}-hooks-files.json`)
   };
+}
+var MATCHER = "startup|resume";
+var command3 = (script2) => `node "${script2}"`;
+function readSidecar3(sidecar2) {
+  try {
+    const raw = JSON.parse(fs20.readFileSync(sidecar2, "utf8"));
+    return Array.isArray(raw.files) ? raw.files.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+function parseHooks2(file) {
+  if (!fs20.existsSync(file)) return null;
+  const text = fs20.readFileSync(file, "utf8");
+  let doc;
+  try {
+    doc = JSON.parse(text);
+  } catch (e) {
+    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
+  }
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error(`${file} is not a JSON object; nothing was changed`);
+  return { doc, indent: /^([ \t]+)"/m.exec(text)?.[1] ?? 2, newline: text.endsWith("\n") };
+}
+function writeHooks2(file, p) {
+  atomicWrite(file, `${JSON.stringify(p.doc, null, p.indent)}${p.newline ? "\n" : ""}`);
+}
+function addEntry(doc, script2) {
+  const groups2 = (doc.hooks ??= {}).SessionStart ??= [];
+  const cmd = command3(script2);
+  if (groups2.some((g) => g.hooks?.some((x) => x.command === cmd))) return;
+  groups2.push({ matcher: MATCHER, hooks: [{ type: "command", command: cmd }] });
+}
+function stripEntry(doc, script2) {
+  const hooks = doc.hooks;
+  if (!hooks || typeof hooks !== "object") return;
+  const groups2 = hooks.SessionStart;
+  if (!Array.isArray(groups2)) return;
+  const cmd = command3(script2);
+  const kept = groups2.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => x.command !== cmd) } : g).filter((g, i) => !(Array.isArray(groups2[i].hooks) && g.hooks?.length === 0));
+  if (kept.length === 0) delete hooks.SessionStart;
+  else hooks.SessionStart = kept;
+  if (Object.keys(hooks).length === 0) delete doc.hooks;
 }
 function values(t) {
   return { charterPath: t.charterFile, howToCallLibrarian: howToCallWithoutSubagents(t.charterFile) };
@@ -9026,36 +9269,126 @@ var codex = {
     const v = values(t);
     const files = skillFiles(ctx, t.skillsRoot, v);
     const block = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v);
+    files.push({ path: t.script, content: sessionStartScript(ctx.paths.shim) });
+    files.push({ path: t.sidecar, content: `${JSON.stringify({ files: [.../* @__PURE__ */ new Set([...readSidecar3(t.sidecar), t.hooksFile])].sort() }, null, 2)}
+` });
     return {
       files,
       blocks: [{ path: t.instructionFile, text: block }],
-      notes: ["no subagent and no hooks: the host follows the skill itself under the charter"]
+      notes: [
+        `merge a session start hook into ${t.hooksFile}`,
+        "no subagent and no write gate: the host follows the skill itself under the charter"
+      ]
     };
   },
   install(ctx) {
     const t = targets(ctx);
     const v = values(t);
+    const existing = parseHooks2(t.hooksFile);
+    for (const f of codex.plan(ctx).files) if (!f.path.startsWith(t.skillsRoot + path16.sep)) writeManagedFile(ctx, ID3, f.path, f.content);
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID3, skill.name, t.skillsRoot, v);
     writeManagedBlock(ctx, ID3, t.instructionFile, fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v));
+    if (ctx.dryRun) return;
+    const target = existing ?? { doc: {}, indent: 2, newline: true };
+    addEntry(target.doc, t.script);
+    writeHooks2(t.hooksFile, target);
   },
   uninstall(ctx) {
-    return removeRecorded(ctx, ID3);
+    const t = targets(ctx);
+    const removed = [];
+    if (!ctx.dryRun) {
+      for (const file of /* @__PURE__ */ new Set([...readSidecar3(t.sidecar), t.hooksFile])) {
+        let parsed;
+        try {
+          parsed = parseHooks2(file);
+        } catch {
+          continue;
+        }
+        if (!parsed) continue;
+        stripEntry(parsed.doc, t.script);
+        if (Object.keys(parsed.doc).length === 0) {
+          fs20.rmSync(file);
+          removed.push(file);
+        } else writeHooks2(file, parsed);
+      }
+    }
+    return [...removed, ...removeRecorded(ctx, ID3)];
   }
 };
 
 // src/adapters/copilot/index.ts
 import fs21 from "node:fs";
 import path17 from "node:path";
+
+// src/adapters/copilot/hooks.ts
+var HOOK_FILE = "superbrain.json";
+var OUTPUT_LIMIT = 10 * 1024 * 1024;
+var SESSION_START4 = `import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+
+const SHIM = __SHIM__;
+const LIMIT = ${OUTPUT_LIMIT} - 1024;
+
+function firstLine(text) {
+  return String(text || "").trim().split("\\n")[0];
+}
+
+function trim(text) {
+  if (Buffer.byteLength(text) <= LIMIT) return text;
+  const lines = text.split("\\n");
+  const note = "superbrain: the digest was trimmed to fit the output limit.";
+  let size = Buffer.byteLength(note) + 1;
+  const kept = [];
+  for (const line of lines) {
+    size += Buffer.byteLength(line) + 1;
+    if (size > LIMIT) break;
+    kept.push(line);
+  }
+  return kept.join("\\n") + "\\n" + note;
+}
+
+try {
+  let input = {};
+  try {
+    const value = JSON.parse(fs.readFileSync(0, "utf8"));
+    if (value && typeof value === "object") input = value;
+  } catch {}
+  const args = ["session", "open"];
+  if (typeof input.sessionId === "string" && input.sessionId !== "") args.push("--id", input.sessionId);
+  const r = spawnSync(SHIM, args, { encoding: "utf8", input: "", timeout: 20000, maxBuffer: 64 * 1024 * 1024 });
+  if (r.error || r.status !== 0) {
+    process.stderr.write("superbrain: session open failed (" + (r.error ? r.error.message : firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.\\n");
+  } else if (r.stdout.trim() !== "") {
+    process.stdout.write(JSON.stringify({ additionalContext: trim(r.stdout.trim()) }) + "\\n");
+  }
+} catch (e) {
+  process.stderr.write("superbrain: the session start hook failed (" + firstLine(e && e.message) + ").\\n");
+}
+`;
+function hookScript3(_event, shim) {
+  return SESSION_START4.replace("__SHIM__", JSON.stringify(shim));
+}
+function hookConfig(script2) {
+  const command5 = `node "${script2}"`;
+  const entry = { type: "command", bash: command5, powershell: command5, cwd: ".", timeoutSec: 30 };
+  return `${JSON.stringify({ version: 1, hooks: { sessionStart: [entry] } }, null, 2)}
+`;
+}
+
+// src/adapters/copilot/index.ts
 var ID4 = "copilot";
 var AGENT_DESCRIPTION3 = "The Librarian keeps the SuperBrain memory store. Use it to recall from memory, capture a decision, lesson or to-do, curate the store, close a session or write a rollup. Send it a brief that names the job, such as job:recall or job:capture.";
-var HOW_TO_CALL3 = "Send the `librarian` agent a brief naming the job, and run it in the background for a capture, a curate or a rollup where Copilot allows it. In Copilot CLI, ask for the `librarian` custom agent by name (or start a session with `--agent librarian`); Copilot also picks it from its description.";
+var HOW_TO_CALL3 = 'Send the `librarian` agent a brief naming the job, and run it in the background for a capture, a curate or a rollup where Copilot allows it. In Copilot CLI, select the agent with `/agent`, ask for it by name ("Use the librarian agent to run job:capture ..."), or start a session with `copilot --agent librarian --prompt "..."`.';
 function layout3(ctx) {
   const base = ctx.scope === "user" ? path17.join(ctx.userHome, ".copilot") : path17.join(ctx.projectDir, ".github");
   return {
     base,
     agentFile: path17.join(base, "agents", "librarian.agent.md"),
     skillsRoot: path17.join(base, "skills"),
-    instructions: path17.join(base, "copilot-instructions.md")
+    instructions: path17.join(base, "copilot-instructions.md"),
+    hookFile: path17.join(base, "hooks", HOOK_FILE),
+    hooksDir: path17.join(ctx.paths.home, "hooks"),
+    script: path17.join(ctx.paths.home, "hooks", `${ID4}-session-start.mjs`)
   };
 }
 function values2(l) {
@@ -9063,6 +9396,7 @@ function values2(l) {
 }
 function agentContent(ctx, l) {
   return `---
+name: librarian
 description: ${JSON.stringify(AGENT_DESCRIPTION3)}
 ---
 
@@ -9084,15 +9418,21 @@ var copilot = {
         files.push({ path: path17.join(l.skillsRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, values2(l)) });
       }
     }
+    files.push({ path: l.script, content: hookScript3("session-start", ctx.paths.shim) }, { path: l.hookFile, content: hookConfig(l.script) });
     return {
       files,
       blocks: [{ path: l.instructions, text: contractText(ctx, l) }],
-      notes: ["no hooks installed: the Copilot hook file format is not documented precisely enough to write"]
+      notes: [
+        `session start hook written to ${l.hookFile}`,
+        "pre-write gate and Librarian finalise hooks not installed: Copilot documents no file path or content field for a pre-tool hook, and no payload that names a finished subagent"
+      ]
     };
   },
   install(ctx) {
     const l = layout3(ctx);
     writeManagedFile(ctx, ID4, l.agentFile, agentContent(ctx, l));
+    writeManagedFile(ctx, ID4, l.script, hookScript3("session-start", ctx.paths.shim));
+    writeManagedFile(ctx, ID4, l.hookFile, hookConfig(l.script));
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID4, skill.name, l.skillsRoot, values2(l));
     writeManagedBlock(ctx, ID4, l.instructions, contractText(ctx, l));
   },
@@ -9157,11 +9497,72 @@ ${ID5}: ${pasteLine(l.contractFile)}
 // src/adapters/grok-build/index.ts
 import fs22 from "node:fs";
 import path19 from "node:path";
+
+// src/adapters/grok-build/hooks.ts
+var CONTEXT_CAP = 1e4;
+var PRELUDE3 = `import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+
+const SHIM = __SHIM__;
+const CAP = ${CONTEXT_CAP};
+
+function warn(message) {
+  process.stderr.write("superbrain: " + message + "\\n");
+}
+
+function readInput() {
+  try {
+    const value = JSON.parse(fs.readFileSync(0, "utf8"));
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function firstLine(text) {
+  return String(text || "").trim().split("\\n")[0];
+}
+
+function capLines(text) {
+  if (text.length <= CAP) return text;
+  const lines = text.split("\\n");
+  let kept = lines.slice();
+  while (kept.length > 1 && kept.join("\\n").length > CAP - 120) kept.pop();
+  return kept.join("\\n") + "\\n[superbrain: digest trimmed, " + (lines.length - kept.length) + " lines dropped]";
+}
+
+function sessionOpen(id) {
+  const args = ["session", "open"];
+  if (typeof id === "string" && id !== "") args.push("--id", id);
+  const r = spawnSync(SHIM, args, { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"] });
+  if (r.error || r.status !== 0) {
+    warn("session open failed (" + (r.error ? r.error.message : firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.");
+    return "";
+  }
+  return capLines(r.stdout.trim());
+}
+`;
+var SESSION_START5 = `
+const input = readInput() || {};
+const text = sessionOpen(input.session_id);
+if (text !== "") process.stdout.write(JSON.stringify({ additional_context: text }) + "\\n");
+`;
+var TERMINAL_SESSION_START = `
+const input = readInput() || {};
+const text = sessionOpen(input.sessionId);
+if (text !== "") process.stdout.write(text + "\\n");
+`;
+var BODIES3 = { "session-start": SESSION_START5, "terminal-session-start": TERMINAL_SESSION_START };
+function hookScript4(event, shim) {
+  return `${PRELUDE3.replace("__SHIM__", JSON.stringify(shim))}${BODIES3[event]}`;
+}
+
+// src/adapters/grok-build/index.ts
 var ID6 = "grok-build";
 var CURSOR = ".cursor";
 var GROK = ".grok";
 var AGENT_DESCRIPTION4 = "The Librarian, the only author and curator of the SuperBrain memory store. Use it to recall from the store, capture decisions and facts into it, curate it, close a session and roll up a period. Send it a brief naming the job.";
-var HOW_TO_CALL4 = 'Delegate to the `librarian` subagent by name with a brief naming the job (for example, "Use the librarian subagent: job:recall ..."); its description is what routes the work to it.';
+var HOW_TO_CALL4 = 'Request the `librarian` subagent with the `/librarian` syntax in your prompt, naming the job (for example, "/librarian job:recall ...").';
 function configRoot(base) {
   const cursor = fs22.existsSync(path19.join(base, CURSOR));
   const grok = fs22.existsSync(path19.join(base, GROK));
@@ -9172,11 +9573,74 @@ function baseDir(ctx) {
 }
 function layout5(ctx) {
   const root = configRoot(baseDir(ctx));
+  const hooksDir2 = path19.join(ctx.paths.home, "hooks");
+  const terminal = path19.basename(root) === GROK;
+  const event = terminal ? "terminal-session-start" : "session-start";
   return {
+    terminal,
+    event,
+    script: path19.join(hooksDir2, `${ID6}-${event}.mjs`),
+    hooksJson: path19.join(root, "hooks.json"),
+    terminalHookFile: path19.join(root, "hooks", "superbrain.json"),
+    sidecar: path19.join(hooksDir2, `${ID6}-hooks-json.json`),
     skillsRoot: path19.join(root, "skills"),
     agentFile: path19.join(root, "agents", "librarian.md"),
     instructionFile: ctx.scope === "project" ? path19.join(ctx.projectDir, "AGENTS.md") : void 0
   };
+}
+var command4 = (script2) => `"${process.execPath}" "${script2}"`;
+var TERMINAL_NOTE = "terminal agent: the session-start hook is installed, but the documentation does not say whether its output reaches the model (unconfirmed); the pre-write gate and the Librarian finalise hook are left out";
+function parseHooksJson(file) {
+  if (!fs22.existsSync(file)) return null;
+  const text = fs22.readFileSync(file, "utf8");
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(`${file} is not a JSON object; nothing was changed`);
+  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? 2;
+  return { data, indent, newline: text.endsWith("\n") };
+}
+function writeHooksJson(file, p) {
+  atomicWrite(file, `${JSON.stringify(p.data, null, p.indent)}${p.newline ? "\n" : ""}`);
+}
+var isOurs2 = (entry) => typeof entry?.command === "string" && entry.command.endsWith(`${ID6}-session-start.mjs"`) && entry.command.includes(`${path19.sep}hooks${path19.sep}`);
+function withEntry(parsed, cmd) {
+  const out = parsed ? { ...parsed, data: structuredClone(parsed.data) } : { data: { version: 1 }, indent: 2, newline: true };
+  const hooks = out.data.hooks ??= {};
+  const list = hooks.sessionStart ??= [];
+  if (!list.some((e) => e.command === cmd)) list.push({ command: cmd });
+  return out;
+}
+function withoutEntries(parsed) {
+  const data = structuredClone(parsed.data);
+  const hooks = data.hooks;
+  if (hooks && Array.isArray(hooks.sessionStart)) {
+    const kept = hooks.sessionStart.filter((e) => !isOurs2(e));
+    if (kept.length === 0) delete hooks.sessionStart;
+    else hooks.sessionStart = kept;
+    if (Object.keys(hooks).length === 0) delete data.hooks;
+  }
+  return { ...parsed, data };
+}
+var isEmpty = (data) => Object.keys(data).every((k) => k === "version");
+function readSidecar4(sidecar2) {
+  try {
+    const raw = JSON.parse(fs22.readFileSync(sidecar2, "utf8"));
+    return Array.isArray(raw.files) ? raw.files.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+function sidecarContent(sidecar2, current) {
+  return `${JSON.stringify({ files: [.../* @__PURE__ */ new Set([...readSidecar4(sidecar2), current])].sort() }, null, 2)}
+`;
+}
+function terminalHookFile(cmd) {
+  return `${JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: cmd, timeout: 30 }] }] } }, null, 2)}
+`;
 }
 function agentContent2(ctx, agentFile2) {
   const charter = fillPlaceholders(readCharter(ctx.env), ctx, { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 });
@@ -9194,42 +9658,146 @@ var grokBuild = {
   implemented: true,
   detect: ({ userHome, projectDir }) => [userHome, projectDir].some((base) => fs22.existsSync(path19.join(base, CURSOR)) || fs22.existsSync(path19.join(base, GROK))),
   plan(ctx) {
-    const { skillsRoot, agentFile: agentFile2, instructionFile } = layout5(ctx);
+    const l = layout5(ctx);
+    const { skillsRoot, agentFile: agentFile2, instructionFile } = l;
+    const values3 = { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 };
     const files = [{ path: agentFile2, content: agentContent2(ctx, agentFile2) }];
     for (const skill of readSkills(ctx.env)) {
       for (const f of skill.files) {
-        files.push({ path: path19.join(skillsRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 }) });
+        files.push({ path: path19.join(skillsRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, values3) });
       }
     }
+    const cmd = command4(l.script);
+    files.push({ path: l.script, content: hookScript4(l.event, ctx.paths.shim) });
+    const notes = [];
+    if (l.terminal) {
+      files.push({ path: l.terminalHookFile, content: terminalHookFile(cmd) });
+      notes.push(TERMINAL_NOTE);
+    } else {
+      const merged = withEntry(parseHooksJson(l.hooksJson), cmd);
+      files.push({ path: l.hooksJson, content: `${JSON.stringify(merged.data, null, merged.indent)}${merged.newline ? "\n" : ""}` });
+      files.push({ path: l.sidecar, content: sidecarContent(l.sidecar, l.hooksJson) });
+      notes.push(`merge a sessionStart hook into ${l.hooksJson}; the pre-write gate and the Librarian finalise hook are left out`);
+    }
     const blocks = instructionFile ? [{ path: instructionFile, text: contract2(ctx, agentFile2) }] : [];
-    const notes = instructionFile ? [] : ["user scope: no user-level instruction file is documented for this harness, so the driving contract is installed only with --scope project"];
+    if (!instructionFile) {
+      notes.push("user scope: no user-level instruction file is documented for this harness, so the driving contract is installed only with --scope project");
+    }
     return { files, blocks, notes };
   },
   install(ctx) {
-    const { skillsRoot, agentFile: agentFile2, instructionFile } = layout5(ctx);
+    const l = layout5(ctx);
+    const { skillsRoot, agentFile: agentFile2, instructionFile } = l;
     const values3 = { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 };
+    const existing = l.terminal ? null : parseHooksJson(l.hooksJson);
     writeManagedFile(ctx, ID6, agentFile2, agentContent2(ctx, agentFile2));
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID6, skill.name, skillsRoot, values3);
     if (instructionFile) writeManagedBlock(ctx, ID6, instructionFile, contract2(ctx, agentFile2));
+    writeManagedFile(ctx, ID6, l.script, hookScript4(l.event, ctx.paths.shim));
+    const cmd = command4(l.script);
+    if (l.terminal) {
+      writeManagedFile(ctx, ID6, l.terminalHookFile, terminalHookFile(cmd));
+      return;
+    }
+    writeManagedFile(ctx, ID6, l.sidecar, sidecarContent(l.sidecar, l.hooksJson));
+    if (ctx.dryRun) return;
+    writeHooksJson(l.hooksJson, withEntry(existing, cmd));
   },
   uninstall(ctx) {
-    return removeRecorded(ctx, ID6);
+    const l = layout5(ctx);
+    const removed = [];
+    if (!ctx.dryRun) {
+      for (const file of /* @__PURE__ */ new Set([...readSidecar4(l.sidecar), l.hooksJson])) {
+        let parsed;
+        try {
+          parsed = parseHooksJson(file);
+        } catch {
+          continue;
+        }
+        if (!parsed) continue;
+        const stripped = withoutEntries(parsed);
+        if (isEmpty(stripped.data)) {
+          fs22.rmSync(file);
+          removed.push(file);
+        } else writeHooksJson(file, stripped);
+      }
+    }
+    return [...removed, ...removeRecorded(ctx, ID6)];
   }
 };
 
 // src/adapters/opencode/index.ts
 import fs23 from "node:fs";
 import path20 from "node:path";
+
+// src/adapters/opencode/plugin.ts
+var BODY = `import { Plugin } from "@opencode/plugin"
+import { spawnSync } from "node:child_process"
+
+const SHIM = __SHIM__
+const LIMIT = 10000
+
+function warn(message) {
+  console.error("superbrain: " + message)
+}
+
+function fit(text) {
+  if (text.length <= LIMIT) return text
+  const lines = text.split("\\n")
+  let kept = lines.length
+  const note = () => "(digest trimmed: " + (lines.length - kept) + " lines left out)"
+  while (kept > 0 && lines.slice(0, kept).join("\\n").length + 1 + note().length > LIMIT) kept--
+  return lines.slice(0, kept).join("\\n") + "\\n" + note()
+}
+
+function openSession() {
+  try {
+    const r = spawnSync(SHIM, ["session", "open"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 20000 })
+    if (r.error || r.status !== 0) {
+      const why = r.error ? r.error.message : String(r.stderr || "").trim().split("\\n")[0] || "exit " + r.status
+      warn("session open failed (" + why + "); no memory digest was loaded.")
+      return ""
+    }
+    return fit(String(r.stdout).trim())
+  } catch (e) {
+    warn("session open failed (" + (e && e.message) + "); no memory digest was loaded.")
+    return ""
+  }
+}
+
+export default Plugin.define({
+  id: "superbrain",
+  async setup(ctx) {
+    let pending = openSession()
+    if (pending === "") return
+    await ctx.session.hook("context", (event) => {
+      if (pending === "") return
+      try {
+        event.system.push({ type: "text", text: pending })
+      } catch (e) {
+        warn("could not add the memory digest (" + (e && e.message) + ").")
+      }
+      pending = ""
+    })
+  },
+})
+`;
+function pluginSource(shim) {
+  return BODY.replace("__SHIM__", () => JSON.stringify(shim));
+}
+
+// src/adapters/opencode/index.ts
 var ID7 = "opencode";
 var DESCRIPTION = "The Librarian keeps the user's long-term memory store. Call it by name to recall from the store, capture what a session learned, curate, close a session or roll up. It alone writes in the store.";
-var HOW_TO_CALL5 = "Call the `librarian` subagent by name (do not wait for it to be chosen from its description) and give it a brief naming the job, such as `job:capture`, with today's date and the session id. Do not work in the store yourself.";
+var HOW_TO_CALL5 = 'Call the Librarian by prompting for it, in the form "Use the librarian subagent to run job:capture ...", and give it a brief naming the job (`job:recall`, `job:capture`, `job:curate`, `job:close` or `job:rollup`), with today\'s date and the session id. Do not wait for it to be chosen from its description. Do not work in the store yourself.';
 function places(ctx) {
   if (ctx.scope === "user") {
     const base = path20.join(ctx.userHome, ".config", "opencode");
-    return { agentFile: path20.join(base, "agents", "librarian.md"), skillsRoot: path20.join(base, "skills"), instructionFile: path20.join(base, "AGENTS.md") };
+    return { agentFile: path20.join(base, "agents", "librarian.md"), pluginFile: path20.join(base, "plugins", "superbrain.js"), skillsRoot: path20.join(base, "skills"), instructionFile: path20.join(base, "AGENTS.md") };
   }
   return {
     agentFile: path20.join(ctx.projectDir, ".opencode", "agents", "librarian.md"),
+    pluginFile: path20.join(ctx.projectDir, ".opencode", "plugins", "superbrain.js"),
     skillsRoot: path20.join(ctx.projectDir, ".agents", "skills"),
     instructionFile: path20.join(ctx.projectDir, "AGENTS.md")
   };
@@ -9254,14 +9822,18 @@ var opencode = {
   plan(ctx) {
     const p = places(ctx);
     return {
-      files: [{ path: p.agentFile, content: agentContent3(ctx) }, ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile })],
+      files: [{ path: p.agentFile, content: agentContent3(ctx) }, { path: p.pluginFile, content: pluginSource(ctx.paths.shim) }, ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile })],
       blocks: [{ path: p.instructionFile, text: contractText2(ctx, p) }],
-      notes: ["no OpenCode hooks installed; the driving contract tells the host when to run session open and finalise"]
+      notes: [
+        `plugin ${p.pluginFile} runs session open when OpenCode loads it and adds the output to the model's context on the first turn only`,
+        "no pre-write gate (the plugin documentation does not show a write tool's input fields) and no finalise hook (no event identifies the Librarian finishing); the driving contract tells the host to run finalise"
+      ]
     };
   },
   install(ctx) {
     const p = places(ctx);
     writeManagedFile(ctx, ID7, p.agentFile, agentContent3(ctx));
+    writeManagedFile(ctx, ID7, p.pluginFile, pluginSource(ctx.paths.shim));
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID7, skill.name, p.skillsRoot, { charterPath: p.agentFile });
     writeManagedBlock(ctx, ID7, p.instructionFile, contractText2(ctx, p));
   },
@@ -10619,21 +11191,21 @@ async function run(argv, io) {
     return 0;
   }
   if (name === "--version" || name === "-v") return run(["version"], io);
-  const command2 = commands.find((c) => c.name === name);
-  if (!command2) {
+  const command5 = commands.find((c) => c.name === name);
+  if (!command5) {
     io.err(`superbrain: unknown command "${name}".
 
 ${usage()}`);
     return 1;
   }
   if (rest.includes("--help") || rest.includes("-h")) {
-    io.out(`${command2.usage}
+    io.out(`${command5.usage}
 `);
     return 0;
   }
   try {
-    const parsed = parseArgs({ args: rest, options: command2.options, allowPositionals: true, strict: !command2.lenient });
-    return await command2.run({
+    const parsed = parseArgs({ args: rest, options: command5.options, allowPositionals: true, strict: !command5.lenient });
+    return await command5.run({
       ...io,
       paths: resolvePaths(io.env),
       values: parsed.values,
