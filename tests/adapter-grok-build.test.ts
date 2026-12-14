@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -96,7 +97,7 @@ describe("grok-build adapter", () => {
     grokBuild.install(ctxFor("project"));
     const text = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
     expect(text).toContain("<!-- superbrain:start -->");
-    expect(text).toContain("`librarian` subagent");
+    expect(text).toContain("`/librarian`");
     expect(text).toContain(resolvePaths(sb.env).shim);
     expect(text).not.toMatch(/\{\{/);
   });
@@ -126,7 +127,7 @@ describe("grok-build adapter", () => {
       const plan = grokBuild.plan(c);
       grokBuild.install(c);
       const written = tree(sb.root).filter((f) => !f.startsWith(sb.home));
-      const planned = [...plan.files.map((f) => f.path), ...plan.blocks.map((b) => b.path)].sort();
+      const planned = [...plan.files.map((f) => f.path), ...plan.blocks.map((b) => b.path)].filter((f) => !f.startsWith(sb.home)).sort();
       expect([...new Set(planned)]).toEqual(written);
       expect(written.length).toBeGreaterThan(5);
       for (const f of plan.files) expect(fs.readFileSync(f.path, "utf8")).toBe(f.content);
@@ -168,5 +169,187 @@ describe("grok-build adapter", () => {
     fs.writeFileSync(own, "mine");
     expect(() => grokBuild.install(ctxFor("project"))).toThrow(/unmanaged/);
     expect(fs.readFileSync(own, "utf8")).toBe("mine");
+  });
+});
+
+const readJson = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
+const hookCommand = (script: string) => `"${process.execPath}" "${script}"`;
+const scriptPath = (name: string) => path.join(sb.home, "hooks", `grok-build-${name}.mjs`);
+
+describe("grok-build agent file wording", () => {
+  it("has no tools or name key and tells the host to call the subagent with /librarian", () => {
+    grokBuild.install(ctxFor("project"));
+    const agent = fs.readFileSync(path.join(project, ".cursor", "agents", "librarian.md"), "utf8");
+    const front = agent.split("---\n")[1];
+    expect(front).not.toMatch(/^(tools|name):/m);
+    const contract = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
+    expect(contract).toContain('"/librarian job:recall');
+    expect(contract).not.toContain("by name with a brief");
+  });
+});
+
+describe("grok-build hooks: Agents Window (.cursor)", () => {
+  it("merges a sessionStart entry into .cursor/hooks.json, keeping the user's own", () => {
+    const file = path.join(project, ".cursor", "hooks.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const mine = { version: 1, hooks: { sessionStart: [{ command: "./mine.sh" }], stop: [{ command: "./stop.sh" }] }, extra: true };
+    fs.writeFileSync(file, `${JSON.stringify(mine, null, 4)}\n`);
+    grokBuild.install(ctxFor("project"));
+    const after = readJson(file);
+    expect(after.extra).toBe(true);
+    expect(after.hooks.stop).toEqual([{ command: "./stop.sh" }]);
+    expect(after.hooks.sessionStart).toEqual([{ command: "./mine.sh" }, { command: hookCommand(scriptPath("session-start")) }]);
+    expect(Object.keys(after.hooks).sort()).toEqual(["sessionStart", "stop"]);
+    expect(fs.existsSync(path.join(project, ".grok"))).toBe(false);
+  });
+
+  it("creates the file with version 1 when absent, and uninstall removes it again", () => {
+    grokBuild.install(ctxFor("project"));
+    const file = path.join(project, ".cursor", "hooks.json");
+    expect(readJson(file)).toEqual({ version: 1, hooks: { sessionStart: [{ command: hookCommand(scriptPath("session-start")) }] } });
+    grokBuild.uninstall(ctxFor("project"));
+    expect(fs.existsSync(file)).toBe(false);
+    expect(fs.existsSync(scriptPath("session-start"))).toBe(false);
+  });
+
+  it("installs only the sessionStart wrapper, and no gate or finalise hook", () => {
+    grokBuild.install(ctxFor("project"));
+    expect(fs.readdirSync(path.join(sb.home, "hooks")).filter((f) => f.startsWith("grok-build-")).sort()).toContain("grok-build-session-start.mjs");
+    expect(fs.existsSync(scriptPath("terminal-session-start"))).toBe(false);
+    expect(Object.keys(readJson(path.join(project, ".cursor", "hooks.json")).hooks)).toEqual(["sessionStart"]);
+  });
+
+  it("uninstall restores the user's hooks.json exactly", () => {
+    const file = path.join(project, ".cursor", "hooks.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const text = `${JSON.stringify({ version: 1, hooks: { sessionStart: [{ command: "./mine.sh" }], stop: [{ command: "./s.sh" }] } }, null, 2)}\n`;
+    fs.writeFileSync(file, text);
+    grokBuild.install(ctxFor("project"));
+    grokBuild.install(ctxFor("project"));
+    expect(readJson(file).hooks.sessionStart).toHaveLength(2);
+    grokBuild.uninstall(ctxFor("project"));
+    expect(fs.readFileSync(file, "utf8")).toBe(text);
+  });
+
+  it("changes nothing and says so when hooks.json cannot be parsed", () => {
+    const file = path.join(project, ".cursor", "hooks.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "{ not json");
+    expect(() => grokBuild.install(ctxFor("project"))).toThrow(/not valid JSON.*Nothing was changed/);
+    expect(fs.readFileSync(file, "utf8")).toBe("{ not json");
+    expect(fs.existsSync(path.join(project, ".cursor", "agents"))).toBe(false);
+    expect(fs.existsSync(scriptPath("session-start"))).toBe(false);
+  });
+
+  it("works at user scope too", () => {
+    grokBuild.install(ctxFor("user"));
+    expect(readJson(path.join(sb.userHome, ".cursor", "hooks.json")).hooks.sessionStart).toHaveLength(1);
+  });
+
+  it("install twice leaves installed.json byte for byte the same", () => {
+    grokBuild.install(ctxFor("project"));
+    const manifest = path.join(sb.home, "installed.json");
+    const once = fs.readFileSync(manifest, "utf8");
+    grokBuild.install(ctxFor("project"));
+    expect(fs.readFileSync(manifest, "utf8")).toBe(once);
+  });
+});
+
+describe("grok-build hooks: terminal agent (.grok)", () => {
+  const hookFile = () => path.join(project, ".grok", "hooks", "superbrain.json");
+
+  it("writes its own managed file under .grok/hooks and never touches .cursor", () => {
+    fs.mkdirSync(path.join(project, ".grok"));
+    const plan = grokBuild.plan(ctxFor("project"));
+    grokBuild.install(ctxFor("project"));
+    expect(readJson(hookFile())).toEqual({
+      hooks: { SessionStart: [{ hooks: [{ type: "command", command: hookCommand(scriptPath("terminal-session-start")), timeout: 30 }] }] },
+    });
+    expect(plan.files.map((f) => f.path)).toContain(hookFile());
+    expect(fs.existsSync(path.join(project, ".cursor"))).toBe(false);
+    expect(fs.existsSync(scriptPath("session-start"))).toBe(false);
+    expect(plan.notes.join(" ")).toMatch(/unconfirmed/);
+    grokBuild.uninstall(ctxFor("project"));
+    expect(fs.existsSync(hookFile())).toBe(false);
+    expect(fs.readdirSync(project)).toEqual([".grok"]);
+  });
+
+  it("leaves a hook file of the user's alone and refuses to overwrite one named superbrain.json", () => {
+    fs.mkdirSync(path.join(project, ".grok", "hooks"), { recursive: true });
+    fs.writeFileSync(hookFile(), "{}");
+    expect(() => grokBuild.install(ctxFor("project"))).toThrow(/unmanaged/);
+  });
+});
+
+describe("grok-build hook wrappers", () => {
+  let log: string;
+  const fakeShim = (script: string) => {
+    fs.mkdirSync(path.join(sb.home, "bin"), { recursive: true });
+    fs.writeFileSync(path.join(sb.home, "bin", "superbrain"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  };
+  const run = (name: string, stdin: string) => spawnSync("node", [scriptPath(name)], { input: stdin, encoding: "utf8", env: sb.env });
+  beforeEach(() => {
+    log = path.join(sb.root, "calls.log");
+  });
+  const installWindow = () => grokBuild.install(ctxFor("project"));
+  const installTerminal = () => {
+    fs.mkdirSync(path.join(project, ".grok"));
+    grokBuild.install(ctxFor("project"));
+  };
+
+  it("Agents Window: opens the session with session_id and returns additional_context", () => {
+    installWindow();
+    fakeShim(`echo "$@" >> "${log}"\necho "session s-1 opened"\necho "digest line"`);
+    const r = run("session-start", JSON.stringify({ session_id: "abc-123", is_background_agent: false, composer_mode: "agent" }));
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(log, "utf8")).toBe("session open --id abc-123\n");
+    expect(JSON.parse(r.stdout)).toEqual({ additional_context: "session s-1 opened\ndigest line" });
+  });
+
+  it("Agents Window: trims whole lines from the end past the cap and says so in one line", () => {
+    installWindow();
+    fakeShim(`i=0; while [ $i -lt 2000 ]; do echo "digest line number $i padded out"; i=$((i+1)); done`);
+    const r = run("session-start", JSON.stringify({ session_id: "s" }));
+    const text = JSON.parse(r.stdout).additional_context as string;
+    expect(text.length).toBeLessThanOrEqual(10000);
+    const lines = text.split("\n");
+    expect(lines[0]).toBe("digest line number 0 padded out");
+    expect(lines.slice(0, -1).every((l) => /^digest line number \d+ padded out$/.test(l))).toBe(true);
+    expect(lines.at(-1)).toMatch(/^\[superbrain: digest trimmed, \d+ lines dropped\]$/);
+  });
+
+  it("Agents Window: a failing shim exits 0, prints one stderr line and no context", () => {
+    installWindow();
+    fakeShim(`echo broken >&2\nexit 3`);
+    const r = run("session-start", JSON.stringify({ session_id: "s" }));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("");
+    expect(r.stderr.trim().split("\n")).toHaveLength(1);
+    expect(r.stderr).toContain("broken");
+  });
+
+  it("Agents Window: garbage on standard input still opens the session, without an id", () => {
+    installWindow();
+    fakeShim(`echo "$@" > "${log}"\necho ok`);
+    const r = run("session-start", "not json");
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(log, "utf8")).toBe("session open\n");
+  });
+
+  it("terminal agent: opens the session with sessionId and prints the digest as plain output", () => {
+    installTerminal();
+    fakeShim(`echo "$@" >> "${log}"\necho "session s-2 opened"\necho "digest"`);
+    const r = run("terminal-session-start", JSON.stringify({ hookEventName: "SessionStart", sessionId: "t-9", cwd: "/p", workspaceRoot: "/p" }));
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(log, "utf8")).toBe("session open --id t-9\n");
+    expect(r.stdout).toBe("session s-2 opened\ndigest\n");
+  });
+
+  it("terminal agent: a missing shim exits 0 with one stderr line", () => {
+    installTerminal();
+    const r = run("terminal-session-start", JSON.stringify({ sessionId: "t" }));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("");
+    expect(r.stderr.trim().split("\n")).toHaveLength(1);
   });
 });
