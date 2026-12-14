@@ -36,6 +36,11 @@ consulted. Without today's date or the session id, write nothing and ask for the
 
 Work in four stages, in this order, each visible in your turn.
 
+Many sessions end without a close, so name the session the first time you file a note for it. If its note in `sessions/`
+(the one whose `session` field is the session id) is still titled `Untitled session`, run
+`{{SUPERBRAIN_BIN}} session label "<five or six plain words>" --id <id>` before the stages below. If it already has a
+title, leave it.
+
 1. Understand. One line per memory: what it is, its kind, and its area (whose life it serves). Several memories are
    several notes. A memory on two areas is two linked notes (the charter's Areas).
 2. Propose. Find where it goes:

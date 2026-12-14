@@ -24,4 +24,12 @@ describe("the shipped words no longer recover a dead session", () => {
   it("has the close skill close only the present session", () => {
     expect(read("content/skills/superbrain-close/SKILL.md")).toContain("never writes what it was not told or cannot read in the store");
   });
+
+  it("has the close skill name the session first", () => {
+    expect(read("content/skills/superbrain-close/SKILL.md")).toContain('session label "<five or six\n   plain words>" --id <id>');
+  });
+
+  it("has the capture skill name an untitled session", () => {
+    expect(read("content/skills/superbrain-capture/SKILL.md")).toContain("session label");
+  });
 });

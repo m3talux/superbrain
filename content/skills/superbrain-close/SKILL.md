@@ -30,7 +30,8 @@ made it, in the strength they gave it: "I could not prove it" is never written a
 
 ## Procedure
 
-1. Read the digest whole before you write anything. Then read the session note, the notes it lists, and the day's
+1. If the session note is still titled `Untitled session`, name it first: `{{SUPERBRAIN_BIN}} session label "<five or six
+   plain words>" --id <id>`. Then read the digest whole before you write anything. Then read the session note, the notes it lists, and the day's
    daily. Read nothing else beyond the candidates the backstop below needs to dedupe against.
 2. Judge the area on what the session did, not where it was opened. A session touching two areas takes the narrowest
    (the charter's Areas). Every daily you write below is written under that area.
