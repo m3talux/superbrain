@@ -11,7 +11,7 @@ Never open, write or edit a note in the store yourself, and never let another ag
 | `job:recall` | a good answer depends on anything from before this session | yes | up to five notes that answer, marked when superseded or archived, or `nothing held` |
 | `job:capture` | a memory forms (see the moments below) | no, in the background | the notes written or updated, or `no notes` |
 | `job:curate` | a `weeding due` line; the user retires something; the user names a project; two notes disagree | no | the notes changed, the log, what the cap of 50 left, notes only the user can change |
-| `job:close` | once, before the session ends; or for a session that ended without one | yes | the session's TLDR, the notes the backstop filed, the dailies written, `rollup due` when owed |
+| `job:close` | once, before the session ends | yes | the session's TLDR, the notes the backstop filed, the dailies written, `rollup due` when owed |
 | `job:rollup` | the close reported `rollup due` | no | the weekly and monthly notes written |
 
 The procedure of each job is the skill of the same name (`superbrain-recall`, `superbrain-capture`, and so on). A
@@ -29,15 +29,14 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
 - For a curate job: what to curate, and the user's words where they retired something or named a project.
 - For a close: the session note's path (from `session open`), your verdict on the goal (met, partly met or not met)
   with its evidence, a digest of the conversation (the user's words with times, your replies in short, every agent's
-  report), and the notes captured this session. For a session that ended without a close, a line
-  `recovering: <its session id>` and no verdict.
+  report), and the notes captured this session.
 
 ### The moments
 
 1. Session start: if the session began with a line `session <id> <note path>`, a start hook already opened it: keep
    that id and do not run `session open`. Only when no such line was given, run `{{SUPERBRAIN_BIN}} session open`
    yourself, once, and keep the id it prints. Either way the output may end with a line `weeding due`: send a weeding
-   pass if so. Close any earlier session it names as unclosed.
+   pass if so.
 2. Each user message: if a good answer depends on anything from before this session, send `job:recall` first and act
    on what it hands back. Recall before you recommend, decide, report where things stand, send research out, or say
    you do not know. `nothing held` means nothing is held. `{{SUPERBRAIN_BIN}} recall "<words>"` matches words, not
