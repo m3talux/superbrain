@@ -15,7 +15,7 @@ import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 import { hookScript, LIBRARIAN_AGENT, type HookEvent } from "./hooks.js";
 
 const ID = "claude-code";
-const V1_PLUGIN = "superbrain@m3talux";
+export const V1_PLUGIN = "superbrain@m3talux";
 
 interface HookSpec {
   event: HookEvent;

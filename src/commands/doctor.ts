@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { V1_PLUGIN, v1PluginEnabled } from "../adapters/claude-code/index.js";
 import { buildCatalogue } from "../core/catalogue.js";
 import { lintStore } from "../core/lint.js";
 import { readManifest } from "../core/manifest.js";
@@ -51,18 +52,29 @@ export const doctor: Command = {
 
     const { entries } = readManifest(p);
     if (entries.length === 0) ok("installed: nothing recorded");
+    const groups = new Map<string, { files: number; blocks: number }>();
     for (const e of entries) {
       if (!fs.existsSync(e.path)) {
         fail(`installed (${e.harness}): ${e.path} is missing`);
       } else if (e.kind === "block" && !fs.readFileSync(e.path, "utf8").includes(START)) {
         fail(`installed (${e.harness}): the marked block is gone from ${e.path}`);
-      } else {
-        ok(`installed (${e.harness}): ${e.path}`);
       }
+      if (e.kind === "dir") continue;
+      const key = e.scope ? `${e.harness} (${e.scope})` : e.harness;
+      const g = groups.get(key) ?? { files: 0, blocks: 0 };
+      if (e.kind === "file") g.files += 1;
+      else g.blocks += 1;
+      groups.set(key, g);
+    }
+    for (const [key, g] of groups) ok(`installed ${key}: ${g.files} files${g.blocks > 0 ? `, ${g.blocks} marked block${g.blocks > 1 ? "s" : ""}` : ""}`);
+
+    for (const scope of ["user", "project"] as const) {
+      const v1 = v1PluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
+      if (v1.enabled) warn(`${V1_PLUGIN} (SuperBrain 1) is enabled in ${v1.file} (${scope} scope) beside SuperBrain 2, so both sets of hooks would run; disable the old plugin with /plugin`);
     }
 
-    const v1 = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs.existsSync(path.join(p.home, n)));
-    if (v1.length > 0) ok(`v1 data found in ${p.home} (${v1.join(", ")}); left untouched`);
+    const v1Data = ["vault", "index.db", "sessions", "transcripts"].filter((n) => fs.existsSync(path.join(p.home, n)));
+    if (v1Data.length > 0) ok(`v1 data found in ${p.home} (${v1Data.join(", ")}); left untouched`);
     return failed ? 1 : 0;
   },
 };
