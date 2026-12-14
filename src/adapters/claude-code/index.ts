@@ -189,8 +189,9 @@ function install(ctx: AdapterContext): void {
   writeSettings(l.settingsFile, target);
 }
 
-function uninstall(ctx: AdapterContext): void {
+function uninstall(ctx: AdapterContext): string[] {
   const l = layout(ctx);
+  const removed: string[] = [];
   const files = new Set([...readSidecar(l.sidecar), l.settingsFile]);
   if (!ctx.dryRun) {
     for (const file of files) {
@@ -202,11 +203,13 @@ function uninstall(ctx: AdapterContext): void {
       }
       if (!parsed) continue;
       stripHooks(parsed.settings, l.hooksDir);
-      if (Object.keys(parsed.settings).length === 0) fs.rmSync(file);
-      else writeSettings(file, parsed);
+      if (Object.keys(parsed.settings).length === 0) {
+        fs.rmSync(file);
+        removed.push(file);
+      } else writeSettings(file, parsed);
     }
   }
-  removeRecorded(ctx, ID);
+  return [...removed, ...removeRecorded(ctx, ID)];
 }
 
 export const claudeCode: Adapter = {

@@ -1,6 +1,8 @@
 import type { Paths } from "../core/paths.js";
 
-export type Scope = "user" | "project";
+import type { Scope } from "../core/manifest.js";
+
+export type { Scope };
 
 export type HarnessId = "claude-code" | "copilot" | "codex" | "grok-build" | "antigravity" | "opencode" | "generic";
 
@@ -36,5 +38,5 @@ export interface Adapter {
   detect(ctx: Pick<AdapterContext, "userHome" | "projectDir" | "env">): boolean;
   plan(ctx: AdapterContext): AdapterPlan;
   install(ctx: AdapterContext): void;
-  uninstall(ctx: AdapterContext): void;
+  uninstall(ctx: AdapterContext): string[];
 }

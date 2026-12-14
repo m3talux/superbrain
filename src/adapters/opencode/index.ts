@@ -7,6 +7,7 @@ import {
   readInstruction,
   readSkills,
   removeRecorded,
+  skillFiles,
   writeManagedBlock,
   writeManagedFile,
 } from "../shared.js";
@@ -48,16 +49,6 @@ function contractText(ctx: AdapterContext, p: Places): string {
   return fillPlaceholders(filled, ctx, { charterPath: p.agentFile }).replace(/\n+$/, "");
 }
 
-function skillFiles(ctx: AdapterContext, p: Places): { path: string; content: string }[] {
-  const out: { path: string; content: string }[] = [];
-  for (const skill of readSkills(ctx.env)) {
-    for (const f of skill.files) {
-      out.push({ path: path.join(p.skillsRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, { charterPath: p.agentFile }) });
-    }
-  }
-  return out;
-}
-
 export const opencode: Adapter = {
   id: ID,
   name: "OpenCode",
@@ -66,7 +57,7 @@ export const opencode: Adapter = {
   plan(ctx): AdapterPlan {
     const p = places(ctx);
     return {
-      files: [{ path: p.agentFile, content: agentContent(ctx) }, ...skillFiles(ctx, p)],
+      files: [{ path: p.agentFile, content: agentContent(ctx) }, ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile })],
       blocks: [{ path: p.instructionFile, text: contractText(ctx, p) }],
       notes: ["no OpenCode hooks installed; the driving contract tells the host when to run session open and finalise"],
     };
@@ -78,6 +69,6 @@ export const opencode: Adapter = {
     writeManagedBlock(ctx, ID, p.instructionFile, contractText(ctx, p));
   },
   uninstall(ctx) {
-    removeRecorded(ctx, ID);
+    return removeRecorded(ctx, ID);
   },
 };

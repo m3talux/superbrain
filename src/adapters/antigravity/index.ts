@@ -7,6 +7,7 @@ import {
   readInstruction,
   readSkills,
   removeRecorded,
+  skillFiles,
   writeManagedBlock,
   writeManagedFile,
 } from "../shared.js";
@@ -59,14 +60,8 @@ export const antigravity: Adapter = {
     fs.existsSync(path.join(userHome, ".gemini")) || fs.existsSync(path.join(projectDir, ".agents", "agents")),
   plan(ctx): AdapterPlan {
     const { where, values, agent, block } = build(ctx);
-    const files = [{ path: where.agent, content: agent }];
-    for (const skill of readSkills(ctx.env)) {
-      for (const f of skill.files) {
-        files.push({ path: path.join(where.skills, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, values) });
-      }
-    }
     return {
-      files,
+      files: [{ path: where.agent, content: agent }, ...skillFiles(ctx, where.skills, values)],
       blocks: [{ path: where.instruction, text: block }],
       notes: ["hooks are not installed: the hook file format is not documented precisely enough"],
     };
@@ -78,6 +73,6 @@ export const antigravity: Adapter = {
     writeManagedBlock(ctx, ID, where.instruction, block);
   },
   uninstall(ctx) {
-    removeRecorded(ctx, ID);
+    return removeRecorded(ctx, ID);
   },
 };

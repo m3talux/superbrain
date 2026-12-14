@@ -4,17 +4,16 @@ import {
   fillPlaceholders,
   howToCallWithoutSubagents,
   installSkillFolder,
-  readCharter,
+  neutralCharterPath,
   readInstruction,
   readSkills,
   removeRecorded,
+  skillFiles,
   writeManagedBlock,
-  writeManagedFile,
 } from "../shared.js";
 import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 
 const ID = "codex";
-const SKILL_NAMES = ["superbrain-capture", "superbrain-close", "superbrain-curate", "superbrain-recall", "superbrain-rollup"];
 
 interface Targets {
   skillsRoot: string;
@@ -29,7 +28,7 @@ function targets(ctx: AdapterContext): Targets {
   return {
     skillsRoot: path.join(user ? ctx.userHome : ctx.projectDir, ".agents", "skills"),
     instructionFile: fs.existsSync(override) ? override : path.join(instructionDir, "AGENTS.md"),
-    charterFile: path.join(ctx.paths.home, "librarian", "charter.md"),
+    charterFile: neutralCharterPath(ctx),
   };
 }
 
@@ -45,10 +44,7 @@ export const codex: Adapter = {
   plan(ctx): AdapterPlan {
     const t = targets(ctx);
     const v = values(t);
-    const files = [{ path: t.charterFile, content: fillPlaceholders(readCharter(ctx.env), ctx, v) }];
-    for (const skill of readSkills(ctx.env).filter((s) => SKILL_NAMES.includes(s.name))) {
-      for (const f of skill.files) files.push({ path: path.join(t.skillsRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, v) });
-    }
+    const files = skillFiles(ctx, t.skillsRoot, v);
     const block = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v);
     return {
       files,
@@ -59,11 +55,10 @@ export const codex: Adapter = {
   install(ctx) {
     const t = targets(ctx);
     const v = values(t);
-    writeManagedFile(ctx, ID, t.charterFile, fillPlaceholders(readCharter(ctx.env), ctx, v));
-    for (const name of SKILL_NAMES) installSkillFolder(ctx, ID, name, t.skillsRoot, v);
+    for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID, skill.name, t.skillsRoot, v);
     writeManagedBlock(ctx, ID, t.instructionFile, fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v));
   },
   uninstall(ctx) {
-    removeRecorded(ctx, ID);
+    return removeRecorded(ctx, ID);
   },
 };

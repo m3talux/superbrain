@@ -31,9 +31,7 @@ const fake = (id: string, target: string): Adapter => ({
     writeManagedFile(ctx, id, path.join(target, "a.md"), "A");
     writeManagedBlock(ctx, id, path.join(target, "AGENTS.md"), "B");
   },
-  uninstall: (ctx) => {
-    removeRecorded(ctx, id);
-  },
+  uninstall: (ctx) => removeRecorded(ctx, id),
 });
 
 describe("install", () => {

@@ -58,7 +58,7 @@ describe("opencode adapter", () => {
         for (const s of SKILLS) {
           const skill = fs.readFileSync(path.join(r.skills, s, "SKILL.md"), "utf8");
           expect(skill).toContain(`name: ${s}`);
-          expect(skill).toContain(r.agent);
+          expect(skill).toContain(scope === "user" ? r.agent : path.join(sb.home, "librarian", "charter.md"));
         }
         const instr = fs.readFileSync(r.instructions, "utf8");
         expect(instr).toContain("<!-- superbrain:start -->");
