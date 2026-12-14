@@ -1,0 +1,4 @@
+---
+type: capture
+---
+# Deleted idea
