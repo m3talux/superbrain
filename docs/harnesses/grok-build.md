@@ -50,13 +50,12 @@ Agents Window hook is installed.
 Both wrappers run `superbrain session open --id <the harness's session id>` and send its standard output to the model
 as context. The output is capped at 10000 characters: whole lines are trimmed from the end and one line says how many
 were dropped. If SuperBrain fails, the wrapper exits 0 and prints one line on standard error; a hook never blocks the
-harness. The wrappers run with the Node that installed them, and child processes get a closed standard input.
+harness. The hook command is `node '<SuperBrain home>/hooks/<wrapper>.mjs'`, as in the other adapters, and child processes get a closed standard input.
 
 **Agents Window** (`.cursor/hooks.json`, snake_case): the entry is `{ "command": "..." }` under `hooks.sessionStart`,
 merged into the user's file (a new file gets `"version": 1`). The wrapper reads `session_id` from standard input and
-prints `{ "additional_context": "<digest>" }`. Install twice adds one entry; uninstall removes exactly that entry, and
-removes the file only if it holds nothing else. A `hooks.json` that cannot be parsed stops the install with nothing
-changed.
+prints `{ "additional_context": "<digest>" }`. Install twice adds one entry. Before it first changes a file of yours, SuperBrain keeps the original bytes (a copy under `<SuperBrain home>/backups`, listed in `installed.json`). Uninstall puts those bytes back exactly when the file is still as the installer left it, and deletes only a file the installer created. If you changed the file since, uninstall removes only SuperBrain's entries, leaves everything else, and says in one line that the file was edited since install and cleaned in place. A `hooks.json` that cannot be parsed stops the install with nothing
+changed; at uninstall it is left with the wrapper it points at, and a warning names it.
 
 **Terminal agent** (`.grok/hooks/superbrain.json`): a `SessionStart` hook in the Claude-style shape
 (`hooks.SessionStart[].hooks[]` with `type`, `command`, `timeout`). The wrapper reads `sessionId` and prints the digest

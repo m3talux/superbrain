@@ -33,10 +33,10 @@ exits 0 and prints one line, so SuperBrain can never block Claude Code.
   refuses the write. Edits of existing notes are not routed through the gate.
 - `SubagentStop` for `superbrain-librarian`: runs `superbrain finalise` and returns its report as context.
 
-The merge parses `settings.json`, adds only these entries, and keeps everything else. Indentation is kept; key order
-and every other entry are untouched. A second install adds nothing. Uninstall removes exactly these entries (also from
-a project's `settings.json` when run from another folder) and deletes the file only if it is left empty. If the file is
-not valid JSON, install changes nothing and says so.
+The merge parses `settings.json`, adds only these entries, and keeps everything else. A second install adds nothing.
+Before it first changes a file of yours, SuperBrain keeps the original bytes (a copy under `<SuperBrain home>/backups`, listed in `installed.json`). Uninstall puts those bytes back exactly when the file is still as the installer left it, and deletes only a file the installer created. If you changed the file since, uninstall removes only SuperBrain's entries, leaves everything else, and says in one line that the file was edited since install and cleaned in place. Uninstall also reaches a project's `settings.json` when run from another folder. If the file is not valid
+JSON, install changes nothing and says so; uninstall leaves it and the hook scripts it points at where they are, and
+prints a warning naming the file and the entries still in it.
 
 ## 0.x warning
 

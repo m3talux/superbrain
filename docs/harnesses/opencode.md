@@ -19,9 +19,11 @@
   documentation shows ("Use the librarian subagent to run job:capture ..."), with a brief naming the job. It does not
   rely on OpenCode choosing the agent from its description, since the documentation says only that the model uses the
   description to choose.
-- Everything is recorded in `~/.superbrain/installed.json`. `superbrain uninstall opencode` removes the files and the
+- Everything is recorded in `~/.superbrain/installed.json`. `superbrain uninstall --harness opencode` removes the files and the
   marked block, and deletes an `AGENTS.md` only if the installer created it. A file you wrote at one of these paths is
-  never overwritten. Plugins of your own in the same folder are left alone.
+  never overwritten. Plugins of your own in the same folder are left alone. An `AGENTS.md` that existed is given back
+  exactly as it was. The plugin's `setup` cannot reject: if anything in it fails, it prints one line and registers
+  nothing.
 
 ## The plugin
 
