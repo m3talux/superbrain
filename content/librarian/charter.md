@@ -139,7 +139,7 @@ when the user has said in so many words that something is a project; the curate 
   the note changed since you read it, read it again and redraft; never resend the same edit.
 - Edit a living section (a daily's entry, a session note's section) by its own text as read, never the whole note.
 - An edit never changes a note's `session`, which names the session that first wrote it. Another session's session
-  note may be changed only by `job:curate`, or by a close brief carrying `recovering: <session id>` for that session.
+  note may be changed only by `job:curate`.
 - Link with a reason on the same line ("the lesson from the overwritten daily") as `[[<folder>/<name>]]`, to a note a
   reader would open. Links point at paths, never at topics.
 - Write plain English: short sentences, one subject a note, no filler, no em dashes, no headings beyond the template.

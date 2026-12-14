@@ -1,6 +1,6 @@
 ---
 name: superbrain-close
-description: Closes a session's record by filing any decision, lesson, to-do or research the session failed to capture, writing the session note from the conversation, and adding the session's one line to the day's daily note. Use once at the end of every session before it ends, and for an earlier session that ended without its close.
+description: Closes a session's record by filing any decision, lesson, to-do or research the session failed to capture, writing the session note from the conversation, and adding the session's one line to the day's daily note. Use once at the end of every session before it ends, for the present session only.
 ---
 
 # Close a session
@@ -17,10 +17,10 @@ is at `{{STORE_PATH}}`.
   every helper agent's report. When the host agent does this job itself, the conversation in its context is the
   digest.
 - The notes already written this session.
-- Optionally `recovering: <session id>`: this close is for an earlier session that ended without one.
 
-A brief with no verdict and a `recovering:` line is a recovery. Without today's date or the session id, write nothing
-and ask for them.
+Without today's date or the session id, write nothing and ask for them. This job closes the present session only. It
+never writes what it was not told or cannot read in the store: no transcript is kept, so an earlier session that ended
+without a close is not reconstructed, and the tool has already closed it as ended unclosed.
 
 ## The rule that governs this job
 
@@ -30,7 +30,8 @@ made it, in the strength they gave it: "I could not prove it" is never written a
 
 ## Procedure
 
-1. Read the digest whole before you write anything. Then read the session note, the notes it lists, and the day's
+1. If the session note is still titled `Untitled session`, name it first: `{{SUPERBRAIN_BIN}} session label "<five or six
+   plain words>" --id <id>`. Then read the digest whole before you write anything. Then read the session note, the notes it lists, and the day's
    daily. Read nothing else beyond the candidates the backstop below needs to dedupe against.
 2. Judge the area on what the session did, not where it was opened. A session touching two areas takes the narrowest
    (the charter's Areas). Every daily you write below is written under that area.
@@ -38,8 +39,7 @@ made it, in the strength they gave it: "I could not prove it" is never written a
    notes already written. File any decision, lesson, to-do or research that is missing, in the capture skill's shapes
    and under its bar. A note counts as filed only once you have read it on disk; a link in a report is not the note.
    Memories should have been captured when they formed; this step catches what slipped through, so the session note
-   never links a note that does not exist. In a recovery, every note you file from that conversation carries the recovered
-   session's id in `session`.
+   never links a note that does not exist.
 4. The session note. If no note exists at the path (the session was never opened), create it in `sessions/` from the
    folder's template, named from the session's label, with `outcome: open`. Then write each section whole from the
    digest, one edit each, in the shape the `sessions/` README gives. The session note says what the session did and
@@ -60,10 +60,7 @@ made it, in the strength they gave it: "I could not prove it" is never written a
    own entry to match.
 8. Last of all, in one edit of the session note: `topics` and `topic_reason` from the area's register, `part` for
    each part of a project the session worked in, `outcome`, and Goal's last line giving the outcome and its evidence.
-   In the session's own close the outcome is the brief's verdict. In a recovery it is a verdict the digest shows the
-   agent gave the user, with the user's reply and its time; where there is none, `ended unclosed`, and the TLDR's last
-   line reads `Recovered on <date> by session <first 8 characters of your session id>; the session's own close did not
-   finish it.` Never set the outcome earlier: a run that stops before this step leaves the note `open`, so the record
+   The outcome is the brief's verdict. Never set it earlier: a run that stops before this step leaves the note `open`, so the record
    shows it is owed.
 9. Check whether a rollup is owed: take the ISO week before today's. If any daily falls in that week, read the exact
    path `weekly/<ISO year>-W<week>.md`. If it is absent, say `rollup due` in your hand-back.
@@ -71,9 +68,7 @@ made it, in the strength they gave it: "I could not prove it" is never written a
 ## Finish
 
 Run `{{SUPERBRAIN_BIN}} finalise` and deal with what it reports, as the charter's The checks says. Then run
-`{{SUPERBRAIN_BIN}} session close-check --id <id>` and report its result, `<id>` being the closed session's id (the
-`recovering:` id in a recovery). If you cannot run commands, say in
-your hand-back that both are owed.
+`{{SUPERBRAIN_BIN}} session close-check --id <id>` and report its result. If you cannot run commands, say in your hand-back that both are owed.
 
 ## Hand back
 

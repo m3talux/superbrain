@@ -13,7 +13,6 @@ If the session began with a line `session <id> <note path>`, a start hook alread
 run `session open`. Only when no such line was given, run `{{SUPERBRAIN_BIN}} session open` yourself, once, before
 your first answer, and keep its id. Either way a digest follows the line (pointers to recent notes, not the
 whole memory), ending with `weeding due` when owed.
-- If it names an earlier session that ended without its close, run `job:close` for it with `recovering: <its id>`.
 - If it says `weeding due`, run `job:curate` for a weeding pass, in the background.
 
 ### Before you answer: recall

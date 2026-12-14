@@ -49,7 +49,7 @@ The charter bars the Librarian from copying a key, token or password into a note
 
 ## When does the agent call the Librarian?
 
-1. **Session start**: if a hook already opened the session, keep its id; otherwise run `superbrain session open`. A digest (pointers to recent notes) follows, ending with `weeding due` when a pass is owed. An earlier session that ended unclosed gets a `job:close`; `weeding due` gets a background curate pass.
+1. **Session start**: if a hook already opened the session, keep its id; otherwise run `superbrain session open`. A digest (pointers to recent notes) follows, ending with `weeding due` when a pass is owed. An earlier session that ended without a close is closed by the tool itself as ended unclosed, with nothing recorded for it; `weeding due` gets a background curate pass.
 2. **Before answering**: if a good answer depends on anything from before this session, run `job:recall` with the question. It picks notes from the catalogue by meaning, reads them and keeps those that answer, on the user's own agent with no key.
 3. **When a memory forms**: `job:capture` at once, in the background. Triggers: a decision made or reversed, a hard-won lesson, "remember this", an undone to-do, web research.
 4. **When the user names a project or retires something**: `job:curate`, with their words.

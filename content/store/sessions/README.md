@@ -79,12 +79,15 @@ Each `- ` line is one line of at most 200 characters outside its links. A sectio
 - `created`: the UTC date the session opened. `updated`: the date of its latest change.
 - `session`: the session's full id. It never changes, and it is how the session's note is found.
 - `outcome`: `open` until the close, then `met`, `partly met` or `not met`; `ended unclosed` for a session that ended
-  without a close. Never removed or emptied.
+  without a close, set by the tool, never by a model. Never removed or emptied.
 - `part`: each part of a project the session worked in, by its name in the project's Map. Written at the close.
 - `refs`: the outside work items it worked on, where there are any.
 
 ## Who writes it, and when
 
-`superbrain session open` opens the note when a session starts. The Librarian writes the rest at the close, and a
-recovering close finishes the note of a session that ended without one. After its close, only a curate job may correct
+`superbrain session open` opens the note when a session starts. The Librarian writes the rest at the close. When a later session opens, the tool itself closes every earlier session
+still `open` as `ended unclosed`: it sets the outcome and `updated`, adds one line to the TLDR saying the session ended
+without a close and nothing was recorded for it, and, for a note still titled `Untitled session`, takes the title of the
+first note carrying its session id. It leaves alone a session opened less than twelve hours ago, since another may be
+running beside it (the bound is `LIVE_WINDOW_HOURS` in `src/session/notes.ts`). Nothing is deleted. After its close, only a curate job may correct
 it. A session note is never archived.

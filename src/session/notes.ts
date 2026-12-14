@@ -5,10 +5,16 @@ import { parseNote, setField, stringifyNote } from "../core/frontmatter.js";
 import { withLock } from "../core/lock.js";
 import { readStoreConfig, type Paths } from "../core/paths.js";
 import { MAX_NAME, MAX_SUMMARY } from "../core/schema.js";
+import { listNotes } from "../core/store.js";
 
 export const SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 
 const DEFAULT_LABEL = "untitled-session";
+const UNTITLED = "Untitled session";
+
+/** A session whose opening day ended at least this many hours ago is taken to be dead; a younger one may still be running beside another. */
+export const LIVE_WINDOW_HOURS = 12;
+const UNCLOSED_LINE = "The session ended without a close and nothing was recorded for it.";
 
 export interface SessionNote {
   rel: string;
@@ -84,7 +90,7 @@ export function openSession(p: Paths, id: string, label: string | undefined, tod
   return withLock(lockDir(p), () => {
     const existing = findSession(p, id);
     if (existing) return existing;
-    const summary = cleanLabel(label ?? "") || "Untitled session";
+    const summary = cleanLabel(label ?? "") || UNTITLED;
     const config = readStoreConfig(p);
     const fields: Record<string, unknown> = { summary, kind: "session" };
     if (config?.owner) fields.owner = config.owner;
@@ -97,6 +103,15 @@ export function openSession(p: Paths, id: string, label: string | undefined, tod
   });
 }
 
+function rename(current: SessionNote, summary: string, text: string, today: string, p: Paths): void {
+  text = setField(setField(text, "summary", summary), "updated", today);
+  text = text.replace(/^# .*$/m, () => `# ${summary}`);
+  const name = freeName(p, summary, current.name);
+  const target = path.join(sessionsDir(p), `${name}.md`);
+  atomicWrite(target, text);
+  if (target !== current.abs) fs.rmSync(current.abs);
+}
+
 export function relabelSession(p: Paths, id: string, label: string, today: string): SessionNote {
   return withLock(lockDir(p), () => {
     const current = findSession(p, id);
@@ -104,14 +119,43 @@ export function relabelSession(p: Paths, id: string, label: string, today: strin
     if (current.outcome !== "open") throw new Error(`session "${id}" is already closed (outcome ${current.outcome}); a closed note is not renamed`);
     const summary = cleanLabel(label);
     if (summary === "") throw new Error("the label is empty");
-    let text = fs.readFileSync(current.abs, "utf8");
-    text = setField(setField(text, "summary", summary), "updated", today);
-    text = text.replace(/^# .*$/m, () => `# ${summary}`);
-    const name = freeName(p, summary, current.name);
-    const target = path.join(sessionsDir(p), `${name}.md`);
-    atomicWrite(target, text);
-    if (target !== current.abs) fs.rmSync(current.abs);
+    rename(current, summary, fs.readFileSync(current.abs, "utf8"), today, p);
     return findSession(p, id)!;
+  });
+}
+
+function isStale(created: string, now: Date): boolean {
+  const opened = Date.parse(`${created}T00:00:00Z`);
+  return !Number.isNaN(opened) && now.getTime() - (opened + 24 * 3600_000) >= LIVE_WINDOW_HOURS * 3600_000;
+}
+
+function titleFromStore(p: Paths, id: string): string | undefined {
+  const found: { created: string; rel: string; title: string }[] = [];
+  for (const n of listNotes(p.store)) {
+    if (n.rel.startsWith("sessions/")) continue;
+    const note = parseNote(fs.readFileSync(n.abs, "utf8"));
+    if (String(note.data.session ?? "") !== id) continue;
+    const heading = /^#\s+(.+?)\s*$/m.exec(note.body);
+    const title = cleanLabel(heading?.[1] ?? String(note.data.summary ?? ""));
+    if (title !== "") found.push({ created: String(note.data.created ?? ""), rel: n.rel, title });
+  }
+  found.sort((a, b) => (a.created + a.rel < b.created + b.rel ? -1 : 1));
+  return found[0]?.title;
+}
+
+export function closeStaleSessions(p: Paths, exceptId: string, today: string, now = new Date()): number {
+  return withLock(lockDir(p), () => {
+    const stale = listSessions(p).filter((s) => s.outcome === "open" && s.id !== exceptId && isStale(s.created, now));
+    for (const s of stale) {
+      let text = fs.readFileSync(s.abs, "utf8");
+      text = setField(setField(text, "outcome", "ended unclosed"), "updated", today);
+      text = text.replace(/^## TLDR\n/m, () => `## TLDR\n${UNCLOSED_LINE}\n`);
+      const summary = /^summary: (.*)$/m.exec(text)?.[1];
+      const title = summary === UNTITLED ? titleFromStore(p, s.id) : undefined;
+      if (title) rename(s, title, text, today, p);
+      else atomicWrite(s.abs, text);
+    }
+    return stale.length;
   });
 }
 
