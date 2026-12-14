@@ -4,7 +4,7 @@ import type { Paths } from "../core/paths.js";
 export interface Io {
   env: NodeJS.ProcessEnv;
   cwd: string;
-  stdin(): Promise<string>;
+  stdin(waitMs?: number): Promise<string>;
   out(text: string): void;
   err(text: string): void;
 }

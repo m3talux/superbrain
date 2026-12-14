@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -134,4 +135,25 @@ describe("session label", () => {
     expect(unknown.code).toBe(1);
     expect(unknown.err).toContain("nope");
   });
+});
+
+describe("session open from a shell whose stdin stays open", () => {
+  it("does not wait for input that never comes", async () => {
+    const bundle = path.resolve("dist", "superbrain.mjs");
+    const child = spawn("node", [bundle, "session", "open", "--label", "idle stdin"], { env: sb.env, cwd: sb.root, stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    const code = await new Promise<number | null>((resolve) => {
+      const timer = setTimeout(() => {
+        child.kill();
+        resolve(null);
+      }, 8000);
+      child.on("exit", (c) => {
+        clearTimeout(timer);
+        resolve(c);
+      });
+    });
+    expect(code).toBe(0);
+    expect(out).toContain("session ");
+  }, 15000);
 });
