@@ -1,86 +1,73 @@
-import { describe, it, expect } from "vitest";
-import { parseNote, serializeNote, validateFrontmatter } from "../src/frontmatter";
+import { describe, expect, it } from "vitest";
+import { parseNote, setField, stringifyNote } from "../src/core/frontmatter.js";
 
-describe("frontmatter", () => {
-  it("round-trips frontmatter + body", () => {
-    const raw = "---\ntype: project\nstatus: active\nproject: test-proj\n---\n\n# Hi\n";
-    const { data, content } = parseNote(raw);
-    expect(data.type).toBe("project");
-    const out = serializeNote(data, content.trim());
-    expect(out).toContain("type: project");
-    expect(out).toContain("# Hi");
-  });
-  it("validates required keys and enum", () => {
-    expect(validateFrontmatter({ type: "project", status: "active" })).toEqual([]);
-    const errs = validateFrontmatter({ type: "bogus" });
-    expect(errs.join(" ")).toMatch(/status/);
-    expect(errs.join(" ")).toMatch(/type/);
-  });
-  it("rejects non-serializable values", () => {
-    const errs = validateFrontmatter({ type: "project", status: "active", x: () => 1 });
-    expect(errs.join(" ")).toMatch(/x/);
-  });
+const SRC = `---
+id: m-3
+summary: "Keeps: a colon"
+kind: lesson
+topics: [a, b]
+# keep this comment
+status: active
+---
+# Title
 
-  it("emits bare ISO dates (unquoted) on write", () => {
-    const out = serializeNote({ created: "2026-05-22", type: "project", project: "superbrain", status: "active" }, "body");
-    expect(out).toMatch(/^---\n[\s\S]*created: 2026-05-22\n[\s\S]*---/m);
-    expect(out).not.toMatch(/created: '2026-05-22'/);
-    expect(out).not.toMatch(/created: "2026-05-22"/);
+  indented   line with trailing spaces   
+
+
+last line no newline`;
+
+describe("front matter", () => {
+  it("parses keys in file order and returns the body untouched", () => {
+    const p = parseNote(SRC);
+    expect(p.hasFrontMatter).toBe(true);
+    expect(p.keys).toEqual(["id", "summary", "kind", "topics", "status"]);
+    expect(p.data.summary).toBe("Keeps: a colon");
+    expect(p.body).toBe(SRC.slice(SRC.indexOf("# Title")));
   });
 
-  it("does not throw when writing without type", () => {
-    const out = serializeNote({ created: "2026-05-22", project: "superbrain" }, "body");
-    expect(out).toContain("project: superbrain");
+  it("reports a note without front matter", () => {
+    const p = parseNote("# Just a heading\n");
+    expect(p.hasFrontMatter).toBe(false);
+    expect(p.body).toBe("# Just a heading\n");
   });
 
-  it("does not throw when writing type=project without project field", () => {
-    expect(() => serializeNote({ type: "project", created: "2026-05-22", status: "active" }, "body")).not.toThrow();
-    expect(() => serializeNote({ type: "daily", date: "2026-05-22" }, "body")).not.toThrow();
-    expect(() => serializeNote({ type: "decision", created: "2026-05-22", status: "active" }, "body")).not.toThrow();
-    expect(() => serializeNote({ type: "preference", created: "2026-05-22" }, "body")).not.toThrow();
+  it("reports malformed yaml as an error", () => {
+    const p = parseNote("---\nkey: [unclosed\n---\nbody\n");
+    expect(p.error).toBeTruthy();
   });
 
-  it("parseNote normalizes wikilink project ([['projects/alpha-proj']]) to string", () => {
-    const raw = "---\ntype: project\nstatus: active\nproject:\n  - - projects/alpha-proj\n---\n\nbody";
-    const { data } = parseNote(raw);
-    expect(data.project).toBe("projects/alpha-proj");
+  it("setField replaces a value in place and leaves every other byte alone", () => {
+    const out = setField(SRC, "status", "archived");
+    expect(out).toBe(SRC.replace("status: active", "status: archived"));
   });
 
-  it("serializeNote on note missing type does not throw and returns markdown", () => {
-    const out = serializeNote({ status: "active" }, "some body");
-    expect(typeof out).toBe("string");
-    expect(out).toContain("status: active");
-    expect(out).toContain("some body");
+  it("setField with first puts the key first and keeps order, comments and body", () => {
+    const noId = SRC.replace("id: m-3\n", "");
+    const out = setField(noId, "id", "m-9", { first: true });
+    expect(out).toBe(SRC.replace("id: m-3", "id: m-9"));
+    expect(parseNote(out).keys[0]).toBe("id");
   });
 
-  it("normalizes a quoted date when reading", () => {
-    const { data } = parseNote("---\ncreated: '2026-05-22'\ntype: decision\nproject: superbrain\n---\nbody");
-    expect(data.created).toBe("2026-05-22");
-    expect(typeof data.created).toBe("string");
+  it("setField appends a new key last", () => {
+    const out = setField(SRC, "updated", "2026-12-02");
+    expect(parseNote(out).keys.at(-1)).toBe("updated");
+    expect(parseNote(out).body).toBe(parseNote(SRC).body);
   });
 
-  it("accepts session_id and agent_role on every note type", () => {
-    expect(validateFrontmatter({ type: "lesson", status: "active", created: "2026-05-19", session_id: "S1", agent_role: "engineer" })).toEqual([]);
-    expect(validateFrontmatter({ type: "decision", status: "active", created: "2026-05-19", session_id: "S1", agent_role: "engineer" })).toEqual([]);
-    expect(validateFrontmatter({ type: "capture", status: "active", created: "2026-05-19", session_id: "S1", agent_role: "engineer" })).toEqual([]);
-    expect(validateFrontmatter({ type: "preference", created: "2026-05-19", session_id: "S1" })).toEqual([]);
+  it("round-trips CRLF notes", () => {
+    const crlf = "---\r\nid: m-1\r\nkind: lesson\r\n---\r\nbody\r\n";
+    const out = setField(crlf, "kind", "decision");
+    expect(out).toBe("---\r\nid: m-1\r\nkind: decision\r\n---\r\nbody\r\n");
   });
 
-  it("still rejects a non-serializable attribution value", () => {
-    const errs = validateFrontmatter({ type: "lesson", status: "active", created: "2026-05-19", session_id: (() => 1) as any });
-    expect(errs.join(" ")).toMatch(/session_id/);
+  it("does not fold long values", () => {
+    const long = "x".repeat(150);
+    const out = setField("---\nid: m-1\n---\nb\n", "summary", long);
+    expect(out).toContain(`summary: ${long}\n`);
   });
 
-  it("existing notes without attribution remain valid", () => {
-    expect(validateFrontmatter({ type: "decision", status: "active", created: "2026-05-19" })).toEqual([]);
-  });
-
-  it("serializes and round-trips session_id and agent_role unquoted", () => {
-    const out = serializeNote({ type: "lesson", status: "active", created: "2026-05-19", session_id: "S1", agent_role: "engineer" }, "body");
-    expect(out).toMatch(/^session_id: S1$/m);
-    expect(out).toMatch(/^agent_role: engineer$/m);
-    const { data } = parseNote(out);
-    expect(data.session_id).toBe("S1");
-    expect(data.agent_role).toBe("engineer");
+  it("stringifyNote writes ordered fields with flow lists", () => {
+    const out = stringifyNote({ id: "m-1", topics: ["a", "b"], kind: "lesson" }, "# T\n");
+    expect(out).toBe("---\nid: m-1\ntopics: [a, b]\nkind: lesson\n---\n# T\n");
   });
 });

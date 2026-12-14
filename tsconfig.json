@@ -4,12 +4,11 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": ".",
-    "outDir": "dist",
+    "noEmit": true,
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "declaration": false,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*", "bin/**/*"]
+  "include": ["src/**/*", "tests/**/*"]
 }

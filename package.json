@@ -1,31 +1,28 @@
 {
   "name": "superbrain",
-  "version": "0.11.0",
-  "description": "Automatic Claude Code -> Obsidian second brain: zero-config session capture, hybrid search, autonomous recall, daily/lessons/preferences.",
+  "version": "2.0.0-alpha.0",
+  "description": "A plain-Markdown memory store and a Librarian agent, installable into any coding-agent harness.",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "superbrain": "dist/bin/sb.js",
-    "sb-doctor": "dist/bin/sb-doctor.js"
+    "superbrain": "dist/superbrain.mjs"
   },
+  "files": [
+    "dist",
+    "content"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/build.mjs",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "release:check": "npm run build && git diff --exit-code dist"
   },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "better-sqlite3": "^12.10.0",
-    "gray-matter": "^4.0.3",
-    "sqlite-vec": "^0.1.9"
-  },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.0.0",
-    "tsx": "^4.22.2",
+    "esbuild": "^0.28.2",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^2.1.0",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=20"
