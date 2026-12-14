@@ -23,6 +23,8 @@ const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   projectDir: project,
   env: sb.env,
   dryRun,
+  out: () => {},
+  err: () => {},
 });
 
 const roots = (scope: Scope) =>

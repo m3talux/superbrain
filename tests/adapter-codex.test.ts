@@ -23,6 +23,8 @@ const ctxFor = (scope: "user" | "project", dryRun = false): AdapterContext => ({
   projectDir: path.join(sb.root, "project"),
   env: sb.env,
   dryRun,
+  out: () => {},
+  err: () => {},
 });
 
 const SKILLS = ["superbrain-capture", "superbrain-close", "superbrain-curate", "superbrain-recall", "superbrain-rollup"];

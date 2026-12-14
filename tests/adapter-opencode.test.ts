@@ -18,7 +18,7 @@ const SKILLS = ["superbrain-capture", "superbrain-close", "superbrain-curate", "
 function ctx(scope: Scope, dryRun = false): AdapterContext {
   const projectDir = path.join(sb.root, "proj");
   fs.mkdirSync(projectDir, { recursive: true });
-  return { scope, paths: resolvePaths(sb.env), userHome: sb.userHome, projectDir, env: sb.env, dryRun };
+  return { scope, paths: resolvePaths(sb.env), userHome: sb.userHome, projectDir, env: sb.env, dryRun, out: () => {}, err: () => {} };
 }
 
 function roots(scope: Scope) {

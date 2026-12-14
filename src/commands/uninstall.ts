@@ -17,7 +17,7 @@ export const uninstall: Command = {
       ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".\n`);
       return 1;
     }
-    const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun };
+    const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
     const only = typeof ctx.values.harness === "string" ? ctx.values.harness : undefined;
     if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
       ctx.err(`superbrain uninstall: nothing is recorded for "${only}".\n`);

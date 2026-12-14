@@ -16,9 +16,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  said.out = "";
+  said.err = "";
   sb?.cleanup();
 });
 
+const said = { out: "", err: "" };
 const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   scope,
   paths: resolvePaths(sb.env),
@@ -26,6 +29,8 @@ const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   projectDir,
   env: sb.env,
   dryRun,
+  out: (t) => (said.out += t),
+  err: (t) => (said.err += t),
 });
 
 const claudeDir = (scope: Scope) => path.join(scope === "user" ? sb.userHome : projectDir, ".claude");
@@ -219,19 +224,16 @@ describe("claude-code adapter: v1 plugin warning", () => {
   it("install prints a warning when v1 is enabled, and still installs", () => {
     fs.mkdirSync(claudeDir("user"), { recursive: true });
     fs.writeFileSync(settingsFile("user"), JSON.stringify({ enabledPlugins: { "superbrain@m3talux": true } }));
-    const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     claudeCode.install(ctxFor("user"));
-    const said = write.mock.calls.map((c) => String(c[0])).join("");
-    expect(said).toContain("WARNING");
-    expect(said).toContain("superbrain@m3talux");
+    expect(said.err).toContain("WARNING");
+    expect(said.err).toContain("superbrain@m3talux");
     expect(readJson(settingsFile("user")).hooks.SessionStart).toHaveLength(1);
     expect(readJson(settingsFile("user")).enabledPlugins).toEqual({ "superbrain@m3talux": true });
   });
 
   it("install says nothing when v1 is absent", () => {
-    const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     claudeCode.install(ctxFor("user"));
-    expect(write).not.toHaveBeenCalled();
+    expect(said).toEqual({ out: "", err: "" });
   });
 
   it("plan notes the warning", () => {

@@ -56,6 +56,8 @@ export async function installWith(ctx: CommandContext, selected: Adapter[], opts
     projectDir: ctx.cwd,
     env: ctx.env,
     dryRun: opts.dryRun,
+    out: ctx.out,
+    err: ctx.err,
   };
   if (opts.dryRun) {
     ctx.out(`would copy the app to ${ctx.paths.appFile}\nwould write the shim ${ctx.paths.shim}\n`);

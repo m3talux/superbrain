@@ -57,7 +57,7 @@ export const generic: Adapter = {
       return;
     }
     writeManagedFile(ctx, ID, l.contractFile, contract);
-    if (!ctx.dryRun) process.stdout.write(`\n${contract.trimEnd()}\n\n${ID}: ${pasteLine(l.contractFile)}\n`);
+    if (!ctx.dryRun) ctx.out(`\n${contract.trimEnd()}\n\n${ID}: ${pasteLine(l.contractFile)}\n`);
   },
   uninstall(ctx) {
     return removeRecorded(ctx, ID);

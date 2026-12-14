@@ -28,7 +28,7 @@ const END = "<!-- superbrain:end -->";
 function ctxFor(dryRun = false, extraEnv: NodeJS.ProcessEnv = {}): AdapterContext {
   sb = sandbox();
   const env = { ...sb.env, ...extraEnv };
-  return { scope: "user", paths: resolvePaths(env), userHome: sb.userHome, projectDir: sb.root, env, dryRun };
+  return { scope: "user", paths: resolvePaths(env), userHome: sb.userHome, projectDir: sb.root, env, dryRun, out: () => {}, err: () => {} };
 }
 
 describe("marked blocks", () => {

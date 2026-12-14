@@ -21,6 +21,11 @@ afterEach(() => {
 });
 
 const generic = findAdapter("generic")!;
+const said = { out: "", err: "" };
+beforeEach(() => {
+  said.out = "";
+  said.err = "";
+});
 const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   scope,
   paths: resolvePaths(sb.env),
@@ -28,8 +33,9 @@ const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   projectDir: project,
   env: sb.env,
   dryRun,
+  out: (t) => (said.out += t),
+  err: (t) => (said.err += t),
 });
-const silence = () => vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 const skillNames = () => readSkills(sb.env).map((s) => s.name);
 
 describe("generic adapter", () => {
@@ -61,7 +67,6 @@ describe("generic adapter", () => {
   });
 
   it("user scope: skills in ~/.agents/skills, charter and instruction file in the home, nothing in the project", () => {
-    const out = silence();
     generic.install(ctxFor("user"));
     for (const n of skillNames()) expect(fs.existsSync(path.join(sb.userHome, ".agents", "skills", n, "SKILL.md"))).toBe(true);
     expect(fs.existsSync(path.join(sb.home, "librarian", "charter.md"))).toBe(true);
@@ -69,14 +74,13 @@ describe("generic adapter", () => {
     expect(contract).toContain("## Memory (SuperBrain)");
     expect(contract).not.toMatch(/\{\{|superbrain:start/);
     expect(fs.readdirSync(project)).toEqual([]);
-    const printed = out.mock.calls.map((c) => String(c[0])).join("");
+    const printed = said.out;
     expect(printed).toContain("## Memory (SuperBrain)");
     expect(printed).toContain(path.join(sb.home, "instructions", "driving-contract.md"));
     expect(printed).toMatch(/paste/i);
   });
 
   it("plan lists exactly what install writes, for both scopes", () => {
-    silence();
     for (const scope of ["project", "user"] as const) {
       const plan = generic.plan(ctxFor(scope, true));
       expect(fs.existsSync(path.join(sb.home, "librarian"))).toBe(false);
@@ -90,7 +94,6 @@ describe("generic adapter", () => {
   });
 
   it("a second install changes nothing", () => {
-    silence();
     generic.install(ctxFor("project"));
     const snap = () => fs.readdirSync(project, { recursive: true }).map(String).sort().map((f) => [f, fs.statSync(path.join(project, f)).isFile() ? fs.readFileSync(path.join(project, f), "utf8") : ""]);
     const before = snap();

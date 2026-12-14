@@ -13,6 +13,8 @@ export interface AdapterContext {
   projectDir: string;
   env: NodeJS.ProcessEnv;
   dryRun: boolean;
+  out(text: string): void;
+  err(text: string): void;
 }
 
 export interface PlannedFile {

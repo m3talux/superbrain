@@ -177,7 +177,7 @@ function install(ctx: AdapterContext): void {
   const l = layout(ctx);
   const existing = parseSettings(l.settingsFile);
   const v1 = v1PluginEnabled(ctx);
-  if (v1.enabled && v1.file && !ctx.dryRun) process.stderr.write(`superbrain: WARNING: ${v1Warning(v1.file)}\n`);
+  if (v1.enabled && v1.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${v1Warning(v1.file)}\n`);
   const planned = plan(ctx);
   for (const f of planned.files) if (!f.path.startsWith(l.skillsDir + path.sep)) writeManagedFile(ctx, ID, f.path, f.content);
   const values = { charterPath: l.agentFile, howToCallLibrarian: HOW_TO_CALL };
