@@ -473,10 +473,14 @@ export function howToCallWithoutSubagents(charterPath: string): string {
 }
 
 export function fillPlaceholders(text: string, ctx: AdapterContext, values: PlaceholderValues = {}): string {
+  const fill = (token: string, value: string) => {
+    out = out.replaceAll(token, () => value);
+  };
   let out = text;
-  if (values.howToCallLibrarian !== undefined) out = out.replaceAll("{{HOW_TO_CALL_LIBRARIAN}}", values.howToCallLibrarian);
-  if (values.charterPath !== undefined) out = out.replaceAll("{{CHARTER_PATH}}", values.charterPath);
-  out = out.replaceAll("{{SUPERBRAIN_BIN}}", ctx.paths.shim).replaceAll("{{STORE_PATH}}", ctx.paths.store);
+  if (values.howToCallLibrarian !== undefined) fill("{{HOW_TO_CALL_LIBRARIAN}}", values.howToCallLibrarian);
+  if (values.charterPath !== undefined) fill("{{CHARTER_PATH}}", values.charterPath);
+  fill("{{SUPERBRAIN_BIN}}", ctx.paths.shim);
+  fill("{{STORE_PATH}}", ctx.paths.store);
   const left = /\{\{[A-Z_]+\}\}/.exec(out);
   if (left) throw new Error(`placeholder ${left[0]} has no value; pass it to fillPlaceholders`);
   return out;
