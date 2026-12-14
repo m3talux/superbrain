@@ -55,3 +55,33 @@ describe.each(Object.keys(SETTINGS))("uninstall with an unreadable settings file
     expect(fs.existsSync(path.join(sb.home, "backups"))).toBe(false);
   });
 });
+
+describe("uninstall backups folder", () => {
+  const setup = async () => {
+    const file = path.join(sb.userHome, ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"theme":"dark"}\n');
+    await cli(sb, ["install", "--harness", "claude-code"]);
+    const backups = path.join(sb.home, "backups");
+    expect(fs.existsSync(backups)).toBe(true);
+    const manifest = path.join(sb.home, "installed.json");
+    const doc = JSON.parse(fs.readFileSync(manifest, "utf8")) as { entries: { kind: string; path: string }[] };
+    doc.entries = doc.entries.filter((e) => !(e.kind === "dir" && e.path === backups));
+    fs.writeFileSync(manifest, JSON.stringify(doc));
+    return { file, backups };
+  };
+
+  it("is gone when the user's own file was given back and nothing else is in it", async () => {
+    const { file, backups } = await setup();
+    await cli(sb, ["uninstall", "--harness", "claude-code"]);
+    expect(fs.readFileSync(file, "utf8")).toBe('{"theme":"dark"}\n');
+    expect(fs.existsSync(backups)).toBe(false);
+  });
+
+  it("stays when it holds something of the user's", async () => {
+    const { backups } = await setup();
+    fs.writeFileSync(path.join(backups, "mine.txt"), "x");
+    await cli(sb, ["uninstall", "--harness", "claude-code"]);
+    expect(fs.existsSync(path.join(backups, "mine.txt"))).toBe(true);
+  });
+});

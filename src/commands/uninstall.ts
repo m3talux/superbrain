@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { adapters, findAdapter } from "../adapters/index.js";
 import { removeRecorded } from "../adapters/shared.js";
 import type { AdapterContext } from "../adapters/types.js";
@@ -27,6 +28,13 @@ function uninstallNow(ctx: CommandContext): number {
   const keep = [...(actx.held?.keep ?? [])];
   if (unread.length > 0) keep.push(...readManifest(ctx.paths).entries.filter((e) => e.harness === "core").map((e) => e.path));
   for (const f of removeRecorded(actx, only, { keep })) removed.add(f);
+  if (!dryRun) {
+    try {
+      fs.rmdirSync(path.join(ctx.paths.home, "backups"));
+    } catch {
+      /* a folder that still holds something stays */
+    }
+  }
   for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}\n`);
   if (unread.length > 0) {
     ctx.out(`kept the hook scripts, the app and the manifest because ${unread.join(", ")} could not be read; repair it, then run superbrain uninstall again to finish the removal\n`);
