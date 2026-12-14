@@ -1,13 +1,79 @@
-import { NOT_IMPLEMENTED, type Command } from "./types.js";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { readStdinIfPiped, sessionIdFromJson, str, todayUtc } from "../session/args.js";
+import { buildDigest } from "../session/digest.js";
+import { closeProblems, findSession, listSessions, openSession, relabelSession, type SessionNote } from "../session/notes.js";
+import { requireStore } from "./shared.js";
+import type { Command, CommandContext } from "./types.js";
+
+const USAGE = "superbrain session open [--id <id>] [--label <text>] | label <text> [--id <id>] | close-check [--id <id>]";
+
+async function resolveId(ctx: CommandContext, generate: boolean): Promise<string | undefined> {
+  const given = str(ctx.values.id);
+  if (given) return given;
+  const fromStdin = sessionIdFromJson(await readStdinIfPiped(ctx));
+  if (fromStdin) return fromStdin;
+  return generate ? randomUUID() : undefined;
+}
+
+const where = (s: SessionNote, ctx: CommandContext) => path.join(ctx.paths.store, s.rel);
+
+async function open(ctx: CommandContext): Promise<number> {
+  const id = (await resolveId(ctx, true))!;
+  const note = openSession(ctx.paths, id, str(ctx.values.label), todayUtc());
+  ctx.out(`session ${id} ${where(note, ctx)}\n`);
+  for (const other of listSessions(ctx.paths)) {
+    if (other.outcome === "open" && other.id !== id) {
+      ctx.out(`unclosed session ${other.id} ${where(other, ctx)}: it ended without its close; run job:close with recovering: ${other.id}\n`);
+    }
+  }
+  ctx.out(`${buildDigest(ctx.paths, { days: 7 })}\n`);
+  return 0;
+}
+
+async function label(ctx: CommandContext): Promise<number> {
+  const text = ctx.positionals.slice(1).join(" ");
+  const id = await resolveId(ctx, false);
+  if (!id) throw new Error("no session id: pass --id <id>");
+  const note = relabelSession(ctx.paths, id, text, todayUtc());
+  ctx.out(`session ${id} ${where(note, ctx)}\n`);
+  return 0;
+}
+
+async function closeCheck(ctx: CommandContext): Promise<number> {
+  const id = await resolveId(ctx, false);
+  if (!id) throw new Error("no session id: pass --id <id>");
+  const note = findSession(ctx.paths, id);
+  if (!note) throw new Error(`no session note for "${id}"`);
+  const problems = closeProblems(ctx.paths, note);
+  if (problems.length > 0) {
+    ctx.err(`${problems.map((m) => `session close-check: ${m}`).join("\n")}\n`);
+    return 1;
+  }
+  ctx.out(`session ${id} is closed: ${note.rel}\n`);
+  return 0;
+}
 
 export const session: Command = {
   name: "session",
   summary: "open a session or check it can close",
-  usage: 'superbrain session open|close-check [--id <id>] [--label <text>]',
-  options: {},
+  usage: USAGE,
+  options: { id: { type: "string" }, label: { type: "string" } },
   lenient: true,
-  run(ctx) {
-    ctx.err("superbrain session: not implemented yet\n");
-    return NOT_IMPLEMENTED;
+  async run(ctx) {
+    const sub = ctx.positionals[0];
+    const handler = new Map([["open", open], ["label", label], ["close-check", closeCheck]]).get(sub);
+    if (!handler) {
+      ctx.err(`superbrain session: expected open, label or close-check.\n${USAGE}\n`);
+      return 1;
+    }
+    const err = requireStore(ctx);
+    if (err) return err;
+    try {
+      return await handler(ctx);
+    } catch (e) {
+      ctx.err(`superbrain session ${sub}: ${(e as Error).message}\n`);
+      return 1;
+    }
   },
 };
