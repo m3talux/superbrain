@@ -101,9 +101,9 @@ describe("codex adapter", () => {
     codex.install(ctxFor("user"));
     for (const f of plan.files) expect(fs.readFileSync(f.path, "utf8")).toBe(f.content);
     for (const b of plan.blocks) expect(fs.readFileSync(b.path, "utf8")).toContain(b.text.trim());
-    const hooksJson = path.join(sb.userHome, ".codex", "hooks.json");
     const written = [
-      ...Object.keys(snapshot(sb.userHome)).map((r) => path.join(sb.userHome, r)).filter((f) => f !== hooksJson),
+      ...Object.keys(snapshot(sb.userHome)).map((r) => path.join(sb.userHome, r)),
+      ...Object.keys(snapshot(path.join(sb.home, "backups"))).map((r) => path.join(sb.home, "backups", r)),
       path.join(sb.home, "librarian", "charter.md"),
       ...Object.keys(snapshot(path.join(sb.home, "hooks"))).map((r) => path.join(sb.home, "hooks", r)),
     ];
@@ -160,7 +160,7 @@ describe.each<"user" | "project">(["user", "project"])("codex adapter hooks, %s 
     codex.install(ctxFor(scope));
     expect(fs.readFileSync(script(), "utf8")).toContain("session");
     expect(readJson(hooksFile(scope))).toEqual({
-      hooks: { SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: `node "${script()}"` }] }] },
+      hooks: { SessionStart: [{ matcher: "startup|resume", hooks: [{ type: "command", command: `node '${script()}'` }] }] },
     });
     expect(fs.existsSync(path.join(sb.userHome, ".codex", "config.toml"))).toBe(false);
   });
@@ -250,27 +250,27 @@ describe("codex session start wrapper", () => {
   });
 
   it("opens the session with the harness's id and answers with the documented envelope", () => {
-    fakeShim(`echo "$@" >> "${log}"\necho "session s-1 /x"\necho "unclosed session s-0 /y: left"\necho "digest line"`);
+    fakeShim(`echo "$@" >> "${log}"\necho "session s-1 /x"\necho "1 earlier session was closed as ended unclosed"\necho "digest line"`);
     const r = run(JSON.stringify({ session_id: "abc-123", hook_event_name: "SessionStart" }));
     expect(r.status).toBe(0);
     expect(fs.readFileSync(log, "utf8")).toBe("session open --id abc-123\n");
     const out = JSON.parse(r.stdout);
     expect(out.hookSpecificOutput.hookEventName).toBe("SessionStart");
-    expect(out.hookSpecificOutput.additionalContext).toBe("session s-1 /x\nunclosed session s-0 /y: left\ndigest line");
+    expect(out.hookSpecificOutput.additionalContext).toBe("session s-1 /x\n1 earlier session was closed as ended unclosed\ndigest line");
   });
 
-  it("trims whole digest lines from the end to about 9,000 characters, keeps the session lines and says so", () => {
+  it("trims whole digest lines from the end to about 9,000 characters, keeps the session and closed-earlier lines and says so", () => {
     fakeShim(
-      `echo "session s-1 /x"\necho "unclosed session s-0 /y: left"\nnode -e 'for (let i = 0; i < 400; i++) console.log("digest " + String(i).padStart(3, "0") + " " + "z".repeat(40))'`,
+      `echo "session s-1 /x"\necho "1 earlier session was closed as ended unclosed"\nnode -e 'for (let i = 0; i < 400; i++) console.log("digest " + String(i).padStart(3, "0") + " " + "z".repeat(40))'`,
     );
     const ctx = JSON.parse(run("{}").stdout).hookSpecificOutput.additionalContext as string;
     expect(ctx.length).toBeLessThanOrEqual(9000);
     const lines = ctx.split("\n");
     expect(lines[0]).toBe("session s-1 /x");
-    expect(lines[1]).toBe("unclosed session s-0 /y: left");
+    expect(lines[1]).toBe("1 earlier session was closed as ended unclosed");
     expect(lines[2]).toBe(`digest 000 ${"z".repeat(40)}`);
-    expect(lines.at(-1)).toMatch(/^superbrain: .*trimmed/);
-    const kept = lines.filter((l) => l.startsWith("digest "));
+    expect(lines.at(-1)).toMatch(/^\[superbrain: .*trimmed/);
+    const kept = lines.slice(0, -1).filter((l) => l.startsWith("digest "));
     expect(kept.at(-1)).toBe(`digest ${String(kept.length - 1).padStart(3, "0")} ${"z".repeat(40)}`);
     expect(kept.length).toBeLessThan(400);
   });

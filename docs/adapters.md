@@ -42,6 +42,19 @@ tests see everything an adapter says.
 - `writeManagedBlock(ctx, harness, file, text)` inserts or replaces the text between `<!-- superbrain:start -->` and
   `<!-- superbrain:end -->` in an instruction file, creating the file when absent, and touches nothing outside the
   markers. Running it twice leaves one block. Broken markers raise an error rather than guess.
+- `mergedJson(file, add, fresh?)` returns the text of a JSON file with `add` applied to its parsed object: indent, line
+  endings and a final newline are kept, and an unparseable file throws before anything is written. It is what `plan()`
+  lists and what `install()` writes. `writeMergedJson(ctx, harness, file, merged)` writes it. `uninstallJsonFiles(ctx,
+  files, spec)` undoes it, and `stripCommandGroups` is the strip for the `hooks.<Event>[].hooks[]` shape.
+- Both `writeManagedBlock` and `writeMergedJson` keep the original bytes of a file that existed (a copy under
+  `<SuperBrain home>/backups`, recorded in the manifest, with the hash of what was written). At uninstall the original
+  is put back byte for byte when the file is still as the installer left it, and a file the installer created is
+  deleted; if the user changed it since, only the installer's entries are removed and one line says so. A second
+  install never replaces the kept original. A file that cannot be parsed is left, together with the scripts it points
+  at (`removeRecorded(ctx, harness, { keep })`), and a warning names it.
+- `shellQuote(value)` and `nodeCommand(script)` build a hook command that survives any path; `withShim(template, shim)`
+  puts the shim path into a wrapper script as text, and `guardedBody(body)` wraps a wrapper's body so a thrown error
+  exits 0 with one line. Substitute a path with a replacement function, never a replacement string.
 - `installSkillFolder(ctx, harness, name, targetRoot, values)` copies `content/skills/<name>/` into
   `<targetRoot>/<name>/`, with every placeholder filled, and records each file and folder.
   `skillFiles(ctx, targetRoot, values)` returns the same files for `plan()`.
@@ -53,6 +66,9 @@ tests see everything an adapter says.
 - `fillPlaceholders(text, ctx, values)` fills `{{SUPERBRAIN_BIN}}` (the absolute shim path), `{{STORE_PATH}}`,
   `{{CHARTER_PATH}}` and `{{HOW_TO_CALL_LIBRARIAN}}`. Pass `charterPath` and `howToCallLibrarian` in `values`. It throws
   when a placeholder is left unfilled, so nothing ships with a stray `{{...}}`.
+  Values go in as text (a replacement function), so `$&` in a path is safe. A path with a character outside letters,
+  digits and `_ . / - ~` is filled as a single-quoted shell word for `{{SUPERBRAIN_BIN}}`, and for the other two only
+  inside a code span that holds a command; a plain path is filled as it is.
   `howToCallWithoutSubagents(charterPath)` gives the text for a harness with no subagents.
 
 `content/README.md` lists the placeholders and what each is filled with.
@@ -85,7 +101,8 @@ points at the adapter's own charter path.
 3. The driving contract: `readInstruction(env, "driving-contract")`, placeholders filled, in a marked block in the
    harness's always-loaded instruction file.
 4. Hooks, where the harness has them: session start runs `{{SUPERBRAIN_BIN}} session open`, which prints the session
-   line, any earlier session that ended without a close, and the digest; a pre-write hook on the store
+   line, at most one line saying how many earlier sessions were closed as ended unclosed, the digest, and a last
+   `weeding due` line when weeding is due; a pre-write hook on the store
    runs `{{SUPERBRAIN_BIN}} gate --file <path>` with the proposed content on stdin (exit 2 refuses the write), and a
    hook after each Librarian job runs `{{SUPERBRAIN_BIN}} finalise`.
 
@@ -95,5 +112,6 @@ Hooks and instructions call the shim by absolute path; never assume `superbrain`
 
 Use a temporary directory for everything: set `SUPERBRAIN_HOME` and `SUPERBRAIN_USER_HOME` (see `tests/helpers.ts`),
 and point `SUPERBRAIN_CONTENT` at a small fixture folder when the real content is not needed. Check the three things
-that go wrong: a second install leaves the files and the block as they were, uninstall restores any instruction file
-byte for byte (or removes it, if the installer created it), and `--dry-run` writes nothing.
+that go wrong: a second install leaves the files and the block as they were, uninstall restores any instruction or
+JSON file byte for byte (or removes it, if the installer created it), and `--dry-run` writes nothing. Test a file with no
+final newline, one that is empty or `{}`, and one with its own indentation and key order.

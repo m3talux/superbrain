@@ -4,6 +4,7 @@ import {
   howToCallWithoutSubagents,
   installSkillFolder,
   neutralCharterPath,
+  planKeeps,
   readInstruction,
   readSkills,
   removeRecorded,
@@ -46,7 +47,10 @@ export const generic: Adapter = {
   detect: () => false,
   plan(ctx): AdapterPlan {
     const { l, contract, files } = build(ctx);
-    if (ctx.scope === "project") return { files, blocks: [{ path: l.agentsFile, text: contract }], notes: [] };
+    if (ctx.scope === "project") {
+      const blocks = [{ path: l.agentsFile, text: contract }];
+      return { files: [...files, ...planKeeps(ctx, blocks, [])], blocks, notes: [] };
+    }
     return { files, blocks: [], notes: [pasteLine(l.contractFile)] };
   },
   install(ctx) {

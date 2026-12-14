@@ -68,7 +68,7 @@ describe("opencode plugin", () => {
     const text = e.system[0].text;
     expect(text.length).toBeLessThanOrEqual(10000);
     const lines = text.split("\n");
-    expect(lines.at(-1)).toMatch(/^\(digest trimmed: \d+ lines left out\)$/);
+    expect(lines.at(-1)).toMatch(/^\[superbrain: \d+ digest lines trimmed to fit 10000 characters\]$/);
     expect(lines[0]).toBe("line 0 of the digest padded out to length ........");
     expect(lines.at(-2)).toMatch(/^line \d+ of the digest padded out to length \.{8}$/);
   });
@@ -94,5 +94,56 @@ describe("opencode plugin", () => {
     const e = { system: [] as { type: string; text: string }[] };
     hooks.context(e);
     expect(e.system[0].text).toBe("ok");
+  });
+});
+
+describe("opencode plugin: failure handling and awkward paths", () => {
+  it("prints one line and registers nothing when the host's hook call rejects", async () => {
+    const mod = await load(fakeShim("echo ok"), 6);
+    const lines: string[] = [];
+    const real = console.error;
+    console.error = (...a: unknown[]) => void lines.push(a.join(" "));
+    try {
+      await expect(mod.default.setup({ session: { hook: async () => Promise.reject(new Error("no such hook\nsecond line")) } })).resolves.toBeUndefined();
+    } finally {
+      console.error = real;
+    }
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^superbrain: /);
+    expect(lines[0]).not.toContain("\n");
+  });
+
+  it("does not reject when the host gives it no session at all", async () => {
+    const mod = await load(fakeShim("echo ok"), 7);
+    const real = console.error;
+    console.error = () => {};
+    try {
+      await expect(mod.default.setup({})).resolves.toBeUndefined();
+    } finally {
+      console.error = real;
+    }
+  });
+
+  it("embeds a shim path holding replacement patterns as text", () => {
+    const shim = "/Users/a$&b$'c$$d \"q\" `t`/bin/superbrain";
+    expect(pluginSource(shim)).toContain(`const SHIM = ${JSON.stringify(shim)}`);
+  });
+});
+
+describe("opencode plugin: a digest over the cap", () => {
+  it("keeps the first and the last line and trims the middle", async () => {
+    const first = "session s-1 /notes/s-1.md";
+    const last = "weeding due: run job:curate for a weeding pass, listed in .machine/weeding.md";
+    const mod = await load(fakeShim(`echo "${first}"\necho "1 earlier session was closed as ended unclosed"\ni=0\nwhile [ $i -lt 400 ]; do echo "digest $i padded out to length ........"; i=$((i+1)); done\necho "${last}"`), 8);
+    const { ctx, hooks } = fakeCtx();
+    await mod.default.setup(ctx);
+    const e = { system: [] as { type: string; text: string }[] };
+    hooks.context(e);
+    const lines = e.system[0].text.split("\n");
+    expect(e.system[0].text.length).toBeLessThanOrEqual(10000);
+    expect(lines[0]).toBe(first);
+    expect(lines[1]).toBe("1 earlier session was closed as ended unclosed");
+    expect(lines.at(-1)).toBe(last);
+    expect(lines.at(-2)).toMatch(/trimmed/);
   });
 });

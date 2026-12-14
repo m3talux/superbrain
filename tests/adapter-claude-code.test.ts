@@ -90,7 +90,7 @@ describe.each<Scope>(["user", "project"])("claude-code adapter, %s scope", (scop
     expect(fs.readdirSync(hooksDir).sort()).toEqual(["claude-code-pre-write.mjs", "claude-code-session-start.mjs", "claude-code-settings.json", "claude-code-subagent-stop.mjs"]);
 
     const settings = readJson(settingsFile(scope));
-    expect(settings.hooks.SessionStart[0].hooks[0]).toEqual({ type: "command", command: `node "${path.join(hooksDir, "claude-code-session-start.mjs")}"` });
+    expect(settings.hooks.SessionStart[0].hooks[0]).toEqual({ type: "command", command: `node '${path.join(hooksDir, "claude-code-session-start.mjs")}'` });
     expect(settings.hooks.PreToolUse[0].matcher).toBe("Write");
     expect(settings.hooks.PreToolUse[0].hooks[0].command).toContain("claude-code-pre-write.mjs");
     expect(settings.hooks.SubagentStop[0].matcher).toBe("superbrain-librarian");
@@ -315,14 +315,15 @@ describe("claude-code hook wrappers", () => {
     expect(fs.existsSync(log)).toBe(false);
   });
 
-  it("subagent stop runs finalise and returns its report as context", () => {
+  it("subagent stop runs finalise and says nothing to the model when it succeeds", () => {
     fakeShim(`echo "$@" >> "${log}"\necho "catalogue rebuilt: 3 notes"`);
-    const r = run("subagent-stop", JSON.stringify({ hook_event_name: "SubagentStop", agent_type: "superbrain-librarian" }));
-    expect(r.status).toBe(0);
-    expect(fs.readFileSync(log, "utf8")).toBe("finalise\n");
-    const out = JSON.parse(r.stdout);
-    expect(out.hookSpecificOutput.hookEventName).toBe("SubagentStop");
-    expect(out.hookSpecificOutput.additionalContext).toContain("catalogue rebuilt: 3 notes");
+    const input = JSON.stringify({ hook_event_name: "SubagentStop", agent_type: "superbrain-librarian", session_id: "s1" });
+    for (let i = 0; i < 2; i++) {
+      const r = run("subagent-stop", input);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toBe("");
+    }
+    expect(fs.readFileSync(log, "utf8")).toBe("finalise\nfinalise\n");
   });
 
   it("subagent stop ignores another agent", () => {
@@ -332,10 +333,27 @@ describe("claude-code hook wrappers", () => {
     expect(fs.existsSync(log)).toBe(false);
   });
 
-  it("subagent stop reports finalise's errors as context and still exits 0", () => {
+  it("subagent stop returns finalise's errors once for the same report in a session, and exits 0", () => {
     fakeShim(`echo "1 error: note x"\nexit 1`);
-    const r = run("subagent-stop", JSON.stringify({ agent_type: "superbrain-librarian" }));
-    expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout).hookSpecificOutput.additionalContext).toContain("1 error: note x");
+    const input = (id: string) => JSON.stringify({ agent_type: "superbrain-librarian", session_id: id });
+    const first = run("subagent-stop", input("s1"));
+    expect(first.status).toBe(0);
+    const out = JSON.parse(first.stdout);
+    expect(out.hookSpecificOutput.hookEventName).toBe("SubagentStop");
+    expect(out.hookSpecificOutput.additionalContext).toContain("1 error: note x");
+    const again = run("subagent-stop", input("s1"));
+    expect(again.status).toBe(0);
+    expect(again.stdout).toBe("");
+    expect(JSON.parse(run("subagent-stop", input("s2")).stdout).hookSpecificOutput.additionalContext).toContain("1 error: note x");
+    fakeShim(`echo "2 errors: note x, note y"\nexit 1`);
+    expect(JSON.parse(run("subagent-stop", input("s1")).stdout).hookSpecificOutput.additionalContext).toContain("2 errors");
+  });
+
+  it("uninstall removes the record of reports already given", () => {
+    fakeShim(`echo "1 error: note x"\nexit 1`);
+    run("subagent-stop", JSON.stringify({ agent_type: "superbrain-librarian", session_id: "s1" }));
+    expect(fs.readdirSync(path.join(sb.home, "hooks")).some((f) => f.includes("finalise"))).toBe(true);
+    claudeCode.uninstall(ctxFor("user"));
+    expect(fs.existsSync(path.join(sb.home, "hooks"))).toBe(false);
   });
 });

@@ -141,7 +141,7 @@ describe("copilot adapter", () => {
       expect(config).toEqual({
         version: 1,
         hooks: {
-          sessionStart: [{ type: "command", bash: `node "${script}"`, powershell: `node "${script}"`, cwd: ".", timeoutSec: 30 }],
+          sessionStart: [{ type: "command", bash: `node '${script}'`, powershell: `node '${script}'`, cwd: ".", timeoutSec: 30 }],
         },
       });
       expect(fs.readdirSync(path.join(sb.home, "hooks"))).toEqual(["copilot-session-start.mjs"]);
@@ -221,7 +221,7 @@ describe("copilot adapter", () => {
       const text: string = JSON.parse(r.stdout).additionalContext;
       expect(Buffer.byteLength(text)).toBeLessThanOrEqual(10 * 1024 * 1024);
       const lines = text.split("\n");
-      expect(lines.slice(0, -1).every((l) => l === "x".repeat(99))).toBe(true);
+      expect(lines.filter((l) => l !== "x".repeat(99))).toHaveLength(1);
       expect(lines[lines.length - 1]).toMatch(/trimmed/);
     });
 

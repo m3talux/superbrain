@@ -24,19 +24,19 @@ first and would otherwise ignore `AGENTS.md`.
 
 Codex reads hooks from `hooks.json` as well as from `config.toml`. SuperBrain uses the JSON file so your TOML
 configuration is never touched. The entry is a `SessionStart` group with the matcher `startup|resume` that runs
-`node "<SuperBrain home>/hooks/codex-session-start.mjs"`. Your other hooks, in the same file and the same event, are
-kept; `superbrain uninstall` removes exactly this entry, and deletes `hooks.json` only if it would be left empty. If
-the file is not valid JSON, install changes nothing and says so. Codex only reads a project's `.codex/hooks.json` once
+`node '<SuperBrain home>/hooks/codex-session-start.mjs'`. Your other hooks, in the same file and the same event, are
+kept. Before it first changes a file of yours, SuperBrain keeps the original bytes (a copy under `<SuperBrain home>/backups`, listed in `installed.json`). Uninstall puts those bytes back exactly when the file is still as the installer left it, and deletes only a file the installer created. If you changed the file since, uninstall removes only SuperBrain's entries, leaves everything else, and says in one line that the file was edited since install and cleaned in place. If the file is not valid JSON, install changes nothing and says so; uninstall leaves the file and
+the wrapper it points at, and warns. Codex only reads a project's `.codex/hooks.json` once
 the project is trusted.
 
 The wrapper runs `superbrain session open --id <session id>` with the id Codex passes in `session_id`, and answers with
 the documented envelope (`hookSpecificOutput.additionalContext`). Codex caps injected context at about 2,500 tokens, so
-the wrapper keeps the `session` line and any `unclosed session` lines, trims the digest's lines from the end to fit
-about 9,000 characters, and ends with one line saying it did. If anything fails, the wrapper exits 0 and prints one
+the wrapper keeps the `session` line, the `closed as ended unclosed` line when there is one and a last `weeding due`
+line, trims the digest's lines between them to fit about 9,000 characters, and adds one line saying it did. If anything fails, the wrapper exits 0 and prints one
 line to standard error; Codex is never blocked.
 
-Nothing else in your `AGENTS.md` is touched, and `superbrain uninstall` removes only what was installed, deleting an
-`AGENTS.md` only if the installer created it. Skills and the charter are managed files: an existing file with other
+Nothing else in your `AGENTS.md` is touched, and `superbrain uninstall` gives the file back exactly as it was
+(including a missing final newline), deleting an `AGENTS.md` only if the installer created it. Skills and the charter are managed files: an existing file with other
 content is never overwritten.
 
 ## What it leaves out

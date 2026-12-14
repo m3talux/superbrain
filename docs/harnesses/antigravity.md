@@ -22,23 +22,23 @@ beside it, which Antigravity reads as well; your `GEMINI.md` is not touched.
 
 Antigravity's planner picks a subagent by its `description`, and the host spawns it with the `invoke_subagent` tool, so
 the contract tells the host to call `librarian` that way and to name it in the brief. The block sits between `<!-- superbrain:start -->` and `<!-- superbrain:end -->`; the
-rest of the file is left as it was. `superbrain uninstall --harness antigravity` removes the files and the block, and
-deletes an instruction file only if the installer created it.
+rest of the file is left as it was. `superbrain uninstall --harness antigravity` removes the files and the block, gives an
+instruction file back exactly as it was, and deletes it only if the installer created it.
 
 `detect` is true when `~/.gemini/` exists, or when `<project>/.agents/agents/` exists.
 
 ## Hooks
 
 The hooks file is owned by you: SuperBrain parses it, adds one top-level group called `superbrain`, and keeps every
-other group as it was. If the file cannot be parsed, install changes nothing and says so. Uninstall removes exactly the
-entries SuperBrain added (and the file itself if that leaves it empty); a command of your own added to the `superbrain`
-group stays. Each entry runs a Node script under the SuperBrain home by absolute path. On any error a script exits 0 and
+other group as it was. If the file cannot be parsed, install changes nothing and says so. A command of your own added to the `superbrain`
+group stays. Before it first changes a file of yours, SuperBrain keeps the original bytes (a copy under `<SuperBrain home>/backups`, listed in `installed.json`). Uninstall puts those bytes back exactly when the file is still as the installer left it, and deletes only a file the installer created. If you changed the file since, uninstall removes only SuperBrain's entries, leaves everything else, and says in one line that the file was edited since install and cleaned in place. If the file cannot be parsed at uninstall, it is left as it is with the wrapper it points at,
+and a warning names the file and the entries still in it. Each entry runs a Node script under the SuperBrain home by absolute path. On any error a script exits 0 and
 prints one line to standard error, so SuperBrain never blocks Antigravity.
 
 - **Session start** (`SessionStart`). Runs `superbrain session open --id <conversationId>` and returns its output as
   `{"injectSteps": [{"systemMessage": {"systemMessage": "..."}}]}`, the envelope in Antigravity's example. The
-  documentation states no size cap, so the output is held to 10,000 characters by dropping whole lines from the end and
-  adding one last line saying it was trimmed.
+  documentation states no size cap, so the output is held to 10,000 characters by dropping whole digest lines from the end
+  (the session line, the `closed as ended unclosed` line and a final `weeding due` line stay) and adding one line saying how many were trimmed.
 
 ## What it leaves out
 

@@ -1,3 +1,5 @@
+import { FIT_LINES, nodeCommand, withShim } from "../shared.js";
+
 export const HOOK_FILE = "superbrain.json";
 
 export type HookEvent = "session-start";
@@ -14,20 +16,7 @@ function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
 
-function trim(text) {
-  if (Buffer.byteLength(text) <= LIMIT) return text;
-  const lines = text.split("\\n");
-  const note = "superbrain: the digest was trimmed to fit the output limit.";
-  let size = Buffer.byteLength(note) + 1;
-  const kept = [];
-  for (const line of lines) {
-    size += Buffer.byteLength(line) + 1;
-    if (size > LIMIT) break;
-    kept.push(line);
-  }
-  return kept.join("\\n") + "\\n" + note;
-}
-
+${FIT_LINES}
 try {
   let input = {};
   try {
@@ -40,7 +29,7 @@ try {
   if (r.error || r.status !== 0) {
     process.stderr.write("superbrain: session open failed (" + (r.error ? r.error.message : firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.\\n");
   } else if (r.stdout.trim() !== "") {
-    process.stdout.write(JSON.stringify({ additionalContext: trim(r.stdout.trim()) }) + "\\n");
+    process.stdout.write(JSON.stringify({ additionalContext: fitLines(r.stdout.trim(), LIMIT, (s) => Buffer.byteLength(s)) }) + "\\n");
   }
 } catch (e) {
   process.stderr.write("superbrain: the session start hook failed (" + firstLine(e && e.message) + ").\\n");
@@ -48,11 +37,11 @@ try {
 `;
 
 export function hookScript(_event: HookEvent, shim: string): string {
-  return SESSION_START.replace("__SHIM__", JSON.stringify(shim));
+  return withShim(SESSION_START, shim);
 }
 
 export function hookConfig(script: string): string {
-  const command = `node "${script}"`;
-  const entry = { type: "command", bash: command, powershell: command, cwd: ".", timeoutSec: 30 };
+  const powershell = `node '${script.replace(/'/g, "''")}'`;
+  const entry = { type: "command", bash: nodeCommand(script), powershell, cwd: ".", timeoutSec: 30 };
   return `${JSON.stringify({ version: 1, hooks: { sessionStart: [entry] } }, null, 2)}\n`;
 }

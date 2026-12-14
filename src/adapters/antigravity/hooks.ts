@@ -1,3 +1,5 @@
+import { FIT_LINES, guardedBody, withShim } from "../shared.js";
+
 export type HookEvent = "session-start";
 
 const LIMIT = 10000;
@@ -28,18 +30,11 @@ function runShim(args) {
 function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
-`;
+
+${FIT_LINES}`;
 
 const SESSION_START = `
 const LIMIT = ${LIMIT};
-const NOTE = "[digest trimmed to fit " + LIMIT + " characters]";
-
-function fit(text) {
-  if (text.length <= LIMIT) return text;
-  const lines = text.split("\\n");
-  while (lines.length > 1 && lines.join("\\n").length + 1 + NOTE.length > LIMIT) lines.pop();
-  return (lines.join("\\n") + "\\n" + NOTE).slice(0, LIMIT);
-}
 
 const input = readInput() || {};
 const args = ["session", "open"];
@@ -48,12 +43,12 @@ const { failure, r } = runShim(args);
 if (failure || r.status !== 0) {
   warn("session open failed (" + (failure || firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.");
 } else if (r.stdout.trim() !== "") {
-  process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: fit(r.stdout.trim()) } }] }) + "\\n");
+  process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: fitLines(r.stdout.trim(), LIMIT) } }] }) + "\\n");
 }
 `;
 
 const BODIES: Record<HookEvent, string> = { "session-start": SESSION_START };
 
 export function hookScript(event: HookEvent, shim: string): string {
-  return `${PRELUDE.replace("__SHIM__", JSON.stringify(shim))}${BODIES[event]}`;
+  return `${withShim(PRELUDE, shim)}${guardedBody(BODIES[event])}`;
 }

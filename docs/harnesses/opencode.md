@@ -19,9 +19,11 @@
   documentation shows ("Use the librarian subagent to run job:capture ..."), with a brief naming the job. It does not
   rely on OpenCode choosing the agent from its description, since the documentation says only that the model uses the
   description to choose.
-- Everything is recorded in `~/.superbrain/installed.json`. `superbrain uninstall opencode` removes the files and the
+- Everything is recorded in `~/.superbrain/installed.json`. `superbrain uninstall --harness opencode` removes the files and the
   marked block, and deletes an `AGENTS.md` only if the installer created it. A file you wrote at one of these paths is
-  never overwritten. Plugins of your own in the same folder are left alone.
+  never overwritten. Plugins of your own in the same folder are left alone. An `AGENTS.md` that existed is given back
+  exactly as it was. The plugin's `setup` cannot reject: if anything in it fails, it prints one line and registers
+  nothing.
 
 ## The plugin
 
@@ -33,7 +35,7 @@ one thing:
 - **Session start.** When OpenCode loads the plugin, `setup` runs `<shim> session open` once, with its standard input
   closed, and keeps the output. It registers a `context` session hook that adds the output to the system prompt on the
   first model turn and then does nothing, so the digest is not paid for on every turn. The output is capped at 10,000
-  characters: whole lines are dropped from the end and one line says how many. If `session open` fails, the plugin logs
+  characters: whole digest lines are dropped from the end (the session line, the `closed as ended unclosed` line and a final `weeding due` line stay) and one line says how many. If `session open` fails, the plugin logs
   one line to stderr and registers nothing; it never throws into OpenCode.
 
 The plugin passes no `--id`: the plugin documentation does not show a session id at load time, so `session open` makes

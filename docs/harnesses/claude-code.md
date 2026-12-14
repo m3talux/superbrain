@@ -28,15 +28,18 @@ Each hook is a small script under `<SuperBrain home>/hooks/`, called by absolute
 exits 0 and prints one line, so SuperBrain can never block Claude Code.
 
 - `SessionStart`: runs `superbrain session open --id <session id>` and returns its output as context (capped at 10,000
-  characters, the limit Claude Code documents).
+  characters, the limit Claude Code documents; only the digest's lines are dropped, from the end; the session line, the `closed as ended unclosed` line and a final `weeding due` line stay).
 - `PreToolUse` on `Write`: runs `superbrain gate --file <path>` with the proposed content on standard input. Exit code 2
   refuses the write. Edits of existing notes are not routed through the gate.
-- `SubagentStop` for `superbrain-librarian`: runs `superbrain finalise` and returns its report as context.
+- `SubagentStop` for `superbrain-librarian`: runs `superbrain finalise`. When it succeeds the hook says nothing to the model.
+  When it reports errors the Librarian must fix, the hook returns the report as context, once for the same report in the
+  same session (a small record, `claude-code-finalise-seen.json`, sits beside the scripts and is removed on uninstall), so
+  the Librarian's reply cannot trigger the hook again and again.
 
-The merge parses `settings.json`, adds only these entries, and keeps everything else. Indentation is kept; key order
-and every other entry are untouched. A second install adds nothing. Uninstall removes exactly these entries (also from
-a project's `settings.json` when run from another folder) and deletes the file only if it is left empty. If the file is
-not valid JSON, install changes nothing and says so.
+The merge parses `settings.json`, adds only these entries, and keeps everything else. A second install adds nothing.
+Before it first changes a file of yours, SuperBrain keeps the original bytes (a copy under `<SuperBrain home>/backups`, listed in `installed.json`). Uninstall puts those bytes back exactly when the file is still as the installer left it, and deletes only a file the installer created. If you changed the file since, uninstall removes only SuperBrain's entries, leaves everything else, and says in one line that the file was edited since install and cleaned in place. Uninstall also reaches a project's `settings.json` when run from another folder. If the file is not valid
+JSON, install changes nothing and says so; uninstall leaves it and the hook scripts it points at where they are, and
+prints a warning naming the file and the entries still in it.
 
 ## 0.x warning
 

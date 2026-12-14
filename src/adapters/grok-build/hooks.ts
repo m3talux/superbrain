@@ -1,3 +1,5 @@
+import { FIT_LINES, guardedBody, withShim } from "../shared.js";
+
 export type HookEvent = "session-start" | "terminal-session-start";
 
 const CONTEXT_CAP = 10000;
@@ -25,14 +27,7 @@ function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
 
-function capLines(text) {
-  if (text.length <= CAP) return text;
-  const lines = text.split("\\n");
-  let kept = lines.slice();
-  while (kept.length > 1 && kept.join("\\n").length > CAP - 120) kept.pop();
-  return kept.join("\\n") + "\\n[superbrain: digest trimmed, " + (lines.length - kept.length) + " lines dropped]";
-}
-
+${FIT_LINES}
 function sessionOpen(id) {
   const args = ["session", "open"];
   if (typeof id === "string" && id !== "") args.push("--id", id);
@@ -41,7 +36,7 @@ function sessionOpen(id) {
     warn("session open failed (" + (r.error ? r.error.message : firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.");
     return "";
   }
-  return capLines(r.stdout.trim());
+  return fitLines(r.stdout.trim(), CAP);
 }
 `;
 
@@ -60,5 +55,5 @@ if (text !== "") process.stdout.write(text + "\\n");
 const BODIES: Record<HookEvent, string> = { "session-start": SESSION_START, "terminal-session-start": TERMINAL_SESSION_START };
 
 export function hookScript(event: HookEvent, shim: string): string {
-  return `${PRELUDE.replace("__SHIM__", JSON.stringify(shim))}${BODIES[event]}`;
+  return `${withShim(PRELUDE, shim)}${guardedBody(BODIES[event])}`;
 }

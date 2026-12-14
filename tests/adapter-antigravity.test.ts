@@ -183,7 +183,7 @@ describe("antigravity adapter", () => {
         antigravity.install(ctxFor(scope));
         expect(fs.readdirSync(path.join(sb.home, "hooks")).sort()).toEqual(["antigravity-hooks-files.json", "antigravity-session-start.mjs"]);
         const hooks = readJson(hooksFile(scope));
-        expect(hooks.superbrain.SessionStart).toEqual([{ type: "command", command: `node "${script("session-start")}"` }]);
+        expect(hooks.superbrain.SessionStart).toEqual([{ type: "command", command: `node '${script("session-start")}'` }]);
         expect(Object.keys(hooks.superbrain)).toEqual(["SessionStart"]);
       });
 

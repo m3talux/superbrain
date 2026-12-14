@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   fillPlaceholders,
   installSkillFolder,
+  planKeeps,
   readCharter,
   readInstruction,
   readSkills,
@@ -71,9 +72,11 @@ export const copilot: Adapter = {
       }
     }
     files.push({ path: l.script, content: hookScript("session-start", ctx.paths.shim) }, { path: l.hookFile, content: hookConfig(l.script) });
+    const blocks = [{ path: l.instructions, text: contractText(ctx, l) }];
+    files.push(...planKeeps(ctx, blocks, []));
     return {
       files,
-      blocks: [{ path: l.instructions, text: contractText(ctx, l) }],
+      blocks,
       notes: [
         `session start hook written to ${l.hookFile}`,
         "pre-write gate and Librarian finalise hooks not installed: Copilot documents no file path or content field for a pre-tool hook, and no payload that names a finished subagent",

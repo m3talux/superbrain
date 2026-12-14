@@ -17,7 +17,8 @@ It installs into Copilot's own documented folders, never into `.claude/`.
   `tools` or `model`, so Copilot's defaults apply (all tools), because the Librarian must create and edit notes and the
   documentation does not say which tool names cover creating a file.
 - The contract block sits between `<!-- superbrain:start -->` and `<!-- superbrain:end -->`. Your own text in the file
-  is left alone. If the file did not exist, uninstall removes it; otherwise uninstall removes only the block.
+  is left alone. If the file did not exist, uninstall removes it; otherwise uninstall gives it back byte for byte, or, if you edited
+  it since, removes only the block.
 - The contract tells the host to send the `librarian` agent a brief naming the job. In Copilot CLI you select it with
   `/agent`, ask for it by name ("Use the librarian agent to ..."), or start a session with
   `copilot --agent librarian --prompt "..."`.
@@ -29,11 +30,11 @@ It installs into Copilot's own documented folders, never into `.claude/`.
 ## The session start hook
 
 The hook file is a managed file of its own (Copilot reads every `*.json` in its hooks folder), so no file of yours is
-edited. It declares one `sessionStart` command, `node "<SuperBrain home>/hooks/copilot-session-start.mjs"`, under both
+edited. It declares one `sessionStart` command, `node '<SuperBrain home>/hooks/copilot-session-start.mjs'`, under both
 `bash` and `powershell`, with a 30 second timeout. The wrapper reads the session start payload from standard input,
 runs `superbrain session open --id <sessionId>`, and prints `{"additionalContext": "<its output>"}` on standard
 output, which is how Copilot hands session start context to the model. If the output would pass Copilot's 10 MiB hook
-output limit, whole lines are dropped from the end and one line says so. On any failure (the shim missing, a non-zero
+output limit, whole digest lines are dropped from the end (the session line, the `closed as ended unclosed` line and a final `weeding due` line stay) and one line says so. On any failure (the shim missing, a non-zero
 exit, input that is not JSON) the wrapper prints one line on standard error and exits 0, so Copilot is never blocked.
 
 The adapter uses the camelCase event family throughout: the event is `sessionStart` and the payload field is

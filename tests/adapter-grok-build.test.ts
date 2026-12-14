@@ -173,7 +173,7 @@ describe("grok-build adapter", () => {
 });
 
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
-const hookCommand = (script: string) => `"${process.execPath}" "${script}"`;
+const hookCommand = (script: string) => `node '${script}'`;
 const scriptPath = (name: string) => path.join(sb.home, "hooks", `grok-build-${name}.mjs`);
 
 describe("grok-build agent file wording", () => {
@@ -315,7 +315,7 @@ describe("grok-build hook wrappers", () => {
     const lines = text.split("\n");
     expect(lines[0]).toBe("digest line number 0 padded out");
     expect(lines.slice(0, -1).every((l) => /^digest line number \d+ padded out$/.test(l))).toBe(true);
-    expect(lines.at(-1)).toMatch(/^\[superbrain: digest trimmed, \d+ lines dropped\]$/);
+    expect(lines.at(-1)).toMatch(/^\[superbrain: \d+ digest lines trimmed to fit 10000 characters\]$/);
   });
 
   it("Agents Window: a failing shim exits 0, prints one stderr line and no context", () => {

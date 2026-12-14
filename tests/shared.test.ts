@@ -81,7 +81,7 @@ describe("managed writes and removal", () => {
     writeManagedBlock(ctx, "h", instr, "block text");
     writeManagedBlock(ctx, "h", fresh, "block text");
     writeManagedBlock(ctx, "h", instr, "block text again");
-    expect(readManifest(ctx.paths).entries).toHaveLength(3);
+    expect(readManifest(ctx.paths).entries.filter((e) => !e.path.startsWith(path.join(ctx.paths.home, "backups")))).toHaveLength(3);
     expect(fs.readFileSync(instr, "utf8").match(/superbrain:start/g)).toHaveLength(1);
 
     removeRecorded(ctx, "h");
