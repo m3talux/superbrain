@@ -35,7 +35,7 @@ one thing:
 - **Session start.** When OpenCode loads the plugin, `setup` runs `<shim> session open` once, with its standard input
   closed, and keeps the output. It registers a `context` session hook that adds the output to the system prompt on the
   first model turn and then does nothing, so the digest is not paid for on every turn. The output is capped at 10,000
-  characters: whole lines are dropped from the end and one line says how many. If `session open` fails, the plugin logs
+  characters: whole lines are dropped from the middle (the first and the last line stay) and one line says how many. If `session open` fails, the plugin logs
   one line to stderr and registers nothing; it never throws into OpenCode.
 
 The plugin passes no `--id`: the plugin documentation does not show a session id at load time, so `session open` makes

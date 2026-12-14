@@ -37,8 +37,8 @@ prints one line to standard error, so SuperBrain never blocks Antigravity.
 
 - **Session start** (`SessionStart`). Runs `superbrain session open --id <conversationId>` and returns its output as
   `{"injectSteps": [{"systemMessage": {"systemMessage": "..."}}]}`, the envelope in Antigravity's example. The
-  documentation states no size cap, so the output is held to 10,000 characters by dropping whole lines from the end and
-  adding one last line saying it was trimmed.
+  documentation states no size cap, so the output is held to 10,000 characters by dropping whole lines from the middle
+  (the first and the last line stay) and adding one line saying how many were trimmed.
 
 ## What it leaves out
 

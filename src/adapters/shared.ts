@@ -347,6 +347,26 @@ export function withShim(template: string, shim: string): string {
   return template.replace("__SHIM__", () => JSON.stringify(shim));
 }
 
+export const FIT_LINES = `function fitLines(text, cap, measure) {
+  const size = measure || ((s) => s.length);
+  if (size(text) <= cap) return text;
+  const lines = text.split("\\n");
+  if (lines.length < 3) return text.slice(0, cap);
+  const first = lines[0];
+  const last = lines[lines.length - 1];
+  const middle = lines.slice(1, -1);
+  let used = size(first) + size(last) + 2 + 120;
+  const kept = [];
+  for (const line of middle) {
+    used += size(line) + 1;
+    if (used > cap) break;
+    kept.push(line);
+  }
+  const note = "[superbrain: " + (middle.length - kept.length) + " digest lines trimmed to fit " + cap + " characters]";
+  return [first, ...kept, note, last].join("\\n");
+}
+`;
+
 export function guardedBody(body: string): string {
   return `\ntry {${body}} catch (e) {\n  process.stderr.write("superbrain: the hook failed (" + String(e && e.message).split("\\n")[0] + ").\\n");\n}\n`;
 }

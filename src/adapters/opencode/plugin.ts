@@ -1,3 +1,5 @@
+import { FIT_LINES } from "../shared.js"
+
 const BODY = `import { Plugin } from "@opencode/plugin"
 import { spawnSync } from "node:child_process"
 
@@ -8,14 +10,7 @@ function warn(message) {
   console.error("superbrain: " + message)
 }
 
-function fit(text) {
-  if (text.length <= LIMIT) return text
-  const lines = text.split("\\n")
-  let kept = lines.length
-  const note = () => "(digest trimmed: " + (lines.length - kept) + " lines left out)"
-  while (kept > 0 && lines.slice(0, kept).join("\\n").length + 1 + note().length > LIMIT) kept--
-  return lines.slice(0, kept).join("\\n") + "\\n" + note()
-}
+__FIT__
 
 function openSession() {
   try {
@@ -25,7 +20,7 @@ function openSession() {
       warn("session open failed (" + why + "); no memory digest was loaded.")
       return ""
     }
-    return fit(String(r.stdout).trim())
+    return fitLines(String(r.stdout).trim(), LIMIT)
   } catch (e) {
     warn("session open failed (" + (e && e.message) + "); no memory digest was loaded.")
     return ""
@@ -55,5 +50,5 @@ export default Plugin.define({
 `;
 
 export function pluginSource(shim: string): string {
-  return BODY.replace("__SHIM__", () => JSON.stringify(shim));
+  return BODY.replace("__SHIM__", () => JSON.stringify(shim)).replace("__FIT__", () => FIT_LINES.trim());
 }

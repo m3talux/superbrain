@@ -269,8 +269,9 @@ describe("codex session start wrapper", () => {
     expect(lines[0]).toBe("session s-1 /x");
     expect(lines[1]).toBe("unclosed session s-0 /y: left");
     expect(lines[2]).toBe(`digest 000 ${"z".repeat(40)}`);
-    expect(lines.at(-1)).toMatch(/^superbrain: .*trimmed/);
-    const kept = lines.filter((l) => l.startsWith("digest "));
+    expect(lines.at(-2)).toMatch(/^superbrain: .*trimmed/);
+    expect(lines.at(-1)).toBe(`digest 399 ${"z".repeat(40)}`);
+    const kept = lines.slice(0, -1).filter((l) => l.startsWith("digest "));
     expect(kept.at(-1)).toBe(`digest ${String(kept.length - 1).padStart(3, "0")} ${"z".repeat(40)}`);
     expect(kept.length).toBeLessThan(400);
   });

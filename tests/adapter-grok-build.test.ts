@@ -314,8 +314,9 @@ describe("grok-build hook wrappers", () => {
     expect(text.length).toBeLessThanOrEqual(10000);
     const lines = text.split("\n");
     expect(lines[0]).toBe("digest line number 0 padded out");
-    expect(lines.slice(0, -1).every((l) => /^digest line number \d+ padded out$/.test(l))).toBe(true);
-    expect(lines.at(-1)).toMatch(/^\[superbrain: digest trimmed, \d+ lines dropped\]$/);
+    expect(lines.slice(0, -2).every((l) => /^digest line number \d+ padded out$/.test(l))).toBe(true);
+    expect(lines.at(-2)).toMatch(/^\[superbrain: \d+ digest lines trimmed to fit 10000 characters\]$/);
+    expect(lines.at(-1)).toBe("digest line number 1999 padded out");
   });
 
   it("Agents Window: a failing shim exits 0, prints one stderr line and no context", () => {

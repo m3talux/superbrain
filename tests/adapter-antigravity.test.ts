@@ -283,9 +283,10 @@ describe("antigravity adapter", () => {
         const text: string = JSON.parse(r.stdout).injectSteps[0].systemMessage.systemMessage;
         expect(text.length).toBeLessThanOrEqual(10000);
         const lines = text.split("\n");
-        expect(lines[lines.length - 1]).toMatch(/trimmed/);
+        expect(lines[lines.length - 2]).toMatch(/trimmed/);
+        expect(lines[lines.length - 1]).toBe("line 399 " + "x".repeat(40));
         expect(lines[0]).toBe("line 000 " + "x".repeat(40));
-        for (const l of lines.slice(0, -1)) expect(l).toMatch(/^line \d{3} x{40}$/);
+        for (const l of lines.slice(0, -2)) expect(l).toMatch(/^line \d{3} x{40}$/);
       });
 
       it("session start with a failing shim exits 0, prints one line on stderr and nothing on stdout", () => {

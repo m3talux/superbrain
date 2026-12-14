@@ -31,8 +31,8 @@ the project is trusted.
 
 The wrapper runs `superbrain session open --id <session id>` with the id Codex passes in `session_id`, and answers with
 the documented envelope (`hookSpecificOutput.additionalContext`). Codex caps injected context at about 2,500 tokens, so
-the wrapper keeps the `session` line and any `unclosed session` lines, trims the digest's lines from the end to fit
-about 9,000 characters, and ends with one line saying it did. If anything fails, the wrapper exits 0 and prints one
+the wrapper keeps the `session` line and any `unclosed session` lines, trims the digest's lines from the middle to fit
+about 9,000 characters, keeps the last line (which carries `weeding due`), and adds one line saying it did. If anything fails, the wrapper exits 0 and prints one
 line to standard error; Codex is never blocked.
 
 Nothing else in your `AGENTS.md` is touched, and `superbrain uninstall` gives the file back exactly as it was

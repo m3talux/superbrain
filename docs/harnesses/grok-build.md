@@ -48,8 +48,8 @@ for one surface is written into the other's folder. With both folders present `<
 Agents Window hook is installed.
 
 Both wrappers run `superbrain session open --id <the harness's session id>` and send its standard output to the model
-as context. The output is capped at 10000 characters: whole lines are trimmed from the end and one line says how many
-were dropped. If SuperBrain fails, the wrapper exits 0 and prints one line on standard error; a hook never blocks the
+as context. The output is capped at 10000 characters: whole lines are trimmed from the middle, the first and the last line stay,
+and one line says how many were dropped. If SuperBrain fails, the wrapper exits 0 and prints one line on standard error; a hook never blocks the
 harness. The hook command is `node '<SuperBrain home>/hooks/<wrapper>.mjs'`, as in the other adapters, and child processes get a closed standard input.
 
 **Agents Window** (`.cursor/hooks.json`, snake_case): the entry is `{ "command": "..." }` under `hooks.sessionStart`,

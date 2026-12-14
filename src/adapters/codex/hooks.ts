@@ -22,19 +22,20 @@ function sessionId() {
 }
 
 function fit(text) {
+  if (text.length <= BUDGET) return text;
   const lines = text.split("\\n");
+  const last = lines.pop();
   const isKept = (l) => l.startsWith("session ") || l.startsWith("unclosed session ");
   const head = lines.filter(isKept);
   const rest = lines.filter((l) => !isKept(l));
   const total = (xs) => xs.join("\\n").length;
-  if (total(lines) <= BUDGET) return text;
-  const note = "superbrain: the digest was trimmed to fit the context limit; run superbrain digest for the rest.";
+  const note = "superbrain: " + rest.length + " digest lines trimmed to fit the context limit; run superbrain digest for the rest.";
   const out = [...head];
   for (const l of rest) {
-    if (total([...out, l, note]) > BUDGET) break;
+    if (total([...out, l, note, last]) > BUDGET) break;
     out.push(l);
   }
-  return [...out, note].join("\\n");
+  return [...out, note, last].join("\\n");
 }
 
 `;

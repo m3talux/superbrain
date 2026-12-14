@@ -28,7 +28,8 @@ Each hook is a small script under `<SuperBrain home>/hooks/`, called by absolute
 exits 0 and prints one line, so SuperBrain can never block Claude Code.
 
 - `SessionStart`: runs `superbrain session open --id <session id>` and returns its output as context (capped at 10,000
-  characters, the limit Claude Code documents).
+  characters, the limit Claude Code documents; whole lines are dropped from the middle, so the first and the last
+  line stay).
 - `PreToolUse` on `Write`: runs `superbrain gate --file <path>` with the proposed content on standard input. Exit code 2
   refuses the write. Edits of existing notes are not routed through the gate.
 - `SubagentStop` for `superbrain-librarian`: runs `superbrain finalise` and returns its report as context.

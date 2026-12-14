@@ -1,4 +1,4 @@
-import { guardedBody, withShim } from "../shared.js";
+import { FIT_LINES, guardedBody, withShim } from "../shared.js";
 
 export const LIBRARIAN_AGENT = "superbrain-librarian";
 
@@ -32,8 +32,9 @@ function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
 
+${FIT_LINES}
 function reply(event, text) {
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: text.slice(0, 10000) } }) + "\\n");
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: fitLines(text, 10000) } }) + "\\n");
 }
 `;
 
