@@ -24,6 +24,7 @@ For example `kitchen-renovation.md`.
 ```
 ---
 summary: <what the project is, in one line>
+cues: [<up to five words or questions someone would search with that the title and summary lack>]
 kind: project
 area: personal
 topics: [<the project's own topic>]
@@ -53,6 +54,9 @@ project_dir: <where its files live>
 
 - `id`: `m-<n>`, minted by `superbrain finalise`, never changed or reused.
 - `summary`, `kind: project`, `owner` (only when the config names one), `area`.
+- `cues`: up to five short phrases (80 characters at most each) that someone looking for this note would use and
+  that its title and summary lack: other names for the thing, the symptoms of the problem, the question it answers.
+  Written by every capture; added when a note without them is updated.
 - `topics`: the project's own topic, alone. `topic_reason`: one line.
 - `status`: `active`. A finished project stays active: it is still true that it was.
 - `created`, `updated`, `session`.

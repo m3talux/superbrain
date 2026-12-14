@@ -21,6 +21,7 @@ then `-3`. For example `fix-the-upload-retry-loop.md`.
 ```
 ---
 summary: <the session's label>
+cues: [<optional: up to five phrases someone would search with>]
 kind: session
 area: work
 topics: [<slug>]
@@ -69,6 +70,7 @@ Each `- ` line is one line of at most 200 characters outside its links. A sectio
 
 - `id`: `m-<n>`, minted once, never changed or reused.
 - `summary`: the session's label.
+- `cues`: optional, as in `decisions/`; up to five phrases someone would search with to find this session.
 - `kind`: `session`.
 - `owner`: only when the store's config names one.
 - `area`: one area, judged at the close on what the session did.

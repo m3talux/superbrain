@@ -53,6 +53,17 @@ Work in four stages, in this order, each visible in your turn.
 4. Humanise. Read the body as the user would. In one edit, reword whatever is padded, stiff or vague, or restates what
    a link already holds. If nothing needs it, say so in one line.
 
+## Cues
+
+Write `cues` on every new note but a daily, weekly or monthly, and add them when you update a note that has none.
+Cues are how a later recall finds the note when the question shares no word with its title or summary. Give up to
+five short phrases a person would type or say when looking for it: other names for the thing, what the problem
+looked like from outside, the question the note answers. Never repeat the title's words.
+
+- Good cues, for a decision titled "Use exponential backoff on uploads": `[flaky connection, files fail to send,
+  how long to wait before trying again]`.
+- Bad cues for it: `[uploads, backoff, exponential backoff on uploads]`. They repeat the title, so they add nothing.
+
 ## What each kind's note holds
 
 Each folder's README has the template; these are the points a capture most often gets wrong.
@@ -74,13 +85,6 @@ Each folder's README has the template; these are the points a capture most often
   Contact details only from a stated source.
 - No capture writes a daily, a session note's sections or a project note. The close writes the first two; a project
   note changes only through the curate job, on the user's word.
-
-## A recall miss
-
-When the brief says the user had to remind the agent of something the store already held, append one line to
-`.machine/meta/recall-misses.md` (create it with the title `# Recall misses` when absent):
-`- <date> | <what the user had to say again> | <the note that held it, or not found>`. This log is how the user learns
-where recall falls short; it is not a note and needs no front matter.
 
 ## Finish
 

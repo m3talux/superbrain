@@ -9,9 +9,9 @@ today's date and the session id. The Librarian cannot know either unless you giv
 
 ### At the start of a session
 
-If a start hook already printed a SuperBrain digest above, use it. Otherwise run these yourself before your first
-answer: `{{SUPERBRAIN_BIN}} session open` (it prints the session id, any earlier unclosed session and the digest) and
-`{{SUPERBRAIN_BIN}} weeding`. Keep the session id that the hook or `session open` gives you. The digest is a list of
+If the session began with a line `session <id> <note path>`, a start hook already opened it: keep that id and do not
+run `session open`. Only when no such line was given, run `{{SUPERBRAIN_BIN}} session open` yourself, once, before
+your first answer, keep the id it prints, and run `{{SUPERBRAIN_BIN}} weeding`. Either way a digest follows the line:
 pointers to recent notes, not the whole memory.
 - If it names an earlier session that ended without its close, run `job:close` for it with `recovering: <its id>`.
 - If it says `weeding due`, run `job:curate` for a weeding pass, in the background.
@@ -19,23 +19,23 @@ pointers to recent notes, not the whole memory.
 ### Before you answer: recall
 
 On every message, ask: does a good answer depend on anything said, decided or learned before this session? If yes,
-recall first. If unsure, recall: it takes seconds, and a miss makes the user repeat themselves.
-- Recall at once when the user names a project, person, tool or decision you cannot place, or points at the past
-  ("remember", "as we discussed", "again", "still").
+recall first. If unsure, recall. Output on stderr starting `recall:` means a recall failed, not that nothing is held.
+- Recall at once when the user names something you cannot place or points at the past ("remember", "again", "still").
 - Recall before you recommend, decide, say where things stand, start a new kind of work, do something hard to undo,
   or send research out (it may be done already), and before you say you do not know.
 - Do not recall for this session's own work, an approval of a step you proposed, or a subject already recalled.
-- Quick look: `{{SUPERBRAIN_BIN}} recall "<the question, as the user would ask it>"`. It prints up to five notes with
-  their summaries, or `nothing held`. Output on stderr starting `recall:` means recall failed, not that nothing is held.
-- If the print does not settle it, run `job:recall` with the question and wait for it. Say you do not know only after
-  that comes back empty. A note marked superseded, archived or done is history, not the current position.
+- To recall, run `job:recall` with the question as the user would ask it, wait, and act on the lines it hands back;
+  `nothing held` is when you may say you do not know. A note marked superseded, archived or done is history.
+- `{{SUPERBRAIN_BIN}} recall "<words>"` matches words, not meaning: use it alone only for a note you know by name.
+- When the user had to remind you of something, run `job:recall` with `missed: <what they said>`; capture it if
+  that logs `not found`.
 
 ### The moment a memory forms: capture
 
 Run `job:capture` at once, in the background where you can, when: a decision is made or reversed; a lesson is learned
 the hard way (a failure, a bug, a wrong turn); the user says to remember something; a to-do is left undone; web research
-comes back (pass the list of everything it consulted); the user had to remind you of something the memory held. Do not
-wait for the end of the session: it may never come. Nothing captures for you. Do not capture routine steps.
+comes back (pass the list of everything it consulted). Do not wait for the end of the session: it may never come.
+Nothing captures for you. Do not capture routine steps.
 A capture request says the memory in plain words, its area and the people involved where you know them, and the
 user's own words with their time where it is their ruling.
 

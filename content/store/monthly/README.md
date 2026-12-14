@@ -47,7 +47,7 @@ week spanning two months appears in both, each entry covering only its own month
 - `status`: `active`.
 - `created`, `updated`: ISO dates.
 
-No `topics` and no `session`.
+No `topics`, no `cues` and no `session`.
 
 ## Who writes it, and when
 

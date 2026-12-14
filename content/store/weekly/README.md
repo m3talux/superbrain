@@ -48,7 +48,7 @@ Under each, one entry per daily holding that area, in day order.
 - `status`: `active`.
 - `created`, `updated`: ISO dates.
 
-No `topics` and no `session`: a week belongs to no one session.
+No `topics`, no `cues` and no `session`: a week belongs to no one session.
 
 ## Who writes it, and when
 

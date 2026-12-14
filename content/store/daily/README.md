@@ -52,7 +52,7 @@ updated: <date>
 - `status`: `active`.
 - `created`, `updated`: ISO dates.
 
-A daily carries no `topics` and no `session`: a day belongs to no one session.
+A daily carries no `topics`, no `cues` and no `session`: a day belongs to no one session.
 
 ## Who writes it, and when
 

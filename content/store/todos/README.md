@@ -19,6 +19,7 @@ that, `-2`. For example `rotate-the-staging-keys.md`.
 ```
 ---
 summary: <what is to be done, in one line>
+cues: [<up to five words or questions someone would search with that the title and summary lack>]
 kind: todo
 area: work
 topics: [<one slug>]
@@ -39,6 +40,9 @@ state: open
 
 - `id`: `m-<n>`, minted by `superbrain finalise`, never changed or reused.
 - `summary`: what is to be done, in one line, at most 200 characters.
+- `cues`: up to five short phrases (80 characters at most each) that someone looking for this note would use and
+  that its title and summary lack: other names for the thing, the symptoms of the problem, the question it answers.
+  Written by every capture; added when a note without them is updated.
 - `kind`: `todo`.
 - `owner`: only when the store's config names one.
 - `area`: whose life the to-do serves.
