@@ -12,7 +12,8 @@
 | Driving contract, as a marked block | `~/.config/opencode/AGENTS.md` | `AGENTS.md` in the project |
 
 - The agent file has the front matter `description` and `mode: subagent`, followed by the Librarian's charter. The
-  skills name that file as the charter's location.
+  skills name that file as the charter's location in user scope. In project scope the skills sit in `.agents/skills`,
+  which other harnesses read too, so they name the shared charter at `<SuperBrain home>/librarian/charter.md`.
 - The driving contract tells the host agent to call the `librarian` subagent by name and to give it a brief naming
   the job. It does not rely on OpenCode choosing the agent from its description, since OpenCode's documentation does
   not say whether the primary agent delegates unprompted.
