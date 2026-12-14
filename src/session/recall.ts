@@ -1,0 +1,98 @@
+import fs from "node:fs";
+import { writeCatalogue } from "../core/catalogue.js";
+import { parseNote } from "../core/frontmatter.js";
+import type { Paths } from "../core/paths.js";
+import { listNotes } from "../core/store.js";
+
+const STOPWORDS = new Set(
+  "a an and are as at be but by can did do does for from had has have how i if in is it its me my of on or our so than that the their then there these they this to us was we were what when where which who why will with you your about after again also any been before could into just more not now only other should some such than them those very would".split(" "),
+);
+
+export const MAX_HITS = 5;
+
+export interface CatalogueRow {
+  id: string;
+  rel: string;
+  title: string;
+  summary: string;
+  kind: string;
+  area: string;
+  status: string;
+}
+
+export function parseCatalogue(text: string): CatalogueRow[] {
+  const rows: CatalogueRow[] = [];
+  for (const line of text.split("\n")) {
+    if (line === "" || line.startsWith("#")) continue;
+    const head = /^(\S+) (\S+) (.*)$/.exec(line);
+    if (!head) continue;
+    const fields = head[3].split(" | ");
+    if (fields.length < 4) continue;
+    const [status, area, kind] = [fields.pop()!, fields.pop()!, fields.pop()!];
+    const [title, ...rest] = fields;
+    rows.push({ id: head[1], rel: head[2], title, summary: rest.join(" | "), kind, area, status });
+  }
+  return rows;
+}
+
+const stem = (w: string): string => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w);
+
+export function keywords(question: string): string[] {
+  const words = question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return [...new Set(words.filter((w) => w.length >= 2 && !STOPWORDS.has(w)).map(stem))];
+}
+
+function score(words: string[], row: CatalogueRow): number {
+  const title = new Set(keywords(row.title));
+  const summary = new Set(keywords(row.summary));
+  let total = 0;
+  for (const w of words) {
+    if (title.has(w)) total += 3;
+    if (summary.has(w)) total += 1;
+  }
+  return total;
+}
+
+function catalogueIsStale(p: Paths): boolean {
+  let built: fs.Stats;
+  try {
+    built = fs.statSync(p.catalogue);
+  } catch {
+    return true;
+  }
+  if (!built.isFile()) return true;
+  const notes = listNotes(p.store);
+  if (notes.some((n) => fs.statSync(n.abs).mtimeMs > built.mtimeMs)) return true;
+  const lines = fs.readFileSync(p.catalogue, "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")).length;
+  return lines !== notes.length;
+}
+
+export function loadCatalogue(p: Paths): CatalogueRow[] {
+  if (catalogueIsStale(p)) writeCatalogue(p);
+  return parseCatalogue(fs.readFileSync(p.catalogue, "utf8"));
+}
+
+function mark(p: Paths, row: CatalogueRow): string {
+  let data: Record<string, unknown> = {};
+  try {
+    data = parseNote(fs.readFileSync(`${p.store}/${row.rel}`, "utf8")).data;
+  } catch {
+    return "";
+  }
+  if (row.status === "superseded") return ` [superseded by ${String(data.superseded_by ?? "an unnamed note")}]`;
+  if (row.status === "archived") return ` [archived: ${String(data.archive_reason ?? "no reason recorded")}]`;
+  if (row.kind === "todo" && (data.state === "done" || data.state === "dropped")) return ` [${String(data.state)}]`;
+  return "";
+}
+
+export function search(p: Paths, rows: CatalogueRow[], question: string, area?: string): string[] {
+  const words = keywords(question);
+  const scored = rows
+    .map((row) => ({ row, score: score(words, row) }))
+    .filter((s) => s.score > 0)
+    .sort((a, b) => {
+      const inArea = (s: { row: CatalogueRow }) => (area && s.row.area.split(",").includes(area) ? 1 : 0);
+      return inArea(b) - inArea(a) || b.score - a.score || (a.row.rel < b.row.rel ? -1 : 1);
+    });
+  return scored.slice(0, MAX_HITS).map(({ row }) => `${row.id} ${row.rel} ${row.title} | ${row.summary}${mark(p, row)}`);
+}
