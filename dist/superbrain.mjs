@@ -1184,8 +1184,8 @@ var require_stringifyString = __commonJS({
             case "u":
               {
                 str2 += json.slice(start, i);
-                const code = json.substr(i + 2, 4);
-                switch (code) {
+                const code2 = json.substr(i + 2, 4);
+                switch (code2) {
                   case "0000":
                     str2 += "\\0";
                     break;
@@ -1211,8 +1211,8 @@ var require_stringifyString = __commonJS({
                     str2 += "\\P";
                     break;
                   default:
-                    if (code.substr(0, 2) === "00")
-                      str2 += "\\x" + code.substr(2);
+                    if (code2.substr(0, 2) === "00")
+                      str2 += "\\x" + code2.substr(2);
                     else
                       str2 += json.substr(i, 6);
                 }
@@ -3711,22 +3711,22 @@ var require_errors = __commonJS({
   "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code, message) {
+      constructor(name, pos, code2, message) {
         super();
         this.name = name;
-        this.code = code;
+        this.code = code2;
         this.message = message;
         this.pos = pos;
       }
     };
     var YAMLParseError = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLParseError", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLParseError", pos, code2, message);
       }
     };
     var YAMLWarning = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLWarning", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLWarning", pos, code2, message);
       }
     };
     var prettifyError = (src, lc) => (error) => {
@@ -4635,7 +4635,7 @@ var require_resolve_flow_scalar = __commonJS({
       const { offset, type, source, end } = scalar;
       let _type;
       let value;
-      const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+      const _onError = (rel, code2, msg) => onError(offset + rel, code2, msg);
       switch (type) {
         case "scalar":
           _type = Scalar.Scalar.PLAIN;
@@ -4833,9 +4833,9 @@ var require_resolve_flow_scalar = __commonJS({
     function parseCharCode(source, offset, length, onError) {
       const cc = source.substr(offset, length);
       const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
-      const code = ok ? parseInt(cc, 16) : NaN;
+      const code2 = ok ? parseInt(cc, 16) : NaN;
       try {
-        return String.fromCodePoint(code);
+        return String.fromCodePoint(code2);
       } catch {
         const raw = source.substr(offset - 2, length + 2);
         onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
@@ -5157,12 +5157,12 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code, message, warning) => {
+        this.onError = (source, code2, message, warning) => {
           const pos = getErrorPos(source);
           if (warning)
-            this.warnings.push(new errors.YAMLWarning(pos, code, message));
+            this.warnings.push(new errors.YAMLWarning(pos, code2, message));
           else
-            this.errors.push(new errors.YAMLParseError(pos, code, message));
+            this.errors.push(new errors.YAMLParseError(pos, code2, message));
         };
         this.directives = new directives.Directives({ version: options.version || "1.2" });
         this.options = options;
@@ -5324,12 +5324,12 @@ var require_cst_scalar = __commonJS({
     var stringifyString = require_stringifyString();
     function resolveAsScalar(token, strict = true, onError) {
       if (token) {
-        const _onError = (pos, code, message) => {
+        const _onError = (pos, code2, message) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
-            onError(offset, code, message);
+            onError(offset, code2, message);
           else
-            throw new errors.YAMLParseError([offset, offset + 1], code, message);
+            throw new errors.YAMLParseError([offset, offset + 1], code2, message);
         };
         switch (token.type) {
           case "scalar":
@@ -5729,7 +5729,7 @@ var require_lexer = __commonJS({
   "node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
-    function isEmpty2(ch) {
+    function isEmpty(ch) {
       switch (ch) {
         case void 0:
         case " ":
@@ -5807,7 +5807,7 @@ var require_lexer = __commonJS({
         }
         if (ch === "-" || ch === ".") {
           const dt = this.buffer.substr(offset, 3);
-          if ((dt === "---" || dt === "...") && isEmpty2(this.buffer[offset + 3]))
+          if ((dt === "---" || dt === "...") && isEmpty(this.buffer[offset + 3]))
             return -1;
         }
         return offset;
@@ -5906,7 +5906,7 @@ var require_lexer = __commonJS({
           if (!this.atEnd && !this.hasChars(4))
             return this.setNext("line-start");
           const s = this.peek(3);
-          if ((s === "---" || s === "...") && isEmpty2(this.charAt(3))) {
+          if ((s === "---" || s === "...") && isEmpty(this.charAt(3))) {
             yield* this.pushCount(3);
             this.indentValue = 0;
             this.indentNext = 0;
@@ -5914,7 +5914,7 @@ var require_lexer = __commonJS({
           }
         }
         this.indentValue = yield* this.pushSpaces(false);
-        if (this.indentNext > this.indentValue && !isEmpty2(this.charAt(1)))
+        if (this.indentNext > this.indentValue && !isEmpty(this.charAt(1)))
           this.indentNext = this.indentValue;
         return yield* this.parseBlockStart();
       }
@@ -5922,7 +5922,7 @@ var require_lexer = __commonJS({
         const [ch0, ch1] = this.peek(2);
         if (!ch1 && !this.atEnd)
           return this.setNext("block-start");
-        if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty2(ch1)) {
+        if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty(ch1)) {
           const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
           this.indentNext = this.indentValue + 1;
           this.indentValue += n;
@@ -5986,7 +5986,7 @@ var require_lexer = __commonJS({
         const line = this.getLine();
         if (line === null)
           return this.setNext("flow");
-        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty2(line[3])) {
+        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty(line[3])) {
           const atFlowEndMarker = indent === this.indentNext - 1 && this.flowLevel === 1 && (line[0] === "]" || line[0] === "}");
           if (!atFlowEndMarker) {
             this.flowLevel = 0;
@@ -6028,7 +6028,7 @@ var require_lexer = __commonJS({
             return yield* this.parseQuotedScalar();
           case ":": {
             const next = this.charAt(1);
-            if (this.flowKey || isEmpty2(next) || next === ",") {
+            if (this.flowKey || isEmpty(next) || next === ",") {
               this.flowKey = false;
               yield* this.pushCount(1);
               yield* this.pushSpaces(true);
@@ -6091,7 +6091,7 @@ var require_lexer = __commonJS({
           else if (ch !== "-")
             break;
         }
-        return yield* this.pushUntil((ch) => isEmpty2(ch) || ch === "#");
+        return yield* this.pushUntil((ch) => isEmpty(ch) || ch === "#");
       }
       *parseBlockScalar() {
         let nl = this.pos - 1;
@@ -6173,10 +6173,10 @@ var require_lexer = __commonJS({
         while (ch = this.buffer[++i]) {
           if (ch === ":") {
             const next = this.buffer[i + 1];
-            if (isEmpty2(next) || inFlow && flowIndicatorChars.has(next))
+            if (isEmpty(next) || inFlow && flowIndicatorChars.has(next))
               break;
             end = i;
-          } else if (isEmpty2(ch)) {
+          } else if (isEmpty(ch)) {
             let next = this.buffer[i + 1];
             if (ch === "\r") {
               if (next === "\n") {
@@ -6243,7 +6243,7 @@ var require_lexer = __commonJS({
             case ":": {
               const inFlow = this.flowLevel > 0;
               const ch1 = this.charAt(1);
-              if (isEmpty2(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
+              if (isEmpty(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
                 if (!inFlow)
                   this.indentNext = this.indentValue + 1;
                 else if (this.flowKey)
@@ -6262,7 +6262,7 @@ var require_lexer = __commonJS({
         if (this.charAt(1) === "<") {
           let i = this.pos + 2;
           let ch = this.buffer[i];
-          while (!isEmpty2(ch) && ch !== ">")
+          while (!isEmpty(ch) && ch !== ">")
             ch = this.buffer[++i];
           return yield* this.pushToIndex(ch === ">" ? i + 1 : i, false);
         } else {
@@ -7378,6 +7378,11 @@ import path9 from "node:path";
 import fs5 from "node:fs";
 import path4 from "node:path";
 
+// src/adapters/shared.ts
+import crypto2 from "node:crypto";
+import fs4 from "node:fs";
+import path3 from "node:path";
+
 // src/core/atomic.ts
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -7400,10 +7405,6 @@ function atomicWrite(file, content, mode) {
     throw e;
   }
 }
-
-// src/adapters/shared.ts
-import fs4 from "node:fs";
-import path3 from "node:path";
 
 // src/core/content.ts
 import fs2 from "node:fs";
@@ -7548,16 +7549,20 @@ ${BLOCK_END}`;
   if (at) return existing.slice(0, at.start) + block + existing.slice(at.end);
   if (existing === "") return `${block}
 `;
-  return `${existing.endsWith("\n") ? existing : `${existing}
-`}
+  if (existing.endsWith("\n")) return `${existing}
 ${block}
 `;
+  return `${existing}
+
+${block}`;
 }
 function removeBlock(existing) {
   const at = locateBlock(existing);
   if (!at) return existing;
   let before = existing.slice(0, at.start);
-  let after = existing.slice(at.end).replace(/^\n/, "");
+  const raw = existing.slice(at.end);
+  if (raw === "" && before.endsWith("\n\n")) return before.slice(0, -2);
+  let after = raw.replace(/^\n/, "");
   if (before.endsWith("\n\n") && (after === "" || after.startsWith("\n"))) before = before.slice(0, -1);
   return before + after;
 }
@@ -7574,6 +7579,104 @@ function recordFolders(ctx, harness, file) {
   }
   for (const d of fresh.reverse()) recordEntry(ctx.paths, { harness, kind: "dir", path: d, scope: ctx.scope });
 }
+var BACKUPS = "backups";
+var sha = (data) => crypto2.createHash("sha256").update(data).digest("hex");
+function readBytes(file) {
+  try {
+    return fs4.readFileSync(file);
+  } catch {
+    return null;
+  }
+}
+function rewrite(file, content) {
+  let target = file;
+  let mode;
+  try {
+    target = fs4.realpathSync(file);
+    mode = fs4.statSync(target).mode & 511;
+  } catch {
+  }
+  atomicWrite(target, content, mode);
+  if (mode !== void 0) fs4.chmodSync(target, mode);
+}
+function keptPaths(ctx, file) {
+  const id = sha(path3.resolve(file)).slice(0, 24);
+  const dir = path3.join(ctx.paths.home, BACKUPS);
+  return { record: path3.join(dir, `${id}.json`), original: path3.join(dir, `${id}.orig`) };
+}
+function readKept(record) {
+  try {
+    const raw = JSON.parse(fs4.readFileSync(record, "utf8"));
+    if (typeof raw.existed !== "boolean") return null;
+    return { path: String(raw.path), existed: raw.existed, original: raw.original ?? null, written: raw.written ?? null };
+  } catch {
+    return null;
+  }
+}
+function isBackup(ctx, file) {
+  return file.startsWith(path3.join(ctx.paths.home, BACKUPS) + path3.sep);
+}
+function nextKept(file, prior, before, after) {
+  const written = sha(after);
+  if (!prior) return { path: file, existed: before !== null, original: before ? sha(before) : null, written };
+  const asLeft = before === null ? !prior.existed : sha(before) === prior.written;
+  return { ...prior, written: asLeft ? written : null };
+}
+var keptText = (kept) => `${JSON.stringify(kept, null, 2)}
+`;
+function keepOriginal(ctx, harness, file, before, after) {
+  const k = keptPaths(ctx, file);
+  const prior = readKept(k.record);
+  const next = nextKept(file, prior, before, after);
+  if (!prior && before) atomicWrite(k.original, before, 384);
+  recordFolders(ctx, harness, k.record);
+  atomicWrite(k.record, keptText(next), 384);
+  recordEntry(ctx.paths, { harness, kind: "file", path: k.record, scope: ctx.scope });
+  if (next.existed) recordEntry(ctx.paths, { harness, kind: "file", path: k.original, scope: ctx.scope });
+}
+function planKeeps(ctx, blocks, merged) {
+  const items = [
+    ...blocks.map((b) => ({ path: b.path, after: insertBlock(readBytes(b.path)?.toString("utf8") ?? "", b.text) })),
+    ...merged.map((m) => ({ path: m.path, after: m.content }))
+  ];
+  return items.flatMap(({ path: file, after }) => {
+    const k = keptPaths(ctx, file);
+    const prior = readKept(k.record);
+    const before = readBytes(file);
+    const next = nextKept(file, prior, before, after);
+    const out = [{ path: k.record, content: keptText(next) }];
+    if (next.existed) out.push({ path: k.original, content: (prior?.existed ? readBytes(k.original) : before)?.toString("utf8") ?? "" });
+    return out;
+  });
+}
+function giveBack(ctx, file, strip, createdFallback) {
+  const current = readBytes(file);
+  if (current === null) return "absent";
+  const k = keptPaths(ctx, file);
+  const kept = readKept(k.record);
+  if (kept && kept.written === sha(current)) {
+    if (!kept.existed) {
+      fs4.rmSync(file);
+      return "removed";
+    }
+    const original2 = readBytes(k.original);
+    if (original2 && sha(original2) === kept.original) {
+      rewrite(file, original2);
+      return "restored";
+    }
+  }
+  const original = kept?.existed ? readBytes(k.original) : null;
+  const priorText = original && sha(original) === kept?.original ? original.toString("utf8") : "";
+  const { text, empty } = strip(current.toString("utf8"), priorText);
+  if (empty && (kept ? !kept.existed : createdFallback)) {
+    fs4.rmSync(file);
+    return "removed";
+  }
+  rewrite(file, text);
+  ctx.err(`superbrain: ${file} was edited since install and was cleaned in place: only SuperBrain's entries were removed, the rest is as it was.
+`);
+  return "cleaned";
+}
 function writeManagedFile(ctx, harness, file, content, opts = {}) {
   if (ctx.dryRun) return;
   if (fs4.existsSync(file) && fs4.readFileSync(file, "utf8") !== content) {
@@ -7586,34 +7689,204 @@ function writeManagedFile(ctx, harness, file, content, opts = {}) {
 }
 function writeManagedBlock(ctx, harness, file, text) {
   if (ctx.dryRun) return;
-  const existed = fs4.existsSync(file);
-  const current = existed ? fs4.readFileSync(file, "utf8") : "";
+  const before = readBytes(file);
+  const existed = before !== null;
+  const next = insertBlock(existed ? before.toString("utf8") : "", text);
   const createdBySibling = readManifest(ctx.paths).entries.some((e) => e.kind === "block" && e.path === file && e.createdFile);
+  keepOriginal(ctx, harness, file, before, next);
   recordFolders(ctx, harness, file);
-  atomicWrite(file, insertBlock(current, text));
+  rewrite(file, next);
   recordEntry(ctx.paths, { harness, kind: "block", path: file, createdFile: !existed || createdBySibling, scope: ctx.scope });
 }
-function removeRecorded(ctx, harness) {
+function readJsonObject(file, text) {
+  let doc;
+  try {
+    doc = JSON.parse(text);
+  } catch (e) {
+    throw new Error(`${file} is not valid JSON (${e.message})`);
+  }
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error(`${file} is not a JSON object`);
+  return {
+    doc,
+    shape: { indent: /^([ \t]+)"/m.exec(text)?.[1] ?? (text.trim().includes("\n") ? 2 : 0), newline: text.endsWith("\n"), eol: text.includes("\r\n") ? "\r\n" : "\n" }
+  };
+}
+function writeJsonText(doc, shape) {
+  const out = `${JSON.stringify(doc, null, shape.indent)}${shape.newline ? "\n" : ""}`;
+  return shape.eol === "\n" ? out : out.replace(/\n/g, shape.eol);
+}
+function mergedJson(file, add, fresh = {}) {
+  const text = fs4.existsSync(file) ? fs4.readFileSync(file, "utf8") : null;
+  let parsed;
+  try {
+    parsed = text === null ? { doc: fresh, shape: { indent: 2, newline: true, eol: "\n" } } : readJsonObject(file, text);
+  } catch (e) {
+    throw new Error(`${e.message}; fix it, then run install again. Nothing was changed`);
+  }
+  add(parsed.doc);
+  return writeJsonText(parsed.doc, parsed.shape);
+}
+function writeMergedJson(ctx, harness, file, merged) {
+  if (ctx.dryRun) return;
+  keepOriginal(ctx, harness, file, readBytes(file), merged);
+  recordFolders(ctx, harness, file);
+  rewrite(file, merged);
+}
+function originalDoc(text) {
+  try {
+    const doc = JSON.parse(text);
+    return doc && typeof doc === "object" && !Array.isArray(doc) ? doc : {};
+  } catch {
+    return {};
+  }
+}
+var hasNothing = (doc) => Object.keys(doc).length === 0;
+function uninstallJsonFiles(ctx, files, spec) {
+  const removed = [];
+  const keep = [];
+  for (const file of files) {
+    try {
+      const outcome = giveBack(
+        ctx,
+        file,
+        (text, priorText) => {
+          const { doc, shape } = readJsonObject(file, text);
+          spec.strip(doc, originalDoc(priorText));
+          return { text: writeJsonText(doc, shape), empty: (spec.isEmpty ?? hasNothing)(doc) };
+        },
+        false
+      );
+      if (outcome === "removed") removed.push(file);
+    } catch (e) {
+      const text = readBytes(file)?.toString("utf8") ?? "";
+      const left = spec.ours.filter((c) => text.includes(JSON.stringify(c).slice(1, -1)));
+      const entries = left.length > 0 ? `still in it: ${left.join(" ; ")}` : "no SuperBrain entry could be read in it";
+      ctx.err(`superbrain: ${e.message}, so it was left as it is and the hook scripts it may point at were kept (${entries}). Fix the file or delete those entries, then run uninstall again.
+`);
+      const k = keptPaths(ctx, file);
+      keep.push(...spec.held, k.record, k.original);
+    }
+  }
+  return { removed, keep };
+}
+function stripCommandGroups(doc, original, isOurs) {
+  const hooks = doc.hooks;
+  const hadEvents = original.hooks && typeof original.hooks === "object" ? original.hooks : {};
+  if (!hooks || typeof hooks !== "object") return;
+  let changed = false;
+  for (const [event, groups2] of Object.entries(hooks)) {
+    if (!Array.isArray(groups2)) continue;
+    let touched = false;
+    const kept = [];
+    for (const g of groups2) {
+      if (g && Array.isArray(g.hooks)) {
+        const rest = g.hooks.filter((x) => !isOurs(x?.command));
+        if (rest.length !== g.hooks.length) {
+          touched = true;
+          if (rest.length > 0) kept.push({ ...g, hooks: rest });
+          continue;
+        }
+      }
+      kept.push(g);
+    }
+    if (!touched) continue;
+    changed = true;
+    if (kept.length === 0 && !(event in hadEvents)) delete hooks[event];
+    else hooks[event] = kept;
+  }
+  if (changed && Object.keys(hooks).length === 0 && !("hooks" in original)) delete doc.hooks;
+}
+function readFileList(sidecar2) {
+  try {
+    const raw = JSON.parse(fs4.readFileSync(sidecar2, "utf8"));
+    return Array.isArray(raw.files) ? raw.files.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+function fileListText(sidecar2, current) {
+  return `${JSON.stringify({ files: [.../* @__PURE__ */ new Set([...readFileList(sidecar2), current])].sort() }, null, 2)}
+`;
+}
+function shellQuote(value) {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+function nodeCommand(script2) {
+  return `node ${shellQuote(script2)}`;
+}
+function withShim(template, shim) {
+  return template.replace("__SHIM__", () => JSON.stringify(shim));
+}
+var FIT_LINES = `function fitLines(text, cap, measure) {
+  const size = measure || ((s) => s.length);
+  if (size(text) <= cap) return text;
+  const lines = text.split("\\n");
+  if (lines.length < 3) return text.slice(0, cap);
+  const first = lines[0];
+  const rest = lines.slice(1);
+  const tail = rest[rest.length - 1].startsWith("weeding due") ? [rest.pop()] : [];
+  const pinned = rest.filter((l) => l.includes("closed as ended unclosed"));
+  const body = rest.filter((l) => !l.includes("closed as ended unclosed"));
+  let used = [first, ...pinned, ...tail].reduce((n, l) => n + size(l) + 1, 120);
+  const kept = [];
+  for (const line of body) {
+    used += size(line) + 1;
+    if (used > cap) break;
+    kept.push(line);
+  }
+  const note = "[superbrain: " + (body.length - kept.length) + " digest lines trimmed to fit " + cap + " characters]";
+  return [first, ...pinned, ...kept, note, ...tail].join("\\n");
+}
+`;
+function guardedBody(body) {
+  return `
+try {${body}} catch (e) {
+  process.stderr.write("superbrain: the hook failed (" + String(e && e.message).split("\\n")[0] + ").\\n");
+}
+`;
+}
+function removeRecorded(ctx, harness, opts = {}) {
   const manifest = readManifest(ctx.paths);
+  const keep = new Set(opts.keep ?? []);
   const mine = manifest.entries.filter((e) => harness === void 0 || e.harness === harness);
   const sharedWithOthers = (e) => manifest.entries.some((o) => !mine.includes(o) && o.kind === e.kind && o.path === e.path);
   const removed = [];
-  for (const e of mine.filter((x) => x.kind !== "dir")) {
+  const held = /* @__PURE__ */ new Set();
+  const files = mine.filter((x) => x.kind !== "dir");
+  for (const e of [...files.filter((x) => !isBackup(ctx, x.path)), ...files.filter((x) => isBackup(ctx, x.path))]) {
+    if (keep.has(e.path)) {
+      held.add(e);
+      continue;
+    }
     if (!fs4.existsSync(e.path) || sharedWithOthers(e)) continue;
     if (e.kind === "file") {
       if (!ctx.dryRun) fs4.rmSync(e.path);
       removed.push(e.path);
-    } else {
-      const left = removeBlock(fs4.readFileSync(e.path, "utf8"));
-      if (!ctx.dryRun) {
-        if (e.createdFile && left.trim() === "") fs4.rmSync(e.path);
-        else atomicWrite(e.path, left);
-      }
-      removed.push(e.path);
+      continue;
     }
+    if (!ctx.dryRun) {
+      try {
+        giveBack(ctx, e.path, (text) => {
+          const left = removeBlock(text);
+          return { text: left, empty: left.trim() === "" };
+        }, e.createdFile);
+      } catch (err) {
+        ctx.err(`superbrain: ${err.message}; ${e.path} was left as it is.
+`);
+        const k = keptPaths(ctx, e.path);
+        keep.add(k.record).add(k.original);
+        held.add(e);
+        continue;
+      }
+    }
+    removed.push(e.path);
   }
   const dirs = mine.filter((x) => x.kind === "dir").sort((a, b) => b.path.length - a.path.length);
   for (const d of dirs) {
+    if ([...held].some((h) => h.path.startsWith(d.path + path3.sep))) {
+      held.add(d);
+      continue;
+    }
     if (!fs4.existsSync(d.path)) continue;
     if (!ctx.dryRun) {
       try {
@@ -7624,7 +7897,7 @@ function removeRecorded(ctx, harness) {
     }
     removed.push(d.path);
   }
-  if (!ctx.dryRun) writeManifest(ctx.paths, { version: 1, entries: manifest.entries.filter((e) => !mine.includes(e)) });
+  if (!ctx.dryRun) writeManifest(ctx.paths, { version: 1, entries: manifest.entries.filter((e) => !mine.includes(e) || held.has(e)) });
   return [...new Set(removed)];
 }
 function requireContent(env) {
@@ -7669,11 +7942,23 @@ function readSkills(env) {
 function howToCallWithoutSubagents(charterPath) {
   return `Do the job yourself: read the Librarian's charter at \`${charterPath}\`, load the skill named for the job (\`superbrain-capture\` for \`job:capture\`, and so on), and follow it as the Librarian would. While you do, you are the Librarian: you may read and write the store, under the charter's rules. When the job is done, go back to the user's work and keep out of the store again.`;
 }
+var PLAIN_PATH = /^[A-Za-z0-9_./~-]*$/;
+var shellWord = (value) => PLAIN_PATH.test(value) ? value : shellQuote(value);
 function fillPlaceholders(text, ctx, values3 = {}) {
+  const fill = (input, token, value) => input.replaceAll(token, () => value);
   let out = text;
-  if (values3.howToCallLibrarian !== void 0) out = out.replaceAll("{{HOW_TO_CALL_LIBRARIAN}}", values3.howToCallLibrarian);
-  if (values3.charterPath !== void 0) out = out.replaceAll("{{CHARTER_PATH}}", values3.charterPath);
-  out = out.replaceAll("{{SUPERBRAIN_BIN}}", ctx.paths.shim).replaceAll("{{STORE_PATH}}", ctx.paths.store);
+  if (values3.howToCallLibrarian !== void 0) out = fill(out, "{{HOW_TO_CALL_LIBRARIAN}}", values3.howToCallLibrarian);
+  const paths = [["{{STORE_PATH}}", ctx.paths.store]];
+  if (values3.charterPath !== void 0) paths.push(["{{CHARTER_PATH}}", values3.charterPath]);
+  out = out.replace(/`[^`\n]+`/g, (span) => {
+    const inner = span.slice(1, -1);
+    const command5 = /\s/.test(inner.trim());
+    let filled = fill(inner, "{{SUPERBRAIN_BIN}}", shellWord(ctx.paths.shim));
+    for (const [token, value] of paths) filled = fill(filled, token, command5 ? shellWord(value) : value);
+    return `\`${filled}\``;
+  });
+  out = fill(out, "{{SUPERBRAIN_BIN}}", shellWord(ctx.paths.shim));
+  for (const [token, value] of paths) out = fill(out, token, value);
   const left = /\{\{[A-Z_]+\}\}/.exec(out);
   if (left) throw new Error(`placeholder ${left[0]} has no value; pass it to fillPlaceholders`);
   return out;
@@ -7713,7 +7998,9 @@ function installSkillFolder(ctx, harness, skillName, targetRoot, values3 = {}) {
 
 // src/adapters/claude-code/hooks.ts
 var LIBRARIAN_AGENT = "superbrain-librarian";
+var FINALISE_SEEN = "claude-code-finalise-seen.json";
 var PRELUDE = `import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 
 const SHIM = __SHIM__;
@@ -7741,8 +8028,9 @@ function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
 
+${FIT_LINES}
 function reply(event, text) {
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: text.slice(0, 10000) } }) + "\\n");
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: fitLines(text, 10000) } }) + "\\n");
 }
 `;
 var SESSION_START = `
@@ -7774,20 +8062,31 @@ if (!target) {
 }
 `;
 var SUBAGENT_STOP = `
+const SEEN = new URL(${JSON.stringify(FINALISE_SEEN)}, import.meta.url);
 const input = readInput() || {};
 if (typeof input.agent_type === "string" && input.agent_type !== ${JSON.stringify(LIBRARIAN_AGENT)}) process.exit(0);
 const { failure, r } = runShim(["finalise"]);
 if (failure) {
   warn("finalise failed (" + failure + "); run it by hand.");
-} else {
+} else if (r.status !== 0) {
   const report = (r.stdout + r.stderr).trim();
-  const note = r.status === 0 ? "" : "\\nfinalise exited " + r.status + "; act on what it reports.";
-  reply("SubagentStop", "superbrain finalise:\\n" + report + note);
+  const key = crypto.createHash("sha256").update(String(input.session_id || "") + "\\n" + report).digest("hex");
+  let seen = [];
+  try {
+    seen = JSON.parse(fs.readFileSync(SEEN, "utf8"));
+  } catch {}
+  if (!Array.isArray(seen)) seen = [];
+  if (!seen.includes(key)) {
+    try {
+      fs.writeFileSync(SEEN, JSON.stringify([...seen, key].slice(-20)));
+    } catch {}
+    reply("SubagentStop", "superbrain finalise:\\n" + report + "\\nfinalise exited " + r.status + "; act on what it reports.");
+  }
 }
 `;
 var BODIES = { "session-start": SESSION_START, "pre-write": PRE_WRITE, "subagent-stop": SUBAGENT_STOP };
 function hookScript(event, shim) {
-  return `${PRELUDE.replace("__SHIM__", JSON.stringify(shim))}${BODIES[event]}`;
+  return `${withShim(PRELUDE, shim)}${guardedBody(BODIES[event])}`;
 }
 
 // src/adapters/claude-code/index.ts
@@ -7814,55 +8113,20 @@ function layout(ctx) {
     sidecar: path4.join(hooksDir2, `${ID}-settings.json`)
   };
 }
-var command = (script2) => `node "${script2}"`;
+var command = nodeCommand;
 function mergedSettingsList(ctx) {
   const l = layout(ctx);
-  return [.../* @__PURE__ */ new Set([...readSidecar(l.sidecar), l.settingsFile])].sort();
+  return fileListText(l.sidecar, l.settingsFile);
 }
-function readSidecar(sidecar2) {
-  try {
-    const raw = JSON.parse(fs5.readFileSync(sidecar2, "utf8"));
-    return Array.isArray(raw.files) ? raw.files.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-function parseSettings(file) {
-  if (!fs5.existsSync(file)) return null;
-  const text = fs5.readFileSync(file, "utf8");
-  let settings;
-  try {
-    settings = JSON.parse(text);
-  } catch (e) {
-    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
-  }
-  if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error(`${file} is not a JSON object; nothing was changed`);
-  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? 2;
-  return { settings, indent, newline: text.endsWith("\n") };
-}
-function writeSettings(file, p) {
-  atomicWrite(file, `${JSON.stringify(p.settings, null, p.indent)}${p.newline ? "\n" : ""}`);
-}
-var isOurs = (c, hooksDir2) => typeof c === "string" && HOOKS.some((h) => c === command(path4.join(hooksDir2, `${ID}-${h.event}.mjs`)));
-function addHooks(settings, hooksDir2) {
-  const hooks = settings.hooks ??= {};
+var hookCommands = (hooksDir2) => HOOKS.map((h) => command(path4.join(hooksDir2, `${ID}-${h.event}.mjs`)));
+function addHooks(doc, hooksDir2) {
+  const hooks = doc.hooks ??= {};
   for (const h of HOOKS) {
     const groups2 = hooks[h.claudeEvent] ??= [];
     const cmd = command(path4.join(hooksDir2, `${ID}-${h.event}.mjs`));
     if (groups2.some((g) => g.hooks?.some((x) => x.command === cmd))) continue;
     groups2.push({ ...h.matcher ? { matcher: h.matcher } : {}, hooks: [{ type: "command", command: cmd }] });
   }
-}
-function stripHooks(settings, hooksDir2) {
-  const hooks = settings.hooks;
-  if (!hooks || typeof hooks !== "object") return;
-  for (const [event, groups2] of Object.entries(hooks)) {
-    if (!Array.isArray(groups2)) continue;
-    const kept = groups2.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => !isOurs(x.command, hooksDir2)) } : g).filter((g, i) => !(Array.isArray(groups2[i].hooks) && g.hooks?.length === 0));
-    if (kept.length === 0) delete hooks[event];
-    else hooks[event] = kept;
-  }
-  if (Object.keys(hooks).length === 0) delete settings.hooks;
 }
 function legacyPluginEnabled(ctx) {
   const root = path4.join(ctx.scope === "user" ? ctx.userHome : ctx.projectDir, ".claude");
@@ -7896,7 +8160,7 @@ Use the shell only to run \`${ctx.paths.shim}\`, and nothing else.
 function contract(ctx) {
   return fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, { charterPath: layout(ctx).agentFile, howToCallLibrarian: HOW_TO_CALL });
 }
-function plan(ctx) {
+function build(ctx) {
   const l = layout(ctx);
   const values3 = { charterPath: l.agentFile, howToCallLibrarian: HOW_TO_CALL };
   const files = [{ path: l.agentFile, content: agentFile(ctx) }];
@@ -7904,50 +8168,37 @@ function plan(ctx) {
     for (const f of skill.files) files.push({ path: path4.join(l.skillsDir, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, values3) });
   }
   for (const h of HOOKS) files.push({ path: l.script(h.event), content: hookScript(h.event, ctx.paths.shim) });
-  files.push({ path: l.sidecar, content: `${JSON.stringify({ files: mergedSettingsList(ctx) }, null, 2)}
-` });
+  files.push({ path: l.sidecar, content: mergedSettingsList(ctx) });
+  const settings = { path: l.settingsFile, content: mergedJson(l.settingsFile, (doc) => addHooks(doc, l.hooksDir)) };
+  return { l, values: values3, files, settings, blocks: [{ path: l.instructionFile, text: contract(ctx) }] };
+}
+function plan(ctx) {
+  const { l, files, settings, blocks } = build(ctx);
   const notes = [`merge session start, pre-write gate and Librarian stop hooks into ${l.settingsFile}`];
   const legacy = legacyPluginEnabled(ctx);
   if (legacy.enabled && legacy.file) notes.push(`WARNING: ${legacyWarning(legacy.file)}`);
-  return { files, blocks: [{ path: l.instructionFile, text: contract(ctx) }], notes };
+  return { files: [...files, settings, ...planKeeps(ctx, blocks, [settings])], blocks, notes };
 }
 function install(ctx) {
-  const l = layout(ctx);
-  const existing = parseSettings(l.settingsFile);
+  const { l, values: values3, files, settings, blocks } = build(ctx);
   const legacy = legacyPluginEnabled(ctx);
   if (legacy.enabled && legacy.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${legacyWarning(legacy.file)}
 `);
-  const planned = plan(ctx);
-  for (const f of planned.files) if (!f.path.startsWith(l.skillsDir + path4.sep)) writeManagedFile(ctx, ID, f.path, f.content);
-  const values3 = { charterPath: l.agentFile, howToCallLibrarian: HOW_TO_CALL };
+  for (const f of files) if (!f.path.startsWith(l.skillsDir + path4.sep)) writeManagedFile(ctx, ID, f.path, f.content);
   for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID, skill.name, l.skillsDir, values3);
-  writeManagedBlock(ctx, ID, l.instructionFile, contract(ctx));
-  if (ctx.dryRun) return;
-  const target = existing ?? { settings: {}, indent: 2, newline: true };
-  addHooks(target.settings, l.hooksDir);
-  writeSettings(l.settingsFile, target);
+  writeManagedBlock(ctx, ID, blocks[0].path, blocks[0].text);
+  writeMergedJson(ctx, ID, settings.path, settings.content);
 }
 function uninstall(ctx) {
   const l = layout(ctx);
-  const removed = [];
-  const files = /* @__PURE__ */ new Set([...readSidecar(l.sidecar), l.settingsFile]);
-  if (!ctx.dryRun) {
-    for (const file of files) {
-      let parsed;
-      try {
-        parsed = parseSettings(file);
-      } catch {
-        continue;
-      }
-      if (!parsed) continue;
-      stripHooks(parsed.settings, l.hooksDir);
-      if (Object.keys(parsed.settings).length === 0) {
-        fs5.rmSync(file);
-        removed.push(file);
-      } else writeSettings(file, parsed);
-    }
-  }
-  return [...removed, ...removeRecorded(ctx, ID)];
+  const ours = hookCommands(l.hooksDir);
+  const json = ctx.dryRun ? { removed: [], keep: [] } : uninstallJsonFiles(ctx, /* @__PURE__ */ new Set([...readFileList(l.sidecar), l.settingsFile]), {
+    strip: (doc, original) => stripCommandGroups(doc, original, (c) => c !== void 0 && ours.includes(c)),
+    ours,
+    held: [...HOOKS.map((h) => l.script(h.event)), l.sidecar]
+  });
+  if (!ctx.dryRun) fs5.rmSync(path4.join(l.hooksDir, FINALISE_SEEN), { force: true });
+  return [...json.removed, ...removeRecorded(ctx, ID, { keep: json.keep })];
 }
 var claudeCode = {
   id: ID,
@@ -8291,7 +8542,7 @@ function validateNote(input) {
   if (spec.topics === "none") {
     if (d.topics !== void 0) err(`a ${kind} note carries no topics`);
   } else {
-    const topicsDue = spec.topics === "required" && !(folder === "sessions" && str2("outcome") === "open");
+    const topicsDue = spec.topics === "required" && !(folder === "sessions" && ["open", "ended unclosed"].includes(str2("outcome")));
     if (topicsDue && topics.length === 0) err('missing field "topics"');
     if ((folder === "todos" || folder === "projects") && topics.length > 1) err(`${kind} notes take exactly one topic`);
     if (topics.length > 0 && !present("topic_reason")) warn("topics are set without a topic_reason");
@@ -8694,7 +8945,7 @@ import fs15 from "node:fs";
 import path11 from "node:path";
 
 // src/core/lock.ts
-import crypto2 from "node:crypto";
+import crypto3 from "node:crypto";
 import fs14 from "node:fs";
 import path10 from "node:path";
 function sleep(ms) {
@@ -8723,7 +8974,7 @@ function isStale(dir, staleMs) {
   }
 }
 function breakStale(dir, staleMs) {
-  const grave = `${dir}.stale-${process.pid}-${crypto2.randomBytes(4).toString("hex")}`;
+  const grave = `${dir}.stale-${process.pid}-${crypto3.randomBytes(4).toString("hex")}`;
   try {
     fs14.renameSync(dir, grave);
   } catch {
@@ -9048,17 +9299,10 @@ function runShim(args) {
 function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
-`;
+
+${FIT_LINES}`;
 var SESSION_START2 = `
 const LIMIT = ${LIMIT};
-const NOTE = "[digest trimmed to fit " + LIMIT + " characters]";
-
-function fit(text) {
-  if (text.length <= LIMIT) return text;
-  const lines = text.split("\\n");
-  while (lines.length > 1 && lines.join("\\n").length + 1 + NOTE.length > LIMIT) lines.pop();
-  return (lines.join("\\n") + "\\n" + NOTE).slice(0, LIMIT);
-}
 
 const input = readInput() || {};
 const args = ["session", "open"];
@@ -9067,12 +9311,12 @@ const { failure, r } = runShim(args);
 if (failure || r.status !== 0) {
   warn("session open failed (" + (failure || firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.");
 } else if (r.stdout.trim() !== "") {
-  process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: fit(r.stdout.trim()) } }] }) + "\\n");
+  process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: fitLines(r.stdout.trim(), LIMIT) } }] }) + "\\n");
 }
 `;
 var BODIES2 = { "session-start": SESSION_START2 };
 function hookScript2(event, shim) {
-  return `${PRELUDE2.replace("__SHIM__", JSON.stringify(shim))}${BODIES2[event]}`;
+  return `${withShim(PRELUDE2, shim)}${guardedBody(BODIES2[event])}`;
 }
 
 // src/adapters/antigravity/index.ts
@@ -9086,7 +9330,7 @@ var HOOKS2 = [
 var hooksDir = (ctx) => path15.join(ctx.paths.home, "hooks");
 var script = (ctx, event) => path15.join(hooksDir(ctx), `${ID2}-${event}.mjs`);
 var sidecar = (ctx) => path15.join(hooksDir(ctx), `${ID2}-hooks-files.json`);
-var command2 = (file) => `node "${file}"`;
+var command2 = nodeCommand;
 function layout2(ctx) {
   if (ctx.scope === "user") {
     const config = path15.join(ctx.userHome, ".gemini", "config");
@@ -9105,55 +9349,34 @@ function layout2(ctx) {
     hooksFile: path15.join(agents, "hooks.json")
   };
 }
-function parseHooks(file) {
-  if (!fs19.existsSync(file)) return null;
-  const text = fs19.readFileSync(file, "utf8");
-  let hooks;
-  try {
-    hooks = JSON.parse(text);
-  } catch (e) {
-    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
-  }
-  if (!hooks || typeof hooks !== "object" || Array.isArray(hooks)) throw new Error(`${file} is not a JSON object; nothing was changed`);
-  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? 2;
-  return { hooks, indent, newline: text.endsWith("\n") };
-}
-function writeHooks(file, p) {
-  atomicWrite(file, `${JSON.stringify(p.hooks, null, p.indent)}${p.newline ? "\n" : ""}`);
-}
 function ourGroup(ctx) {
   return Object.fromEntries(HOOKS2.map((h) => [h.antigravityEvent, [{ type: "command", command: command2(script(ctx, h.event)) }]]));
 }
-function stripGroup(ctx, hooks) {
+function stripGroup(ctx, hooks, original) {
   const group = hooks[GROUP];
   if (!group || typeof group !== "object" || Array.isArray(group)) return;
-  const ours = new Set(HOOKS2.map((h) => command2(script(ctx, h.event))));
+  const ours = new Set(ourCommands(ctx));
+  const hadEvents = original[GROUP] && typeof original[GROUP] === "object" ? original[GROUP] : {};
   const g = group;
+  let touched = false;
   for (const [event, entries] of Object.entries(g)) {
     if (!Array.isArray(entries)) continue;
     const kept = entries.filter((e) => !(e && typeof e === "object" && ours.has(e.command ?? "")));
-    if (kept.length === 0) delete g[event];
+    if (kept.length === entries.length) continue;
+    touched = true;
+    if (kept.length === 0 && !(event in hadEvents)) delete g[event];
     else g[event] = kept;
   }
-  if (Object.keys(g).length === 0) delete hooks[GROUP];
+  if (touched && Object.keys(g).length === 0 && !(GROUP in original)) delete hooks[GROUP];
 }
-function readSidecar2(file) {
-  try {
-    const raw = JSON.parse(fs19.readFileSync(file, "utf8"));
-    return Array.isArray(raw.files) ? raw.files.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-function hooksFiles(ctx) {
-  return [.../* @__PURE__ */ new Set([...readSidecar2(sidecar(ctx)), layout2(ctx).hooksFile])].sort();
-}
+var ourCommands = (ctx) => HOOKS2.map((h) => command2(script(ctx, h.event)));
+var hooksFiles = (ctx) => [.../* @__PURE__ */ new Set([...readFileList(sidecar(ctx)), layout2(ctx).hooksFile])].sort();
 function mergedHooks(ctx, file) {
-  const target = parseHooks(file) ?? { hooks: {}, indent: 2, newline: true };
-  target.hooks[GROUP] = ourGroup(ctx);
-  return `${JSON.stringify(target.hooks, null, target.indent)}${target.newline ? "\n" : ""}`;
+  return mergedJson(file, (doc) => {
+    doc[GROUP] = ourGroup(ctx);
+  });
 }
-function build(ctx) {
+function build2(ctx) {
   const where2 = layout2(ctx);
   const values3 = { charterPath: where2.agent, howToCallLibrarian: HOW_TO_CALL2 };
   const agent = `---
@@ -9163,8 +9386,7 @@ description: ${AGENT_DESCRIPTION2}
 ${fillPlaceholders(readCharter(ctx.env), ctx, values3)}`;
   const block = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, values3);
   const scripts = HOOKS2.map((h) => ({ path: script(ctx, h.event), content: hookScript2(h.event, ctx.paths.shim) }));
-  const record = { path: sidecar(ctx), content: `${JSON.stringify({ files: hooksFiles(ctx) }, null, 2)}
-` };
+  const record = { path: sidecar(ctx), content: fileListText(sidecar(ctx), where2.hooksFile) };
   return { where: where2, values: values3, agent, block, hookFiles: [...scripts, record] };
 }
 var antigravity = {
@@ -9173,10 +9395,12 @@ var antigravity = {
   implemented: true,
   detect: ({ userHome, projectDir }) => fs19.existsSync(path15.join(userHome, ".gemini")) || fs19.existsSync(path15.join(projectDir, ".agents", "agents")),
   plan(ctx) {
-    const { where: where2, values: values3, agent, block, hookFiles } = build(ctx);
+    const { where: where2, values: values3, agent, block, hookFiles } = build2(ctx);
+    const blocks = [{ path: where2.instruction, text: block }];
+    const hooks = { path: where2.hooksFile, content: mergedHooks(ctx, where2.hooksFile) };
     return {
-      files: [{ path: where2.agent, content: agent }, ...skillFiles(ctx, where2.skills, values3), ...hookFiles, { path: where2.hooksFile, content: mergedHooks(ctx, where2.hooksFile) }],
-      blocks: [{ path: where2.instruction, text: block }],
+      files: [{ path: where2.agent, content: agent }, ...skillFiles(ctx, where2.skills, values3), ...hookFiles, hooks, ...planKeeps(ctx, blocks, [hooks])],
+      blocks,
       notes: [
         `merge a "${GROUP}" group with a session start hook into ${where2.hooksFile}`,
         "the pre-write gate is not installed: the PreToolUse refusal and the file path and content fields of a write are not documented precisely enough"
@@ -9184,34 +9408,22 @@ var antigravity = {
     };
   },
   install(ctx) {
-    const { where: where2, values: values3, agent, block, hookFiles } = build(ctx);
+    const { where: where2, values: values3, agent, block, hookFiles } = build2(ctx);
     const merged = mergedHooks(ctx, where2.hooksFile);
     writeManagedFile(ctx, ID2, where2.agent, agent);
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID2, skill.name, where2.skills, values3);
     writeManagedBlock(ctx, ID2, where2.instruction, block);
     for (const f of hookFiles) writeManagedFile(ctx, ID2, f.path, f.content);
-    if (ctx.dryRun) return;
-    atomicWrite(where2.hooksFile, merged);
+    writeMergedJson(ctx, ID2, where2.hooksFile, merged);
   },
   uninstall(ctx) {
-    const removed = [];
-    if (!ctx.dryRun) {
-      for (const file of hooksFiles(ctx)) {
-        let parsed;
-        try {
-          parsed = parseHooks(file);
-        } catch {
-          continue;
-        }
-        if (!parsed) continue;
-        stripGroup(ctx, parsed.hooks);
-        if (Object.keys(parsed.hooks).length === 0) {
-          fs19.rmSync(file);
-          removed.push(file);
-        } else writeHooks(file, parsed);
-      }
-    }
-    return [...removed, ...removeRecorded(ctx, ID2)];
+    const ours = ourCommands(ctx);
+    const json = ctx.dryRun ? { removed: [], keep: [] } : uninstallJsonFiles(ctx, hooksFiles(ctx), {
+      strip: (doc, original) => stripGroup(ctx, doc, original),
+      ours,
+      held: [...HOOKS2.map((h) => script(ctx, h.event)), sidecar(ctx)]
+    });
+    return [...json.removed, ...removeRecorded(ctx, ID2, { keep: json.keep })];
   }
 };
 
@@ -9240,22 +9452,8 @@ function sessionId() {
   }
 }
 
-function fit(text) {
-  const lines = text.split("\\n");
-  const isKept = (l) => l.startsWith("session ") || l.startsWith("unclosed session ");
-  const head = lines.filter(isKept);
-  const rest = lines.filter((l) => !isKept(l));
-  const total = (xs) => xs.join("\\n").length;
-  if (total(lines) <= BUDGET) return text;
-  const note = "superbrain: the digest was trimmed to fit the context limit; run superbrain digest for the rest.";
-  const out = [...head];
-  for (const l of rest) {
-    if (total([...out, l, note]) > BUDGET) break;
-    out.push(l);
-  }
-  return [...out, note].join("\\n");
-}
-
+${FIT_LINES}`;
+var SESSION_START_BODY = `
 const id = sessionId();
 const args = ["session", "open"];
 if (id !== "") args.push("--id", id);
@@ -9264,11 +9462,11 @@ if (r.error || r.status !== 0) {
   const why = r.error ? r.error.message : String(r.stderr || "").trim().split("\\n")[0] || "exit " + r.status;
   warn("session open failed (" + why + "); no memory digest was loaded.");
 } else if (r.stdout.trim() !== "") {
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: fit(r.stdout.trim()) } }) + "\\n");
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: fitLines(r.stdout.trim(), BUDGET) } }) + "\\n");
 }
 `;
 function sessionStartScript(shim) {
-  return SESSION_START3.replace("__SHIM__", JSON.stringify(shim));
+  return `${withShim(SESSION_START3, shim)}${guardedBody(SESSION_START_BODY)}`;
 }
 
 // src/adapters/codex/index.ts
@@ -9288,49 +9486,25 @@ function targets(ctx) {
   };
 }
 var MATCHER = "startup|resume";
-var command3 = (script2) => `node "${script2}"`;
-function readSidecar3(sidecar2) {
-  try {
-    const raw = JSON.parse(fs20.readFileSync(sidecar2, "utf8"));
-    return Array.isArray(raw.files) ? raw.files.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-function parseHooks2(file) {
-  if (!fs20.existsSync(file)) return null;
-  const text = fs20.readFileSync(file, "utf8");
-  let doc;
-  try {
-    doc = JSON.parse(text);
-  } catch (e) {
-    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
-  }
-  if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error(`${file} is not a JSON object; nothing was changed`);
-  return { doc, indent: /^([ \t]+)"/m.exec(text)?.[1] ?? 2, newline: text.endsWith("\n") };
-}
-function writeHooks2(file, p) {
-  atomicWrite(file, `${JSON.stringify(p.doc, null, p.indent)}${p.newline ? "\n" : ""}`);
-}
+var command3 = nodeCommand;
 function addEntry(doc, script2) {
   const groups2 = (doc.hooks ??= {}).SessionStart ??= [];
   const cmd = command3(script2);
   if (groups2.some((g) => g.hooks?.some((x) => x.command === cmd))) return;
   groups2.push({ matcher: MATCHER, hooks: [{ type: "command", command: cmd }] });
 }
-function stripEntry(doc, script2) {
-  const hooks = doc.hooks;
-  if (!hooks || typeof hooks !== "object") return;
-  const groups2 = hooks.SessionStart;
-  if (!Array.isArray(groups2)) return;
-  const cmd = command3(script2);
-  const kept = groups2.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => x.command !== cmd) } : g).filter((g, i) => !(Array.isArray(groups2[i].hooks) && g.hooks?.length === 0));
-  if (kept.length === 0) delete hooks.SessionStart;
-  else hooks.SessionStart = kept;
-  if (Object.keys(hooks).length === 0) delete doc.hooks;
-}
 function values(t) {
   return { charterPath: t.charterFile, howToCallLibrarian: howToCallWithoutSubagents(t.charterFile) };
+}
+function build3(ctx) {
+  const t = targets(ctx);
+  const v = values(t);
+  const files = skillFiles(ctx, t.skillsRoot, v);
+  files.push({ path: t.script, content: sessionStartScript(ctx.paths.shim) });
+  files.push({ path: t.sidecar, content: fileListText(t.sidecar, t.hooksFile) });
+  const hooks = { path: t.hooksFile, content: mergedJson(t.hooksFile, (doc) => addEntry(doc, t.script)) };
+  const blocks = [{ path: t.instructionFile, text: fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v) }];
+  return { t, v, files, hooks, blocks };
 }
 var codex = {
   id: ID3,
@@ -9338,16 +9512,10 @@ var codex = {
   implemented: true,
   detect: (ctx) => fs20.existsSync(path16.join(ctx.userHome, ".codex")) || fs20.existsSync(path16.join(ctx.projectDir, ".codex")),
   plan(ctx) {
-    const t = targets(ctx);
-    const v = values(t);
-    const files = skillFiles(ctx, t.skillsRoot, v);
-    const block = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v);
-    files.push({ path: t.script, content: sessionStartScript(ctx.paths.shim) });
-    files.push({ path: t.sidecar, content: `${JSON.stringify({ files: [.../* @__PURE__ */ new Set([...readSidecar3(t.sidecar), t.hooksFile])].sort() }, null, 2)}
-` });
+    const { t, files, hooks, blocks } = build3(ctx);
     return {
-      files,
-      blocks: [{ path: t.instructionFile, text: block }],
+      files: [...files, hooks, ...planKeeps(ctx, blocks, [hooks])],
+      blocks,
       notes: [
         `merge a session start hook into ${t.hooksFile}`,
         "no subagent and no write gate: the host follows the skill itself under the charter"
@@ -9355,37 +9523,21 @@ var codex = {
     };
   },
   install(ctx) {
-    const t = targets(ctx);
-    const v = values(t);
-    const existing = parseHooks2(t.hooksFile);
-    for (const f of codex.plan(ctx).files) if (!f.path.startsWith(t.skillsRoot + path16.sep)) writeManagedFile(ctx, ID3, f.path, f.content);
+    const { t, v, files, hooks, blocks } = build3(ctx);
+    for (const f of files) if (!f.path.startsWith(t.skillsRoot + path16.sep)) writeManagedFile(ctx, ID3, f.path, f.content);
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID3, skill.name, t.skillsRoot, v);
-    writeManagedBlock(ctx, ID3, t.instructionFile, fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, v));
-    if (ctx.dryRun) return;
-    const target = existing ?? { doc: {}, indent: 2, newline: true };
-    addEntry(target.doc, t.script);
-    writeHooks2(t.hooksFile, target);
+    writeManagedBlock(ctx, ID3, blocks[0].path, blocks[0].text);
+    writeMergedJson(ctx, ID3, hooks.path, hooks.content);
   },
   uninstall(ctx) {
     const t = targets(ctx);
-    const removed = [];
-    if (!ctx.dryRun) {
-      for (const file of /* @__PURE__ */ new Set([...readSidecar3(t.sidecar), t.hooksFile])) {
-        let parsed;
-        try {
-          parsed = parseHooks2(file);
-        } catch {
-          continue;
-        }
-        if (!parsed) continue;
-        stripEntry(parsed.doc, t.script);
-        if (Object.keys(parsed.doc).length === 0) {
-          fs20.rmSync(file);
-          removed.push(file);
-        } else writeHooks2(file, parsed);
-      }
-    }
-    return [...removed, ...removeRecorded(ctx, ID3)];
+    const ours = command3(t.script);
+    const json = ctx.dryRun ? { removed: [], keep: [] } : uninstallJsonFiles(ctx, /* @__PURE__ */ new Set([...readFileList(t.sidecar), t.hooksFile]), {
+      strip: (doc, original) => stripCommandGroups(doc, original, (c) => c === ours),
+      ours: [ours],
+      held: [t.script, t.sidecar]
+    });
+    return [...json.removed, ...removeRecorded(ctx, ID3, { keep: json.keep })];
   }
 };
 
@@ -9406,20 +9558,7 @@ function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
 
-function trim(text) {
-  if (Buffer.byteLength(text) <= LIMIT) return text;
-  const lines = text.split("\\n");
-  const note = "superbrain: the digest was trimmed to fit the output limit.";
-  let size = Buffer.byteLength(note) + 1;
-  const kept = [];
-  for (const line of lines) {
-    size += Buffer.byteLength(line) + 1;
-    if (size > LIMIT) break;
-    kept.push(line);
-  }
-  return kept.join("\\n") + "\\n" + note;
-}
-
+${FIT_LINES}
 try {
   let input = {};
   try {
@@ -9432,18 +9571,18 @@ try {
   if (r.error || r.status !== 0) {
     process.stderr.write("superbrain: session open failed (" + (r.error ? r.error.message : firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.\\n");
   } else if (r.stdout.trim() !== "") {
-    process.stdout.write(JSON.stringify({ additionalContext: trim(r.stdout.trim()) }) + "\\n");
+    process.stdout.write(JSON.stringify({ additionalContext: fitLines(r.stdout.trim(), LIMIT, (s) => Buffer.byteLength(s)) }) + "\\n");
   }
 } catch (e) {
   process.stderr.write("superbrain: the session start hook failed (" + firstLine(e && e.message) + ").\\n");
 }
 `;
 function hookScript3(_event, shim) {
-  return SESSION_START4.replace("__SHIM__", JSON.stringify(shim));
+  return withShim(SESSION_START4, shim);
 }
 function hookConfig(script2) {
-  const command5 = `node "${script2}"`;
-  const entry = { type: "command", bash: command5, powershell: command5, cwd: ".", timeoutSec: 30 };
+  const powershell = `node '${script2.replace(/'/g, "''")}'`;
+  const entry = { type: "command", bash: nodeCommand(script2), powershell, cwd: ".", timeoutSec: 30 };
   return `${JSON.stringify({ version: 1, hooks: { sessionStart: [entry] } }, null, 2)}
 `;
 }
@@ -9492,9 +9631,11 @@ var copilot = {
       }
     }
     files.push({ path: l.script, content: hookScript3("session-start", ctx.paths.shim) }, { path: l.hookFile, content: hookConfig(l.script) });
+    const blocks = [{ path: l.instructions, text: contractText(ctx, l) }];
+    files.push(...planKeeps(ctx, blocks, []));
     return {
       files,
-      blocks: [{ path: l.instructions, text: contractText(ctx, l) }],
+      blocks,
       notes: [
         `session start hook written to ${l.hookFile}`,
         "pre-write gate and Librarian finalise hooks not installed: Copilot documents no file path or content field for a pre-tool hook, and no payload that names a finished subagent"
@@ -9528,7 +9669,7 @@ function layout4(ctx) {
     values: { charterPath, howToCallLibrarian: howToCallWithoutSubagents(charterPath) }
   };
 }
-function build2(ctx) {
+function build4(ctx) {
   const l = layout4(ctx);
   const contract3 = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, l.values);
   const files = skillFiles(ctx, l.skillsRoot, l.values);
@@ -9544,12 +9685,15 @@ var generic = {
   implemented: true,
   detect: () => false,
   plan(ctx) {
-    const { l, contract: contract3, files } = build2(ctx);
-    if (ctx.scope === "project") return { files, blocks: [{ path: l.agentsFile, text: contract3 }], notes: [] };
+    const { l, contract: contract3, files } = build4(ctx);
+    if (ctx.scope === "project") {
+      const blocks = [{ path: l.agentsFile, text: contract3 }];
+      return { files: [...files, ...planKeeps(ctx, blocks, [])], blocks, notes: [] };
+    }
     return { files, blocks: [], notes: [pasteLine(l.contractFile)] };
   },
   install(ctx) {
-    const { l, contract: contract3 } = build2(ctx);
+    const { l, contract: contract3 } = build4(ctx);
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID5, skill.name, l.skillsRoot, l.values);
     if (ctx.scope === "project") {
       writeManagedBlock(ctx, ID5, l.agentsFile, contract3);
@@ -9596,14 +9740,7 @@ function firstLine(text) {
   return String(text || "").trim().split("\\n")[0];
 }
 
-function capLines(text) {
-  if (text.length <= CAP) return text;
-  const lines = text.split("\\n");
-  let kept = lines.slice();
-  while (kept.length > 1 && kept.join("\\n").length > CAP - 120) kept.pop();
-  return kept.join("\\n") + "\\n[superbrain: digest trimmed, " + (lines.length - kept.length) + " lines dropped]";
-}
-
+${FIT_LINES}
 function sessionOpen(id) {
   const args = ["session", "open"];
   if (typeof id === "string" && id !== "") args.push("--id", id);
@@ -9612,7 +9749,7 @@ function sessionOpen(id) {
     warn("session open failed (" + (r.error ? r.error.message : firstLine(r.stderr) || "exit " + r.status) + "); no memory digest was loaded.");
     return "";
   }
-  return capLines(r.stdout.trim());
+  return fitLines(r.stdout.trim(), CAP);
 }
 `;
 var SESSION_START5 = `
@@ -9627,7 +9764,7 @@ if (text !== "") process.stdout.write(text + "\\n");
 `;
 var BODIES3 = { "session-start": SESSION_START5, "terminal-session-start": TERMINAL_SESSION_START };
 function hookScript4(event, shim) {
-  return `${PRELUDE3.replace("__SHIM__", JSON.stringify(shim))}${BODIES3[event]}`;
+  return `${withShim(PRELUDE3, shim)}${guardedBody(BODIES3[event])}`;
 }
 
 // src/adapters/grok-build/index.ts
@@ -9661,56 +9798,28 @@ function layout5(ctx) {
     instructionFile: ctx.scope === "project" ? path19.join(ctx.projectDir, "AGENTS.md") : void 0
   };
 }
-var command4 = (script2) => `"${process.execPath}" "${script2}"`;
+var command4 = nodeCommand;
 var TERMINAL_NOTE = "terminal agent: the session-start hook is installed, but the documentation does not say whether its output reaches the model (unconfirmed); the pre-write gate and the Librarian finalise hook are left out";
-function parseHooksJson(file) {
-  if (!fs22.existsSync(file)) return null;
-  const text = fs22.readFileSync(file, "utf8");
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch (e) {
-    throw new Error(`${file} is not valid JSON (${e.message}); fix it, then run install again. Nothing was changed`);
-  }
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(`${file} is not a JSON object; nothing was changed`);
-  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? 2;
-  return { data, indent, newline: text.endsWith("\n") };
+function addEntry2(cmd) {
+  return (doc) => {
+    const hooks = doc.hooks ??= {};
+    const list = hooks.sessionStart ??= [];
+    if (!list.some((e) => e.command === cmd)) list.push({ command: cmd });
+  };
 }
-function writeHooksJson(file, p) {
-  atomicWrite(file, `${JSON.stringify(p.data, null, p.indent)}${p.newline ? "\n" : ""}`);
-}
-var isOurs2 = (entry) => typeof entry?.command === "string" && entry.command.endsWith(`${ID6}-session-start.mjs"`) && entry.command.includes(`${path19.sep}hooks${path19.sep}`);
-function withEntry(parsed, cmd) {
-  const out = parsed ? { ...parsed, data: structuredClone(parsed.data) } : { data: { version: 1 }, indent: 2, newline: true };
-  const hooks = out.data.hooks ??= {};
-  const list = hooks.sessionStart ??= [];
-  if (!list.some((e) => e.command === cmd)) list.push({ command: cmd });
-  return out;
-}
-function withoutEntries(parsed) {
-  const data = structuredClone(parsed.data);
-  const hooks = data.hooks;
-  if (hooks && Array.isArray(hooks.sessionStart)) {
-    const kept = hooks.sessionStart.filter((e) => !isOurs2(e));
-    if (kept.length === 0) delete hooks.sessionStart;
+function stripEntry(cmd) {
+  return (doc, original) => {
+    const hooks = doc.hooks;
+    if (!hooks || !Array.isArray(hooks.sessionStart)) return;
+    const kept = hooks.sessionStart.filter((e) => e?.command !== cmd);
+    if (kept.length === hooks.sessionStart.length) return;
+    const had = original.hooks;
+    if (kept.length === 0 && !(had && "sessionStart" in had)) delete hooks.sessionStart;
     else hooks.sessionStart = kept;
-    if (Object.keys(hooks).length === 0) delete data.hooks;
-  }
-  return { ...parsed, data };
+    if (Object.keys(hooks).length === 0 && !had) delete doc.hooks;
+  };
 }
-var isEmpty = (data) => Object.keys(data).every((k) => k === "version");
-function readSidecar4(sidecar2) {
-  try {
-    const raw = JSON.parse(fs22.readFileSync(sidecar2, "utf8"));
-    return Array.isArray(raw.files) ? raw.files.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-function sidecarContent(sidecar2, current) {
-  return `${JSON.stringify({ files: [.../* @__PURE__ */ new Set([...readSidecar4(sidecar2), current])].sort() }, null, 2)}
-`;
-}
+var onlyVersion = (doc) => Object.keys(doc).every((k) => k === "version");
 function terminalHookFile(cmd) {
   return `${JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: cmd, timeout: 30 }] }] } }, null, 2)}
 `;
@@ -9743,59 +9852,51 @@ var grokBuild = {
     const cmd = command4(l.script);
     files.push({ path: l.script, content: hookScript4(l.event, ctx.paths.shim) });
     const notes = [];
+    const merged = [];
     if (l.terminal) {
       files.push({ path: l.terminalHookFile, content: terminalHookFile(cmd) });
       notes.push(TERMINAL_NOTE);
     } else {
-      const merged = withEntry(parseHooksJson(l.hooksJson), cmd);
-      files.push({ path: l.hooksJson, content: `${JSON.stringify(merged.data, null, merged.indent)}${merged.newline ? "\n" : ""}` });
-      files.push({ path: l.sidecar, content: sidecarContent(l.sidecar, l.hooksJson) });
+      merged.push({ path: l.hooksJson, content: mergedJson(l.hooksJson, addEntry2(cmd), { version: 1 }) });
+      files.push(merged[0]);
+      files.push({ path: l.sidecar, content: fileListText(l.sidecar, l.hooksJson) });
       notes.push(`merge a sessionStart hook into ${l.hooksJson}; the pre-write gate and the Librarian finalise hook are left out`);
     }
     const blocks = instructionFile ? [{ path: instructionFile, text: contract2(ctx, agentFile2) }] : [];
     if (!instructionFile) {
       notes.push("user scope: no user-level instruction file is documented for this harness, so the driving contract is installed only with --scope project");
     }
+    files.push(...planKeeps(ctx, blocks, merged));
     return { files, blocks, notes };
   },
   install(ctx) {
     const l = layout5(ctx);
     const { skillsRoot, agentFile: agentFile2, instructionFile } = l;
     const values3 = { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 };
-    const existing = l.terminal ? null : parseHooksJson(l.hooksJson);
+    const cmd = command4(l.script);
+    const merged = l.terminal ? null : mergedJson(l.hooksJson, addEntry2(cmd), { version: 1 });
     writeManagedFile(ctx, ID6, agentFile2, agentContent2(ctx, agentFile2));
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID6, skill.name, skillsRoot, values3);
     if (instructionFile) writeManagedBlock(ctx, ID6, instructionFile, contract2(ctx, agentFile2));
     writeManagedFile(ctx, ID6, l.script, hookScript4(l.event, ctx.paths.shim));
-    const cmd = command4(l.script);
     if (l.terminal) {
       writeManagedFile(ctx, ID6, l.terminalHookFile, terminalHookFile(cmd));
       return;
     }
-    writeManagedFile(ctx, ID6, l.sidecar, sidecarContent(l.sidecar, l.hooksJson));
-    if (ctx.dryRun) return;
-    writeHooksJson(l.hooksJson, withEntry(existing, cmd));
+    writeManagedFile(ctx, ID6, l.sidecar, fileListText(l.sidecar, l.hooksJson));
+    writeMergedJson(ctx, ID6, l.hooksJson, merged);
   },
   uninstall(ctx) {
     const l = layout5(ctx);
-    const removed = [];
-    if (!ctx.dryRun) {
-      for (const file of /* @__PURE__ */ new Set([...readSidecar4(l.sidecar), l.hooksJson])) {
-        let parsed;
-        try {
-          parsed = parseHooksJson(file);
-        } catch {
-          continue;
-        }
-        if (!parsed) continue;
-        const stripped = withoutEntries(parsed);
-        if (isEmpty(stripped.data)) {
-          fs22.rmSync(file);
-          removed.push(file);
-        } else writeHooksJson(file, stripped);
-      }
-    }
-    return [...removed, ...removeRecorded(ctx, ID6)];
+    const script2 = path19.join(path19.dirname(l.script), `${ID6}-session-start.mjs`);
+    const ours = command4(script2);
+    const json = ctx.dryRun ? { removed: [], keep: [] } : uninstallJsonFiles(ctx, /* @__PURE__ */ new Set([...readFileList(l.sidecar), l.hooksJson]), {
+      strip: stripEntry(ours),
+      ours: [ours],
+      held: [script2, l.sidecar],
+      isEmpty: onlyVersion
+    });
+    return [...json.removed, ...removeRecorded(ctx, ID6, { keep: json.keep })];
   }
 };
 
@@ -9814,14 +9915,7 @@ function warn(message) {
   console.error("superbrain: " + message)
 }
 
-function fit(text) {
-  if (text.length <= LIMIT) return text
-  const lines = text.split("\\n")
-  let kept = lines.length
-  const note = () => "(digest trimmed: " + (lines.length - kept) + " lines left out)"
-  while (kept > 0 && lines.slice(0, kept).join("\\n").length + 1 + note().length > LIMIT) kept--
-  return lines.slice(0, kept).join("\\n") + "\\n" + note()
-}
+__FIT__
 
 function openSession() {
   try {
@@ -9831,7 +9925,7 @@ function openSession() {
       warn("session open failed (" + why + "); no memory digest was loaded.")
       return ""
     }
-    return fit(String(r.stdout).trim())
+    return fitLines(String(r.stdout).trim(), LIMIT)
   } catch (e) {
     warn("session open failed (" + (e && e.message) + "); no memory digest was loaded.")
     return ""
@@ -9841,22 +9935,26 @@ function openSession() {
 export default Plugin.define({
   id: "superbrain",
   async setup(ctx) {
-    let pending = openSession()
-    if (pending === "") return
-    await ctx.session.hook("context", (event) => {
+    try {
+      let pending = openSession()
       if (pending === "") return
-      try {
-        event.system.push({ type: "text", text: pending })
-      } catch (e) {
-        warn("could not add the memory digest (" + (e && e.message) + ").")
-      }
-      pending = ""
-    })
+      await ctx.session.hook("context", (event) => {
+        if (pending === "") return
+        try {
+          event.system.push({ type: "text", text: pending })
+        } catch (e) {
+          warn("could not add the memory digest (" + (e && e.message) + ").")
+        }
+        pending = ""
+      })
+    } catch (e) {
+      warn("could not register the memory digest (" + String(e && e.message).split("\\n")[0] + ").")
+    }
   },
 })
 `;
 function pluginSource(shim) {
-  return BODY.replace("__SHIM__", () => JSON.stringify(shim));
+  return BODY.replace("__SHIM__", () => JSON.stringify(shim)).replace("__FIT__", () => FIT_LINES.trim());
 }
 
 // src/adapters/opencode/index.ts
@@ -9884,7 +9982,7 @@ mode: subagent
   return header + fillPlaceholders(readCharter(ctx.env), ctx);
 }
 function contractText2(ctx, p) {
-  const filled = readInstruction(ctx.env, "driving-contract").replaceAll("{{HOW_TO_CALL_LIBRARIAN}}", HOW_TO_CALL5);
+  const filled = readInstruction(ctx.env, "driving-contract").replaceAll("{{HOW_TO_CALL_LIBRARIAN}}", () => HOW_TO_CALL5);
   return fillPlaceholders(filled, ctx, { charterPath: p.agentFile }).replace(/\n+$/, "");
 }
 var opencode = {
@@ -9894,9 +9992,15 @@ var opencode = {
   detect: (ctx) => fs23.existsSync(path20.join(ctx.userHome, ".config", "opencode")) || fs23.existsSync(path20.join(ctx.projectDir, ".opencode")),
   plan(ctx) {
     const p = places(ctx);
+    const blocks = [{ path: p.instructionFile, text: contractText2(ctx, p) }];
     return {
-      files: [{ path: p.agentFile, content: agentContent3(ctx) }, { path: p.pluginFile, content: pluginSource(ctx.paths.shim) }, ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile })],
-      blocks: [{ path: p.instructionFile, text: contractText2(ctx, p) }],
+      files: [
+        { path: p.agentFile, content: agentContent3(ctx) },
+        { path: p.pluginFile, content: pluginSource(ctx.paths.shim) },
+        ...skillFiles(ctx, p.skillsRoot, { charterPath: p.agentFile }),
+        ...planKeeps(ctx, blocks, [])
+      ],
+      blocks,
       notes: [
         `plugin ${p.pluginFile} runs session open when OpenCode loads it and adds the output to the model's context on the first turn only`,
         "no pre-write gate (the plugin documentation does not show a write tool's input fields) and no finalise hook (no event identifies the Librarian finishing); the driving contract tells the host to run finalise"
@@ -9941,15 +10045,15 @@ function copyTree(from, to) {
   fs24.rmSync(to, { recursive: true, force: true });
   fs24.cpSync(from, to, { recursive: true });
 }
-var shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+var shellQuote2 = (value) => `'${value.replaceAll("'", "'\\''")}'`;
 function shimScript(ctx) {
   const p = ctx.paths;
   const defaults = [["SUPERBRAIN_HOME", p.home]];
   if (ctx.env.SUPERBRAIN_STORE) defaults.push(["SUPERBRAIN_STORE", p.store]);
-  const lines = defaults.map(([name, value]) => `if [ -z "\${${name}:-}" ]; then ${name}=${shellQuote(value)}; export ${name}; fi`);
+  const lines = defaults.map(([name, value]) => `if [ -z "\${${name}:-}" ]; then ${name}=${shellQuote2(value)}; export ${name}; fi`);
   return `#!/bin/sh
 ${lines.join("\n")}
-exec node ${shellQuote(p.appFile)} "$@"
+exec node ${shellQuote2(p.appFile)} "$@"
 `;
 }
 function installCore(ctx) {
@@ -10014,8 +10118,8 @@ would write the orchestrator text ${orchestratorFile(ctx.paths)}
     return 0;
   }
   if (!readStoreConfig(ctx.paths)) {
-    const code2 = await init.run({ ...ctx, values: {}, positionals: [] });
-    if (code2 !== 0) return code2;
+    const code3 = await init.run({ ...ctx, values: {}, positionals: [] });
+    if (code3 !== 0) return code3;
   }
   installCore(ctx);
   ctx.out(`app installed at ${ctx.paths.appFile}
@@ -10024,13 +10128,13 @@ shim at ${ctx.paths.shim}
   const orchestrator = installOrchestratorText({ ...adapterCtx, scope: "user" });
   ctx.out(`for an orchestrator of your own, paste ${orchestrator} into its instructions
 `);
-  let code = 0;
+  let code2 = 0;
   if (selected.length === 0) ctx.out("no supported harness detected; name one with --harness <name>, or use --harness generic for any other harness\n");
   for (const a of selected) {
     if (!a.implemented) {
       ctx.out(`${a.id}: not implemented yet
 `);
-      code = Math.max(code, NOT_IMPLEMENTED);
+      code2 = Math.max(code2, NOT_IMPLEMENTED);
       continue;
     }
     try {
@@ -10040,10 +10144,10 @@ shim at ${ctx.paths.shim}
     } catch (e) {
       ctx.err(`${a.id}: install failed: ${e.message}
 `);
-      code = 1;
+      code2 = 1;
     }
   }
-  return code;
+  return code2;
 }
 async function installWith(ctx, selected, opts) {
   if (opts.dryRun) return installLocked(ctx, selected, opts);
@@ -10154,7 +10258,7 @@ import fs27 from "node:fs";
 import path24 from "node:path";
 
 // src/migrate/source.ts
-import crypto3 from "node:crypto";
+import crypto4 from "node:crypto";
 import fs26 from "node:fs";
 import path23 from "node:path";
 var LEGACY_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
@@ -10198,7 +10302,7 @@ function real(p) {
   }
 }
 function hashOf(bytes) {
-  return crypto3.createHash("sha256").update(bytes).digest("hex");
+  return crypto4.createHash("sha256").update(bytes).digest("hex");
 }
 function walk2(root, dir, out, counters) {
   for (const e of fs26.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
@@ -11080,6 +11184,9 @@ import fs33 from "node:fs";
 import path29 from "node:path";
 var SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 var DEFAULT_LABEL = "untitled-session";
+var UNTITLED = "Untitled session";
+var LIVE_WINDOW_HOURS = 12;
+var UNCLOSED_LINE = "The session ended without a close and nothing was recorded for it.";
 var lockDir2 = (p) => path29.join(p.machine, "locks", "sessions");
 var sessionsDir = (p) => path29.join(p.store, "sessions");
 function listSessions(p) {
@@ -11134,7 +11241,7 @@ function openSession(p, id, label2, today) {
   return withLock(lockDir2(p), () => {
     const existing = findSession(p, id);
     if (existing) return existing;
-    const summary = cleanLabel(label2 ?? "") || "Untitled session";
+    const summary = cleanLabel(label2 ?? "") || UNTITLED;
     const config = readStoreConfig(p);
     const fields = { summary, kind: "session" };
     if (config?.owner) fields.owner = config.owner;
@@ -11149,6 +11256,14 @@ ${SECTIONS.map((s) => `## ${s}
     return findSession(p, id);
   });
 }
+function rename(current, summary, text, today, p) {
+  text = setField(setField(text, "summary", summary), "updated", today);
+  text = text.replace(/^# .*$/m, () => `# ${summary}`);
+  const name = freeName(p, summary, current.name);
+  const target = path29.join(sessionsDir(p), `${name}.md`);
+  atomicWrite(target, text);
+  if (target !== current.abs) fs33.rmSync(current.abs);
+}
 function relabelSession(p, id, label2, today) {
   return withLock(lockDir2(p), () => {
     const current = findSession(p, id);
@@ -11156,14 +11271,42 @@ function relabelSession(p, id, label2, today) {
     if (current.outcome !== "open") throw new Error(`session "${id}" is already closed (outcome ${current.outcome}); a closed note is not renamed`);
     const summary = cleanLabel(label2);
     if (summary === "") throw new Error("the label is empty");
-    let text = fs33.readFileSync(current.abs, "utf8");
-    text = setField(setField(text, "summary", summary), "updated", today);
-    text = text.replace(/^# .*$/m, () => `# ${summary}`);
-    const name = freeName(p, summary, current.name);
-    const target = path29.join(sessionsDir(p), `${name}.md`);
-    atomicWrite(target, text);
-    if (target !== current.abs) fs33.rmSync(current.abs);
+    rename(current, summary, fs33.readFileSync(current.abs, "utf8"), today, p);
     return findSession(p, id);
+  });
+}
+function isStale2(created, now) {
+  const opened = Date.parse(`${created}T00:00:00Z`);
+  return !Number.isNaN(opened) && now.getTime() - (opened + 24 * 36e5) >= LIVE_WINDOW_HOURS * 36e5;
+}
+function titleFromStore(p, id) {
+  const found = [];
+  for (const n of listNotes(p.store)) {
+    if (n.rel.startsWith("sessions/")) continue;
+    const note = parseNote(fs33.readFileSync(n.abs, "utf8"));
+    if (String(note.data.session ?? "") !== id) continue;
+    const heading = /^#\s+(.+?)\s*$/m.exec(note.body);
+    const title2 = cleanLabel(heading?.[1] ?? String(note.data.summary ?? ""));
+    if (title2 !== "") found.push({ created: String(note.data.created ?? ""), rel: n.rel, title: title2 });
+  }
+  found.sort((a, b) => a.created + a.rel < b.created + b.rel ? -1 : 1);
+  return found[0]?.title;
+}
+function closeStaleSessions(p, exceptId, today, now = /* @__PURE__ */ new Date()) {
+  return withLock(lockDir2(p), () => {
+    const stale = listSessions(p).filter((s) => s.outcome === "open" && s.id !== exceptId && isStale2(s.created, now));
+    for (const s of stale) {
+      let text = fs33.readFileSync(s.abs, "utf8");
+      text = setField(setField(text, "outcome", "ended unclosed"), "updated", today);
+      text = text.replace(/^## TLDR\n/m, () => `## TLDR
+${UNCLOSED_LINE}
+`);
+      const summary = /^summary: (.*)$/m.exec(text)?.[1];
+      const title2 = summary === UNTITLED ? titleFromStore(p, s.id) : void 0;
+      if (title2) rename(s, title2, text, today, p);
+      else atomicWrite(s.abs, text);
+    }
+    return stale.length;
   });
 }
 function sectionContent(body) {
@@ -11214,15 +11357,13 @@ async function resolveId(ctx, generate) {
 var where = (s, ctx) => path30.join(ctx.paths.store, s.rel);
 async function open(ctx) {
   const id = await resolveId(ctx, true);
+  const isNew = !findSession(ctx.paths, id);
   const note = openSession(ctx.paths, id, str(ctx.values.label), todayUtc());
   ctx.out(`session ${id} ${where(note, ctx)}
 `);
-  for (const other of listSessions(ctx.paths)) {
-    if (other.outcome === "open" && other.id !== id) {
-      ctx.out(`unclosed session ${other.id} ${where(other, ctx)}: it ended without its close; run job:close with recovering: ${other.id}
+  const closed = isNew ? closeStaleSessions(ctx.paths, id, todayUtc()) : 0;
+  if (closed > 0) ctx.out(`${closed} earlier ${closed === 1 ? "session was" : "sessions were"} closed as ended unclosed
 `);
-    }
-  }
   ctx.out(`${buildDigest(ctx.paths, { days: 7 })}
 `);
   const weeding2 = findWeeding(ctx.paths, todayUtc());
@@ -11456,10 +11597,19 @@ async function readStdin(waitMs) {
   process.stdin.destroy();
   return Buffer.concat(chunks).toString("utf8");
 }
-process.exitCode = await run(process.argv.slice(2), {
+var readerGone = false;
+process.stdout.on("error", (e) => {
+  if (e.code !== "EPIPE") throw e;
+  readerGone = true;
+});
+var code = await run(process.argv.slice(2), {
   env: process.env,
   cwd: process.cwd(),
   stdin: readStdin,
   out: (s) => process.stdout.write(s),
   err: (s) => process.stderr.write(s)
+});
+process.exitCode = code;
+process.on("exit", () => {
+  if (readerGone) process.exitCode = 0;
 });
