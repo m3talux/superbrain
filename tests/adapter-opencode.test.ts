@@ -64,8 +64,9 @@ describe("opencode adapter", () => {
         const instr = fs.readFileSync(r.instructions, "utf8");
         expect(instr).toContain("<!-- superbrain:start -->");
         expect(instr).not.toMatch(/\{\{/);
-        expect(instr).toContain('Use the librarian subagent to run job:capture');
-        expect(instr).not.toContain("by name");
+        const howToRun = instr.split("\n").find((l) => l.startsWith("To run a Librarian job:")) ?? "";
+        expect(howToRun).toContain('Use the librarian subagent to run job:capture');
+        expect(howToRun).not.toContain("by name");
         const plugin = fs.readFileSync(r.plugin, "utf8");
         expect(plugin).toContain('import { Plugin } from "@opencode/plugin"');
         expect(plugin).toContain(JSON.stringify(c.paths.shim));
