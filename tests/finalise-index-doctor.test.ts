@@ -129,10 +129,4 @@ describe("version and dispatch", () => {
     const r = await cli(sb, []);
     expect(r.out).toContain("init");
   });
-
-  it.each(["recall", "digest", "session", "weeding", "migrate"])("%s is a stub that exits 2", async (name) => {
-    const r = await cli(sb, [name]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("not implemented yet");
-  });
 });

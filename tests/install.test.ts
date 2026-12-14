@@ -75,9 +75,9 @@ describe("install", () => {
   });
 
   it("a stub harness reports not implemented and exits 2", async () => {
-    const r = await cli(sb, ["install", "--harness", "codex"]);
+    const r = await installFake([{ ...fake("later", path.join(sb.root, "later")), implemented: false }]);
     expect(r.code).toBe(2);
-    expect(r.out + r.err).toContain("not implemented yet");
+    expect(r.out).toContain("later: not implemented yet");
   });
 
   it("rejects an unknown harness and a bad scope", async () => {
