@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -83,7 +84,7 @@ describe("antigravity adapter", () => {
           expect(skill).not.toMatch(/\{\{[A-Z_]+\}\}/);
         }
         const agent = fs.readFileSync(where.agent, "utf8");
-        expect(agent.startsWith("---\ndescription: ")).toBe(true);
+        expect(agent.startsWith("---\nname: librarian\ndescription: ")).toBe(true);
         expect(agent).not.toMatch(/\{\{[A-Z_]+\}\}/);
         const instruction = fs.readFileSync(where.instruction, "utf8");
         expect(instruction).toContain(BLOCK_START);
@@ -165,9 +166,143 @@ describe("antigravity adapter", () => {
     });
   }
 
-  it("plans no hook files and says hooks are left out", () => {
-    const plan = antigravity.plan(ctxFor("user", true));
-    expect(plan.files.some((f) => f.path.includes("hooks"))).toBe(false);
-    expect(plan.notes.join(" ")).toMatch(/hooks/);
+  describe("hooks", () => {
+    it("installs no Stop hook and no finalise wrapper", () => {
+      antigravity.install(ctxFor("project"));
+      expect(fs.readFileSync(path.join(project, ".agents", "hooks.json"), "utf8")).not.toMatch(/Stop|PreToolUse/);
+      expect(fs.readdirSync(path.join(sb.home, "hooks")).some((f) => f.includes("stop"))).toBe(false);
+    });
+
+    const hooksFile = (scope: Scope) =>
+      scope === "user" ? path.join(sb.userHome, ".gemini", "config", "hooks.json") : path.join(project, ".agents", "hooks.json");
+    const readJson = (f: string) => JSON.parse(fs.readFileSync(f, "utf8"));
+    const script = (name: string) => path.join(sb.home, "hooks", `antigravity-${name}.mjs`);
+
+    for (const scope of ["user", "project"] as const) {
+      it(`${scope} scope: writes one managed wrapper, a record and a superbrain group, and leaves the write gate out`, () => {
+        antigravity.install(ctxFor(scope));
+        expect(fs.readdirSync(path.join(sb.home, "hooks")).sort()).toEqual(["antigravity-hooks-files.json", "antigravity-session-start.mjs"]);
+        const hooks = readJson(hooksFile(scope));
+        expect(hooks.superbrain.SessionStart).toEqual([{ type: "command", command: `node "${script("session-start")}"` }]);
+        expect(Object.keys(hooks.superbrain)).toEqual(["SessionStart"]);
+      });
+
+      it(`${scope} scope: plan lists the wrappers and the hooks file with a note`, () => {
+        const plan = antigravity.plan(ctxFor(scope, true));
+        const paths = plan.files.map((f) => f.path);
+        expect(paths).toContain(script("session-start"));
+        expect(paths).not.toContain(script("stop"));
+        expect(plan.notes.join(" ")).toContain(hooksFile(scope));
+        expect(plan.notes.join(" ")).toMatch(/write gate/);
+      });
+
+      it(`${scope} scope: install twice leaves hooks and the install record unchanged`, () => {
+        antigravity.install(ctxFor(scope));
+        const first = fs.readFileSync(hooksFile(scope), "utf8");
+        const record = fs.readFileSync(path.join(sb.home, "installed.json"), "utf8");
+        antigravity.install(ctxFor(scope));
+        expect(fs.readFileSync(hooksFile(scope), "utf8")).toBe(first);
+        expect(fs.readFileSync(path.join(sb.home, "installed.json"), "utf8")).toBe(record);
+      });
+
+      it(`${scope} scope: keeps the user's own hook groups and uninstall restores the file exactly`, () => {
+        const file = hooksFile(scope);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        const mine = `{\n    "my-linter": {\n        "PostToolUse": [{ "matcher": "run_command", "hooks": [{ "type": "command", "command": "./lint.sh" }] }]\n    },\n    "session-init": { "SessionStart": [{ "type": "command", "command": "./init.sh" }] }\n}\n`;
+        fs.writeFileSync(file, mine);
+        antigravity.install(ctxFor(scope));
+        const merged = readJson(file);
+        expect(merged["my-linter"]).toEqual(JSON.parse(mine)["my-linter"]);
+        expect(merged["session-init"]).toEqual(JSON.parse(mine)["session-init"]);
+        expect(merged.superbrain.SessionStart).toHaveLength(1);
+        antigravity.uninstall(ctxFor(scope));
+        expect(readJson(file)).toEqual(JSON.parse(mine));
+      });
+
+      it(`${scope} scope: uninstall deletes a hooks file it created and the wrappers`, () => {
+        antigravity.install(ctxFor(scope));
+        antigravity.uninstall(ctxFor(scope));
+        expect(fs.existsSync(hooksFile(scope))).toBe(false);
+        expect(fs.existsSync(script("session-start"))).toBe(false);
+      });
+
+      it(`${scope} scope: uninstall keeps a superbrain group the user edited`, () => {
+        antigravity.install(ctxFor(scope));
+        const file = hooksFile(scope);
+        const hooks = readJson(file);
+        hooks.superbrain.SessionStart.push({ type: "command", command: "./mine.sh" });
+        fs.writeFileSync(file, JSON.stringify(hooks, null, 2));
+        antigravity.uninstall(ctxFor(scope));
+        const left = readJson(file);
+        expect(left.superbrain.SessionStart).toEqual([{ type: "command", command: "./mine.sh" }]);
+      });
+
+      it(`${scope} scope: an unparsable hooks file is left untouched and install says so`, () => {
+        const file = hooksFile(scope);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, "{ not json");
+        expect(() => antigravity.install(ctxFor(scope))).toThrow(/not valid JSON/);
+        expect(fs.readFileSync(file, "utf8")).toBe("{ not json");
+        expect(fs.existsSync(path.join(sb.home, "installed.json"))).toBe(false);
+      });
+    }
+
+    it("the agent file carries name, description and nothing else, and the contract names invoke_subagent", () => {
+      antigravity.install(ctxFor("project"));
+      const agent = fs.readFileSync(LAYOUT.project().agent, "utf8");
+      const front = /^---\n([\s\S]*?)\n---\n/.exec(agent)![1];
+      expect(front.split("\n").map((l) => l.split(":")[0])).toEqual(["name", "description"]);
+      expect(front).toContain("name: librarian");
+      const instruction = fs.readFileSync(LAYOUT.project().instruction, "utf8");
+      expect(instruction).toContain("invoke_subagent");
+    });
+
+    describe("wrappers", () => {
+      let log: string;
+      const fakeShim = (body: string) => {
+        fs.mkdirSync(path.join(sb.home, "bin"), { recursive: true });
+        fs.writeFileSync(path.join(sb.home, "bin", "superbrain"), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      };
+      const run = (name: string, stdin: string) => spawnSync("node", [script(name)], { input: stdin, encoding: "utf8", env: sb.env });
+      beforeEach(() => {
+        antigravity.install(ctxFor("user"));
+        log = path.join(sb.root, "calls.log");
+      });
+
+      it("session start passes conversationId and answers with injectSteps", () => {
+        fakeShim(`echo "$@" >> "${log}"\necho "session s-1 opened"\necho "digest line"`);
+        const r = run("session-start", JSON.stringify({ hookEventName: "SessionStart", conversationId: "ec33-1" }));
+        expect(r.status).toBe(0);
+        expect(fs.readFileSync(log, "utf8").trim()).toBe("session open --id ec33-1");
+        expect(JSON.parse(r.stdout)).toEqual({ injectSteps: [{ systemMessage: { systemMessage: "session s-1 opened\ndigest line" } }] });
+      });
+
+      it("session start trims whole lines from the end to 10000 characters and says so", () => {
+        fakeShim(`node -e 'for (let i = 0; i < 400; i++) console.log("line " + String(i).padStart(3, "0") + " " + "x".repeat(40))'`);
+        const r = run("session-start", JSON.stringify({ conversationId: "c" }));
+        const text: string = JSON.parse(r.stdout).injectSteps[0].systemMessage.systemMessage;
+        expect(text.length).toBeLessThanOrEqual(10000);
+        const lines = text.split("\n");
+        expect(lines[lines.length - 1]).toMatch(/trimmed/);
+        expect(lines[0]).toBe("line 000 " + "x".repeat(40));
+        for (const l of lines.slice(0, -1)) expect(l).toMatch(/^line \d{3} x{40}$/);
+      });
+
+      it("session start with a failing shim exits 0, prints one line on stderr and nothing on stdout", () => {
+        fakeShim("echo broken >&2\nexit 3");
+        const r = run("session-start", JSON.stringify({ conversationId: "c" }));
+        expect(r.status).toBe(0);
+        expect(r.stdout).toBe("");
+        expect(r.stderr.trim().split("\n")).toHaveLength(1);
+        expect(r.stderr).toContain("broken");
+      });
+
+      it("session start survives unreadable input", () => {
+        fakeShim(`echo "$@" > "${log}"\necho opened`);
+        const r = run("session-start", "not json");
+        expect(r.status).toBe(0);
+        expect(fs.readFileSync(log, "utf8").trim()).toBe("session open");
+      });
+    });
   });
 });
