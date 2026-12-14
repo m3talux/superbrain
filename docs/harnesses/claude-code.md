@@ -1,0 +1,59 @@
+# Claude Code
+
+`superbrain install --harness claude-code` installs into Claude Code's own folders, with no plugin or orchestrator
+needed. Add `--scope project` to install into the current project instead of the user's home. Without `--harness`,
+`install` picks this adapter when `~/.claude` or `./.claude` exists.
+
+## What is installed
+
+| What | User scope | Project scope |
+|---|---|---|
+| Librarian subagent | `~/.claude/agents/superbrain-librarian.md` | `<project>/.claude/agents/superbrain-librarian.md` |
+| Five skills (`superbrain-recall`, `-capture`, `-curate`, `-close`, `-rollup`) | `~/.claude/skills/<name>/` | `<project>/.claude/skills/<name>/` |
+| Driving contract, as a marked block | `~/.claude/CLAUDE.md` | `<project>/CLAUDE.md` |
+| Hooks, merged into | `~/.claude/settings.json` | `<project>/.claude/settings.json` |
+| Hook scripts (both scopes) | `<SuperBrain home>/hooks/claude-code-*.mjs` | same |
+
+### The subagent
+
+`superbrain-librarian` carries the Librarian's charter. Its description tells Claude Code to hand it memory work
+proactively, and the driving contract tells the main session to call it by name with the job tag and the job's skill.
+Its tools are `Read, Grep, Glob, Write, Edit, Bash`. Claude Code's `tools` field names whole tools, so shell use cannot
+be limited to the SuperBrain shim there. `Bash` is granted because the Librarian runs `superbrain recall`, `finalise`
+and `session close-check`; the agent's first line tells it to run nothing but the shim.
+
+### The hooks
+
+Each hook is a small script under `<SuperBrain home>/hooks/`, called by absolute path. Any failure inside a script
+exits 0 and prints one line, so SuperBrain can never block Claude Code.
+
+- `SessionStart`: runs `superbrain session open --id <session id>` and returns its output as context (capped at 10,000
+  characters, the limit Claude Code documents).
+- `PreToolUse` on `Write`: runs `superbrain gate --file <path>` with the proposed content on standard input. Exit code 2
+  refuses the write. Edits of existing notes are not routed through the gate.
+- `SubagentStop` for `superbrain-librarian`: runs `superbrain finalise` and returns its report as context.
+
+The merge parses `settings.json`, adds only these entries, and keeps everything else. Indentation is kept; key order
+and every other entry are untouched. A second install adds nothing. Uninstall removes exactly these entries (also from
+a project's `settings.json` when run from another folder) and deletes the file only if it is left empty. If the file is
+not valid JSON, install changes nothing and says so.
+
+## v1 warning
+
+If the SuperBrain 1 plugin (`superbrain@m3talux`) is enabled in the scope's `settings.json` or `settings.local.json`,
+install prints a warning: its hooks and these would both run. The check is exported as `v1PluginEnabled` from
+`src/adapters/claude-code/index.ts` for `doctor`.
+
+## What it leaves out
+
+- A Claude Code plugin or marketplace package. The plan installs through the CLI first.
+- Commands (`.claude/commands`), MCP servers and output styles.
+- Hooks for `UserPromptSubmit`, `PreCompact` and `SessionEnd`.
+
+## Facts to confirm against a live Claude Code
+
+The adapter was written from the documented events (SessionStart, PreToolUse, SubagentStop, `additionalContext`, a
+10,000 character cap) and agent locations. These details come from outside that research and need one live check:
+the `settings.json` shape (`hooks.<Event>[].{matcher, hooks:[{type:"command", command}]}`), the hook input fields
+`session_id`, `tool_input.file_path`, `tool_input.content` and `agent_type`, the `Write` tool name, matching a
+`SubagentStop` hook by agent name, and the `hookSpecificOutput` reply shape.
