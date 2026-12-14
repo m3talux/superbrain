@@ -62,6 +62,12 @@ export function formatReport(plan: Plan, store: string, apply: boolean): string 
   for (const i of collisions) out.push(`  ${i.file.rel}: ${i.collision}`);
   out.push("", `topics to add to the ${plan.area} register: ${plan.topics.length}`);
   for (const t of plan.topics) out.push(`  ${t.slug} (${t.type}${t.hub ? `, hub ${t.hub}` : ""})`);
+  const changed = plan.items.filter((i) => i.changed);
+  out.push("", `changed since an earlier run: ${changed.length}`);
+  for (const i of changed) out.push(`  ${i.file.rel}: ${i.changed}; treated as new work (${i.fate === "migrate" ? i.dest : `copied to ${i.dest}`})`);
+  const oldRule = plan.items.filter((i) => i.oldRule);
+  out.push("", `matched by path alone: ${oldRule.length}`);
+  for (const i of oldRule) out.push(`  ${i.file.rel}: migrated before content hashes were kept, counted as already migrated by the earlier rule`);
   const left = plan.items.filter((i) => i.fate === "unfiled");
   out.push("", `left for the Librarian: ${left.length}`);
   for (const i of left) out.push(`  ${i.file.rel}: ${i.reason}`);

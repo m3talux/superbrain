@@ -47,6 +47,8 @@ The report has these parts, in this order.
 | `by earlier type:` | For each 0.x type, how many files were found and where they go. |
 | `name changes:` | Each file that gets a new name. |
 | `collisions:` | Each name already taken, and the name used instead. |
+| `changed since an earlier run:` | Each file whose content differs from what a first run migrated from the same folder. It is migrated again under a new name. |
+| `matched by path alone:` | Each file counted as already migrated from a note made before content hashes were kept. |
 | `topics to add to the <area> register:` | New topics the migration will register. |
 | `left for the Librarian:` | Each file not filed by rule, with the reason. |
 | `skipped and counted:` | Each skipped file, with the reason. |
@@ -73,7 +75,7 @@ Six 0.x types map directly:
 | daily | `daily/` |
 | session | `sessions/` |
 
-Each migrated note records where it came from in two front matter fields: `migrated_from: superbrain-0.x` marks it as migrated, and `migrated_path` gives its path in the old vault. Search for either to find the migrated notes.
+Each migrated note records where it came from in two front matter fields: `migrated_from: superbrain-0.x` marks it as migrated, and `migrated_path` gives its path in the old vault. `migrated_source` gives the old folder's resolved path and `migrated_hash` the SHA-256 of the file as it was read, so a file counts as already migrated only when the same folder and the same content were migrated before. Search for any of them to find the migrated notes.
 
 ### What changes in a migrated note
 

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Paths } from "../core/paths.js";
@@ -7,6 +8,7 @@ export interface SourceFile {
   abs: string;
   trash: boolean;
   text: string | null;
+  hash: string | null;
 }
 
 export interface Source {
@@ -66,6 +68,10 @@ function real(p: string): string {
   }
 }
 
+export function hashOf(bytes: Buffer): string {
+  return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
 function walk(root: string, dir: string, out: SourceFile[], counters: { ignored: number }): void {
   for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const abs = path.join(dir, e.name);
@@ -75,12 +81,15 @@ function walk(root: string, dir: string, out: SourceFile[], counters: { ignored:
       walk(root, abs, out, counters);
     } else if (e.isFile() && e.name.endsWith(".md")) {
       let text: string | null = null;
+      let hash: string | null = null;
       try {
-        text = fs.readFileSync(abs, "utf8");
+        const bytes = fs.readFileSync(abs);
+        text = bytes.toString("utf8");
+        hash = hashOf(bytes);
       } catch {
         text = null;
       }
-      out.push({ rel, abs, trash: rel.startsWith(".trash/"), text });
+      out.push({ rel, abs, trash: rel.startsWith(".trash/"), text, hash });
     } else {
       counters.ignored++;
     }

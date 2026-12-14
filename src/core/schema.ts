@@ -15,7 +15,7 @@ export const CONFIDENCES = ["confirmed", "reported", "unresolved"] as const;
 export const BASE_FIELDS = ["id", "summary", "cues", "kind", "owner", "area", "topics", "topic_reason", "status", "created", "updated", "session"] as const;
 
 const FLOATING = ["superseded_by", "archive_reason"];
-const COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path"];
+const COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path", "migrated_source", "migrated_hash"];
 
 interface KindSpec {
   topics: "required" | "optional" | "none";
