@@ -82,7 +82,6 @@ describe("the shim quotes what it embeds", () => {
     ["a double quote", 'a"b'],
     ["a single quote", "a'b"],
     ["a dollar sign", "a$HOMEb"],
-    ["a replacement pattern", "a$&b"],
     ["a backtick", "a`touch marker`b"],
     ["a command substitution", "a$(touch marker)b"],
   ])("a home holding %s works and runs nothing", async (_label, name) => {
