@@ -17,7 +17,7 @@ describe("catalogue cues", () => {
     const text = NOTE({ summary: "Uploads retry with backoff", cues: "[flaky network, how long to wait]" }, "# Retry uploads\n");
     fs.writeFileSync(path.join(p.store, "decisions", "retry.md"), text.replace("---\n", "---\nid: m-1\n"));
     const line = buildCatalogue(p.store).split("\n")[1];
-    expect(line).toMatch(/^m-1 decisions\/retry\.md Retry uploads \| Uploads retry with backoff \| cues: flaky network; how long to wait \| decision \| work \| active/);
+    expect(line).toMatch(/^m-1 decisions\/retry\.md Retry uploads \| Uploads retry with backoff \| cues: flaky network; how long to wait \| decision \| work \| active \| 2026-12-01$/);
     const [row] = parseCatalogue(buildCatalogue(p.store));
     expect(row.summary).toBe("Uploads retry with backoff");
     expect(row.cues).toEqual(["flaky network", "how long to wait"]);

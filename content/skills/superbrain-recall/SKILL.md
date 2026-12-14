@@ -21,7 +21,7 @@ under its own short heading. A brief may also carry `missed: <what the user had 
    outside, and the kind of note that would hold the answer (a decision, a lesson, research, a to-do, a project or
    person card, a session). Write the wordings down.
 2. Read the catalogue, `.machine/index.md`. Each line is one note:
-   `<id> <path> <title> | <summary> | cues: <cues> | <kind> | <area> | <status>`, the cues part only
+   `<id> <path> <title> | <summary> | cues: <cues> | <kind> | <area> | <status> | <updated>`, the cues part only
    where the note has cues. First find its size: run `wc -l < {{STORE_PATH}}/.machine/index.md`, or read its first
    lines and look at the line count your read tool reports.
    - Up to 600 lines: read it whole.

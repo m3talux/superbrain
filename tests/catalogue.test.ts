@@ -9,7 +9,7 @@ let sb: Sandbox;
 afterEach(() => sb?.cleanup());
 
 describe("catalogue", () => {
-  it("lists one line per note, sorted by path, with id, path, title, summary, kind, area, status", () => {
+  it("lists one line per note, sorted by path, with id, path, title, summary, kind, area, status, updated", () => {
     sb = sandbox();
     const p = resolvePaths(sb.env);
     fs.mkdirSync(path.join(p.store, "decisions"), { recursive: true });
@@ -21,8 +21,8 @@ describe("catalogue", () => {
     expect(lines[0].startsWith("#")).toBe(true);
     const rows = lines.slice(1);
     expect(rows).toEqual([
-      "m-1 decisions/a-choice.md a-choice | We chose X over Y for speed | decision | work | active",
-      "m-2 lessons/z-rule.md The rule | Rule with tabs | lesson | work | active",
+      "m-1 decisions/a-choice.md a-choice | We chose X over Y for speed | decision | work | active | 2026-12-01",
+      "m-2 lessons/z-rule.md The rule | Rule with tabs | lesson | work | active | 2026-12-01",
     ]);
   });
 

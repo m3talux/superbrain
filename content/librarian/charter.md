@@ -65,7 +65,7 @@ holds more than one subject: split it.
 Before you file anything, look for the note it may already be:
 
 1. Find candidates in the catalogue `.machine/index.md` (one line a note: id, path, title, summary, cues, kind, area,
-   status), with a targeted search for the memory's main words and their likely synonyms.
+   status, updated), with a targeted search for the memory's main words and their likely synonyms.
 2. Read the one to three best candidates whole. A catalogue line finds a candidate; only the note's body settles it.
 3. Then:
    - Same subject: update that note in place.

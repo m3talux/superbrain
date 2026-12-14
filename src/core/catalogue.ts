@@ -4,7 +4,7 @@ import { parseNote } from "./frontmatter.js";
 import type { Paths } from "./paths.js";
 import { listNotes } from "./store.js";
 
-const HEADER = "# Catalogue (derived from the notes; rebuilt by `superbrain index`, never edit by hand)";
+export const CATALOGUE_HEADER = "# Catalogue: id path title | summary | cues | kind | area | status | updated (derived from the notes; rebuilt by `superbrain index`, never edit by hand)";
 
 const oneLine = (v: unknown): string => {
   const s = Array.isArray(v) ? v.join(",") : v === undefined || v === null ? "" : String(v);
@@ -19,9 +19,9 @@ export function buildCatalogue(store: string): string {
     const d = note.data;
     const cues = Array.isArray(d.cues) ? d.cues.map(oneLine).filter((c) => c !== "") : [];
     const cueSegment = cues.length > 0 ? ` | cues: ${cues.join("; ")}` : "";
-    return `${oneLine(d.id) || "-"} ${n.rel} ${title} | ${oneLine(d.summary)}${cueSegment} | ${oneLine(d.kind)} | ${oneLine(d.area)} | ${oneLine(d.status)}`;
+    return `${oneLine(d.id) || "-"} ${n.rel} ${title} | ${oneLine(d.summary)}${cueSegment} | ${oneLine(d.kind)} | ${oneLine(d.area)} | ${oneLine(d.status)} | ${oneLine(d.updated)}`;
   });
-  return `${HEADER}\n${rows.join("\n")}${rows.length > 0 ? "\n" : ""}`;
+  return `${CATALOGUE_HEADER}\n${rows.join("\n")}${rows.length > 0 ? "\n" : ""}`;
 }
 
 export function writeCatalogue(p: Paths): number {
