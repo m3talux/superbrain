@@ -3,13 +3,13 @@ import fs from "node:fs";
 
 const out = "dist/superbrain.mjs";
 await build({
-  entryPoints: ["src/cli.ts"],
+  entryPoints: ["src/main.ts"],
   outfile: out,
   bundle: true,
   platform: "node",
   format: "esm",
   target: "node20",
-  banner: { js: "#!/usr/bin/env node" },
+  banner: { js: "#!/usr/bin/env node\nimport { createRequire as __cr } from \"node:module\";\nconst require = __cr(import.meta.url);" },
   legalComments: "none",
   logLevel: "warning",
 });

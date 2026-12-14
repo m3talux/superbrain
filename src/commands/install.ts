@@ -1,0 +1,124 @@
+import fs from "node:fs";
+import path from "node:path";
+import { adapters, findAdapter } from "../adapters/index.js";
+import type { Adapter, AdapterContext, Scope } from "../adapters/types.js";
+import { atomicWrite } from "../core/atomic.js";
+import { contentDir, packageRoot } from "../core/content.js";
+import { recordEntry } from "../core/manifest.js";
+import { readStoreConfig } from "../core/paths.js";
+import { VERSION } from "../core/version.js";
+import { fileURLToPath } from "node:url";
+import { init } from "./init.js";
+import { NOT_IMPLEMENTED, type Command, type CommandContext } from "./types.js";
+
+const HARNESS_CORE = "core";
+
+function appSource(): string {
+  const here = fileURLToPath(import.meta.url);
+  if (here.endsWith(".mjs")) return here;
+  const root = packageRoot();
+  const bundle = root ? path.join(root, "dist", "superbrain.mjs") : "";
+  if (!bundle || !fs.existsSync(bundle)) throw new Error("no bundled app found; run `npm run build` first");
+  return bundle;
+}
+
+function copyTree(from: string, to: string): void {
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.cpSync(from, to, { recursive: true });
+}
+
+function installCore(ctx: CommandContext): void {
+  const p = ctx.paths;
+  const source = appSource();
+  if (path.resolve(source) !== path.resolve(p.appFile)) {
+    atomicWrite(p.appFile, fs.readFileSync(source), 0o644);
+  }
+  atomicWrite(path.join(p.appDir, "package.json"), `${JSON.stringify({ name: "superbrain", version: VERSION, type: "module" }, null, 2)}\n`);
+  const content = contentDir(ctx.env);
+  if (content && path.resolve(content) !== path.resolve(p.appDir, "content")) copyTree(content, path.join(p.appDir, "content"));
+  else if (!content) ctx.err("superbrain install: warning: no packaged content found; adapters that need it will fail\n");
+  atomicWrite(p.shim, `#!/bin/sh\nexec node "${p.appFile}" "$@"\n`, 0o755);
+  fs.chmodSync(p.shim, 0o755);
+  recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.appFile });
+  recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.shim });
+}
+
+export interface InstallOptions {
+  scope: Scope;
+  dryRun: boolean;
+}
+
+export async function installWith(ctx: CommandContext, selected: Adapter[], opts: InstallOptions): Promise<number> {
+  const adapterCtx: AdapterContext = {
+    scope: opts.scope,
+    paths: ctx.paths,
+    userHome: ctx.paths.userHome,
+    projectDir: ctx.cwd,
+    env: ctx.env,
+    dryRun: opts.dryRun,
+  };
+  if (opts.dryRun) {
+    ctx.out(`would copy the app to ${ctx.paths.appFile}\nwould write the shim ${ctx.paths.shim}\n`);
+    if (!readStoreConfig(ctx.paths)) ctx.out(`would create the store at ${ctx.paths.store}\n`);
+    for (const a of selected) {
+      const plan = a.plan(adapterCtx);
+      ctx.out(`${a.id}:\n`);
+      for (const f of plan.files) ctx.out(`  write ${f.path}\n`);
+      for (const b of plan.blocks) ctx.out(`  insert marked block in ${b.path}\n`);
+      for (const n of plan.notes) ctx.out(`  note: ${n}\n`);
+    }
+    return 0;
+  }
+
+  if (!readStoreConfig(ctx.paths)) {
+    const code = await init.run({ ...ctx, values: {}, positionals: [] });
+    if (code !== 0) return code;
+  }
+  installCore(ctx);
+  ctx.out(`app installed at ${ctx.paths.appFile}\nshim at ${ctx.paths.shim}\n`);
+
+  let code = 0;
+  if (selected.length === 0) ctx.out("no supported harness detected; name one with --harness <name>\n");
+  for (const a of selected) {
+    if (!a.implemented) {
+      ctx.out(`${a.id}: not implemented yet\n`);
+      code = Math.max(code, NOT_IMPLEMENTED);
+      continue;
+    }
+    try {
+      a.install(adapterCtx);
+      ctx.out(`${a.id}: installed\n`);
+    } catch (e) {
+      ctx.err(`${a.id}: install failed: ${(e as Error).message}\n`);
+      code = 1;
+    }
+  }
+  return code;
+}
+
+export const install: Command = {
+  name: "install",
+  summary: "install the app and wire it into a harness",
+  usage: "superbrain install [--harness <name>|--all] [--scope user|project] [--dry-run]",
+  options: { harness: { type: "string" }, all: { type: "boolean" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
+  async run(ctx) {
+    const scope = (ctx.values.scope ?? "user") as string;
+    if (scope !== "user" && scope !== "project") {
+      ctx.err(`superbrain install: --scope must be user or project, got "${scope}".\n`);
+      return 1;
+    }
+    let selected: Adapter[];
+    if (typeof ctx.values.harness === "string") {
+      const a = findAdapter(ctx.values.harness);
+      if (!a) {
+        ctx.err(`superbrain install: unknown harness "${ctx.values.harness}". Known: ${adapters.map((x) => x.id).join(", ")}.\n`);
+        return 1;
+      }
+      selected = [a];
+    } else {
+      const probe = { userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env };
+      selected = adapters.filter((a) => a.detect(probe));
+    }
+    return installWith(ctx, selected, { scope, dryRun: ctx.values["dry-run"] === true });
+  },
+};
