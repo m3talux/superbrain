@@ -289,6 +289,8 @@ export function uninstallJsonFiles(ctx: AdapterContext, files: Iterable<string>,
       ctx.err(`superbrain: ${(e as Error).message}, so it was left as it is and the hook scripts it may point at were kept (${entries}). Fix the file or delete those entries, then run uninstall again.\n`);
       const k = keptPaths(ctx, file);
       keep.push(...spec.held, k.record, k.original);
+      for (const h of keep) ctx.held?.keep.add(h);
+      ctx.held?.files.add(file);
     }
   }
   return { removed, keep };

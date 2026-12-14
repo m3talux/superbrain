@@ -13,6 +13,7 @@ export interface AdapterContext {
   projectDir: string;
   env: NodeJS.ProcessEnv;
   dryRun: boolean;
+  held?: { keep: Set<string>; files: Set<string> };
   out(text: string): void;
   err(text: string): void;
 }

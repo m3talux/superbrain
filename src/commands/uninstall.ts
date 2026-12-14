@@ -14,7 +14,7 @@ function uninstallNow(ctx: CommandContext): number {
     ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".\n`);
     return 1;
   }
-  const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
+  const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, held: { keep: new Set(), files: new Set() }, out: ctx.out, err: ctx.err };
   const only = typeof ctx.values.harness === "string" ? ctx.values.harness : undefined;
   if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
     ctx.err(`superbrain uninstall: nothing is recorded for "${only}".\n`);
@@ -23,9 +23,14 @@ function uninstallNow(ctx: CommandContext): number {
   const targets = only ? adapters.filter((a) => a.id === only) : adapters;
   const removed = new Set<string>();
   if (!dryRun) for (const a of targets) if (a.implemented) for (const f of a.uninstall(actx)) removed.add(f);
-  for (const f of removeRecorded(actx, only)) removed.add(f);
+  const unread = [...(actx.held?.files ?? [])];
+  const keep = [...(actx.held?.keep ?? [])];
+  if (unread.length > 0) keep.push(...readManifest(ctx.paths).entries.filter((e) => e.harness === "core").map((e) => e.path));
+  for (const f of removeRecorded(actx, only, { keep })) removed.add(f);
   for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}\n`);
-  if (!only && !dryRun) {
+  if (unread.length > 0) {
+    ctx.out(`kept the hook scripts, the app and the manifest because ${unread.join(", ")} could not be read; repair it, then run superbrain uninstall again to finish the removal\n`);
+  } else if (!only && !dryRun) {
     fs.rmSync(ctx.paths.appDir, { recursive: true, force: true });
     fs.rmSync(ctx.paths.shim, { force: true });
     try {
