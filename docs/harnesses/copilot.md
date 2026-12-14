@@ -28,7 +28,7 @@ It installs into Copilot's own documented folders, never into `.claude/`.
   digest at session start, gate new notes and run `finalise`. The documentation read for this adapter names the events
   and the folders (`.github/hooks/*.json`, `~/.copilot/hooks/`) but not the exact JSON schema of a hook file or how a
   hook's output reaches the model, so none is written. Without hooks the contract tells the host to run
-  `superbrain digest`, `session open` and `finalise` itself.
+  `superbrain session open`, `weeding` and `finalise` itself.
   To add them, the facts needed are: the exact file name and top-level keys of a hook file, the key that holds the
   command, how stdin is delivered, and the output shape for `additionalContext` on `sessionStart`.
 - **Custom slash commands.** Copilot's custom-command format is not established, so none is installed.

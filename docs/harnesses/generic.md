@@ -51,7 +51,7 @@ If your harness reads a differently named instruction file, or a differently nam
 
 This adapter installs no hooks and no subagent, because it cannot know the harness's formats.
 
-- No session start digest is injected. The contract tells the agent to run `superbrain digest`, `session open` and
+- No session start digest is injected. The contract tells the agent to run `superbrain session open` and
   `weeding` itself at the start of a session; it may forget, where a hook would not.
 - No write gate. Nothing refuses a bad write into the store before it lands. `superbrain finalise` still checks every
   note after a job, and the contract tells the agent to run it after each one.

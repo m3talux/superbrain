@@ -34,8 +34,8 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
 
 ### The moments
 
-1. Session start: read the digest your start hook printed, or run `{{SUPERBRAIN_BIN}} digest`,
-   `{{SUPERBRAIN_BIN}} session open` and `{{SUPERBRAIN_BIN}} weeding`. Close any earlier session it names as unclosed;
+1. Session start: read the digest your start hook printed, or run `{{SUPERBRAIN_BIN}} session open`
+   (it prints the session id, any earlier unclosed session and the digest) and `{{SUPERBRAIN_BIN}} weeding`. Close any earlier session it names as unclosed;
    send a weeding pass if it says `weeding due`.
 2. Each user message: if a good answer depends on anything from before this session, run
    `{{SUPERBRAIN_BIN}} recall "<question>"` first, then `job:recall` if that does not settle it. Recall before you
@@ -46,8 +46,8 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
    come.
 4. Each time a helper agent returns from web research: `job:capture` with what it consulted.
 5. The user has to remind you of something the memory held: `job:capture` saying so, so the miss is logged.
-6. Before the session ends: `job:close`, and wait. Say it is closed only when `{{SUPERBRAIN_BIN}} session close-check`
-   passes.
+6. Before the session ends: `job:close`, and wait. Say it is closed only when
+   `{{SUPERBRAIN_BIN}} session close-check --id <the session id>` passes.
 7. After every Librarian job, unless a hook does it: `{{SUPERBRAIN_BIN}} finalise`.
 
 ### What you do with what comes back

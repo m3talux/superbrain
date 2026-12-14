@@ -26,7 +26,7 @@ content is never overwritten.
 
 - **Hooks.** Codex has a `SessionStart` event that can inject context (about 2,500 tokens) and reads
   `~/.codex/hooks.json`, but the research does not give the file's structure or the shape of the command's output, so
-  no hook is written. Without one, the contract tells the host to run `superbrain digest`, `session open` and
+  no hook is written. Without one, the contract tells the host to run `superbrain session open` and
   `weeding` itself at the start, and `superbrain finalise` after each job. Needed to add it: the exact JSON layout of
   `hooks.json` (how an event maps to a command, any matcher, the timeout key) and whether plain standard output or an
   `additionalContext` JSON envelope is injected. The digest alone can reach 9,200 characters, so a wrapper would also

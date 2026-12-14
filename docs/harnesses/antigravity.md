@@ -31,7 +31,7 @@ deletes an instruction file only if the installer created it.
   `.agents/hooks.json` and `~/.gemini/config/hooks.json`. The documentation read gives the event names and file
   locations but not the JSON layout of an entry, the exact keys, how an exit code or output is read, or what the hook
   receives. Without them the digest at session start, the pre-write gate and the finalise step are not wired; the
-  contract's own fallback applies and the host runs `session open`, `digest` and `weeding` itself. To add them the
+  contract's own fallback applies and the host runs `session open` and `weeding` itself. To add them the
   adapter needs a documented example of a `hooks.json` entry that runs a command, with the shape of its input and
   output.
 - **Agent file keys beyond `description`.** Documented are `description`, `tools` and `model` (`inherit`, `flash`,
