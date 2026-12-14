@@ -18,7 +18,7 @@ beside it, which Antigravity reads as well; your `GEMINI.md` is not touched.
 | The Librarian, as a subagent (the charter under a `name` and `description` header) | `~/.gemini/config/agents/librarian.md` | `<project>/.agents/agents/librarian.md` |
 | The driving contract, as a marked block | `~/.gemini/AGENTS.md` | `<project>/AGENTS.md` |
 | Hook entries, as a `superbrain` group | `~/.gemini/config/hooks.json` | `<project>/.agents/hooks.json` |
-| Hook scripts (managed) | `<SuperBrain home>/hooks/antigravity-session-start.mjs`, `antigravity-stop.mjs`, and `antigravity-hooks-files.json` (the list of hook files merged into) | same |
+| Hook scripts (managed) | `<SuperBrain home>/hooks/antigravity-session-start.mjs` and `antigravity-hooks-files.json` (the list of hook files merged into) | same |
 
 Antigravity's planner picks a subagent by its `description`, and the host spawns it with the `invoke_subagent` tool, so
 the contract tells the host to call `librarian` that way and to name it in the brief. The block sits between `<!-- superbrain:start -->` and `<!-- superbrain:end -->`; the
