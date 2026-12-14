@@ -46,10 +46,14 @@ export function applyPlan(paths: Paths, plan: Plan, today: string): Applied {
 
   const rows = plan.items.filter((i) => i.fate === "migrate" || i.fate === "unfiled" || i.fate === "skipped").map((i) => (i.fate === "skipped" ? `- \`${i.file.rel}\` -> skipped (${i.reason})` : `- \`${i.file.rel}\` -> \`${i.dest}\`${i.fate === "unfiled" ? ` (${i.reason})` : ""}`));
   const counts = countItems(plan.items);
+  const changed = plan.items.filter((i) => i.changed).map((i) => `changed since an earlier run: \`${i.file.rel}\` -> \`${i.dest}\``);
+  const oldRule = plan.items.filter((i) => i.oldRule).map((i) => `matched by path alone, no hash recorded: \`${i.file.rel}\``);
+  const extra = [...changed, ...oldRule];
   const text = [
     `# Migration ${today}`,
     "",
     `source: ${plan.source.display}`,
+    `source-root: ${plan.source.root}`,
     `label: ${plan.label}`,
     `area: ${plan.area}`,
     totalsLine(counts),
@@ -61,6 +65,7 @@ export function applyPlan(paths: Paths, plan: Plan, today: string): Applied {
     "",
     ...rows,
     "",
+    ...(extra.length > 0 ? [...extra, ""] : []),
   ].join("\n");
   const log = writeLog(paths, today, text);
   if (unfiled.length > 0) writeBrief(paths, plan.label);

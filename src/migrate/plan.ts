@@ -6,7 +6,7 @@ import { capitalise, MAX_NAME, validateNote } from "../core/schema.js";
 import { FOLDER_KIND, listNotes, type KindFolder } from "../core/store.js";
 import { aliasesOf, loadRegisters, type Register } from "../core/topics.js";
 import { readLogs } from "./log.js";
-import type { Source, SourceFile } from "./source.js";
+import { hashOf, type Source, type SourceFile } from "./source.js";
 import { cutAtHyphen, cutAtWord, demoteHeadings, deriveSummary, firstHeading, isoDate, rewriteLinks, slugify } from "./text.js";
 
 export const SESSION_CONSTANT = "migration-from-superbrain-0.x";
@@ -48,6 +48,8 @@ export interface Item {
   note?: NewNote;
   rename?: string;
   collision?: string;
+  changed?: string;
+  oldRule?: boolean;
 }
 
 export interface Plan {
@@ -116,20 +118,34 @@ export function planMigration(opts: PlanOptions): Plan {
   const label = source.legacy ? "superbrain-0.x" : `folder:${path.basename(source.root)}`;
   const register = loadRegisters(paths, [area]).get(area);
   const logs = readLogs(paths);
-  const handled = new Set<string>();
-  for (const row of logs.rows) if (row.source === source.display && !row.dest.startsWith("skipped")) handled.add(row.src);
+  const sameSourceLogged = logs.rows.some((r) => r.source === source.display && r.label === label);
+  const hashed = new Map<string, Set<string>>();
+  const unhashed = new Set<string>();
   for (const n of listNotes(paths.store)) {
     try {
       const d = parseNote(fs.readFileSync(n.abs, "utf8")).data;
-      if (d.migrated_from === label && typeof d.migrated_path === "string") handled.add(d.migrated_path);
+      if (d.migrated_from !== label || typeof d.migrated_path !== "string") continue;
+      if (typeof d.migrated_source === "string" && typeof d.migrated_hash === "string") {
+        if (d.migrated_source === source.root) hashed.set(d.migrated_path, (hashed.get(d.migrated_path) ?? new Set()).add(d.migrated_hash));
+      } else if (d.migrated_source === undefined && sameSourceLogged) {
+        unhashed.add(d.migrated_path);
+      }
     } catch {
       continue;
     }
   }
+  const storedAs = (dest: string, hash: string): boolean => {
+    try {
+      return hashOf(fs.readFileSync(path.join(paths.store, dest))) === hash;
+    } catch {
+      return false;
+    }
+  };
 
   const items: Item[] = [];
   const candidates: Candidate[] = [];
   const used = new Map<string, string>();
+  const unfiledOf = new Map<Item, string>();
   const take = (folder: string, name: string): boolean => used.has(`${folder}/${name}`) || fs.existsSync(path.join(paths.store, folder, `${name}.md`));
 
   for (const file of source.files) {
@@ -143,12 +159,29 @@ export function planMigration(opts: PlanOptions): Plan {
       Object.assign(item, { fate: "skipped", reason: "the file could not be read" });
       continue;
     }
-    const unfiledDest = `${UNFILED_DIR}/${file.rel}`;
-    if (handled.has(file.rel) || fs.existsSync(path.join(paths.store, unfiledDest))) {
-      Object.assign(item, { fate: "already", dest: unfiledDest });
+    const hash = file.hash!;
+    const known = hashed.get(file.rel);
+    if (known?.has(hash)) {
+      Object.assign(item, { fate: "already", dest: `${UNFILED_DIR}/${file.rel}` });
       continue;
     }
+    if (known) item.changed = "its content differs from what an earlier run migrated from this source";
+    else if (unhashed.has(file.rel)) {
+      Object.assign(item, { fate: "already", dest: `${UNFILED_DIR}/${file.rel}`, oldRule: true });
+      continue;
+    }
+    const plainDest = `${UNFILED_DIR}/${file.rel}`;
+    const ext = path.posix.extname(file.rel);
+    const taggedDest = `${UNFILED_DIR}/${file.rel.slice(0, file.rel.length - ext.length)}-${hash.slice(0, 8)}${ext}`;
+    const copied = [plainDest, taggedDest].find((d) => storedAs(d, hash));
+    if (copied) {
+      Object.assign(item, { fate: "already", dest: copied });
+      continue;
+    }
+    const unfiledDest = fs.existsSync(path.join(paths.store, plainDest)) ? taggedDest : plainDest;
+    if (unfiledDest === taggedDest) item.collision = `${plainDest} is taken by a different file; copied to ${taggedDest} instead`;
     item.dest = unfiledDest;
+    unfiledOf.set(item, unfiledDest);
     const note = parseNote(file.text);
     if (note.hasFrontMatter && !note.error) item.legacyType = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
     if (!source.legacy) {
@@ -198,7 +231,7 @@ export function planMigration(opts: PlanOptions): Plan {
       if (issue) {
         c.item.fate = "unfiled";
         c.item.reason = `it would not pass the repository lint (${issue.message})`;
-        c.item.dest = `${UNFILED_DIR}/${c.item.file.rel}`;
+        c.item.dest = unfiledOf.get(c.item);
         c.item.note = undefined;
         c.item.rename = undefined;
         c.item.collision = undefined;
@@ -314,6 +347,8 @@ function render(c: Candidate, opts: PlanOptions, label: string, resolve: (target
   if (c.status === "archived") fields.archive_reason = statusFor(c.folder, c.rawStatus, false).archiveReason;
   fields.migrated_from = label;
   fields.migrated_path = c.item.file.rel;
+  fields.migrated_source = opts.source.root;
+  fields.migrated_hash = c.item.file.hash;
   if (c.rawStatus !== undefined && c.rawStatus !== c.status) fields.legacy_status = c.rawStatus;
   if (c.supersededRaw !== undefined && !flexible) fields.legacy_superseded_by = c.supersededRaw;
   if (c.data.project !== undefined && (c.rawProject === undefined || slugify(c.rawProject) !== c.rawProject)) fields.legacy_project = c.data.project;
