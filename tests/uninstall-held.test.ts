@@ -85,3 +85,28 @@ describe("uninstall backups folder", () => {
     expect(fs.existsSync(path.join(backups, "mine.txt"))).toBe(true);
   });
 });
+
+describe("uninstall of files several harnesses write into", () => {
+  it("gives the user's own project files back byte for byte without calling them edited", async () => {
+    const project = path.join(sb.root, "project");
+    const own: Record<string, string> = {
+      "AGENTS.md": "# mine\n",
+      ".codex/hooks.json": '{"hooks":{}}',
+      ".claude/settings.json": '{"theme":"dark"}',
+      ".agents/hooks.json": "{}",
+      ".cursor/hooks.json": "{}",
+    };
+    for (const [rel, text] of Object.entries(own)) {
+      fs.mkdirSync(path.dirname(path.join(project, rel)), { recursive: true });
+      fs.writeFileSync(path.join(project, rel), text);
+    }
+    expect((await cli(sb, ["install", "--all"], { cwd: project })).code).toBe(0);
+    expect((await cli(sb, ["install", "--all", "--scope", "project"], { cwd: project })).code).toBe(0);
+    expect(fs.readFileSync(path.join(project, "AGENTS.md"), "utf8")).not.toBe(own["AGENTS.md"]);
+    const user = await cli(sb, ["uninstall"], { cwd: project });
+    const r = await cli(sb, ["uninstall", "--scope", "project"], { cwd: project });
+    expect(r.code).toBe(0);
+    expect(user.err + r.err).not.toContain("edited since install");
+    for (const [rel, text] of Object.entries(own)) expect(fs.readFileSync(path.join(project, rel), "utf8"), rel).toBe(text);
+  });
+});

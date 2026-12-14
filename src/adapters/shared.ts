@@ -174,6 +174,7 @@ function giveBack(
     fs.rmSync(file);
     return "removed";
   }
+  if (text === current.toString("utf8")) return "absent";
   rewrite(file, text);
   ctx.err(`superbrain: ${file} was edited since install and was cleaned in place: only SuperBrain's entries were removed, the rest is as it was.\n`);
   return "cleaned";
