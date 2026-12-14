@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { adapters } from "../src/adapters/index.js";
+import { commands } from "../src/commands/index.js";
 
 const read = (name: string) => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
 
@@ -24,5 +26,18 @@ describe("the CI workflow", () => {
 
   it("keeps the first job's name, which branch protection requires", () => {
     expect(ci).toContain("name: typecheck • build • test");
+  });
+});
+
+describe("CHANGELOG.md", () => {
+  const entry = read("CHANGELOG.md").split(/^### /m).find((s) => s.startsWith("1.0.0-alpha.0"))!;
+
+  it("names every command of the first 1.0 entry", () => {
+    for (const c of commands) expect(entry, c.name).toContain(`\`${c.name}\``);
+  });
+
+  it("names all seven adapters", () => {
+    expect(adapters).toHaveLength(7);
+    for (const a of adapters) expect(entry, a.id).toContain(`\`${a.id}\``);
   });
 });
