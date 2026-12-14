@@ -18,10 +18,20 @@ async function readStdin(waitMs?: number): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-process.exitCode = await run(process.argv.slice(2), {
+let readerGone = false;
+process.stdout.on("error", (e: NodeJS.ErrnoException) => {
+  if (e.code !== "EPIPE") throw e;
+  readerGone = true;
+});
+
+const code = await run(process.argv.slice(2), {
   env: process.env,
   cwd: process.cwd(),
   stdin: readStdin,
   out: (s) => process.stdout.write(s),
   err: (s) => process.stderr.write(s),
+});
+process.exitCode = code;
+process.on("exit", () => {
+  if (readerGone) process.exitCode = 0;
 });
