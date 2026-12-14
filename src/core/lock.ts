@@ -56,7 +56,7 @@ function breakStale(dir: string, staleMs: number): void {
   }
 }
 
-export function withLock<T>(dir: string, fn: () => T, opts: LockOptions = {}): T {
+function acquire(dir: string, opts: LockOptions): () => void {
   const timeoutMs = opts.timeoutMs ?? 10_000;
   const staleMs = opts.staleMs ?? 60_000;
   fs.mkdirSync(path.dirname(dir), { recursive: true });
@@ -75,10 +75,30 @@ export function withLock<T>(dir: string, fn: () => T, opts: LockOptions = {}): T
       sleep(5);
     }
   }
+  const release = () => fs.rmSync(dir, { recursive: true, force: true });
   try {
     fs.writeFileSync(path.join(dir, "pid"), String(process.pid));
+  } catch (e) {
+    release();
+    throw e;
+  }
+  return release;
+}
+
+export function withLock<T>(dir: string, fn: () => T, opts: LockOptions = {}): T {
+  const release = acquire(dir, opts);
+  try {
     return fn();
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    release();
+  }
+}
+
+export async function withLockAsync<T>(dir: string, fn: () => Promise<T>, opts: LockOptions = {}): Promise<T> {
+  const release = acquire(dir, opts);
+  try {
+    return await fn();
+  } finally {
+    release();
   }
 }

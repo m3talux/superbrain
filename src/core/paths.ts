@@ -15,6 +15,7 @@ export interface Paths {
   binDir: string;
   shim: string;
   installed: string;
+  installLock: string;
 }
 
 export interface HomeConfig {
@@ -67,6 +68,7 @@ export function resolvePaths(env: NodeJS.ProcessEnv = process.env): Paths {
     binDir,
     shim: path.join(binDir, "superbrain"),
     installed: path.join(home, "installed.json"),
+    installLock: path.join(home, "install.lock"),
   };
 }
 
