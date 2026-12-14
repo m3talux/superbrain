@@ -1,11 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { adapters, findAdapter } from "../adapters/index.js";
+import {
+  fillPlaceholders,
+  howToCallWithoutSubagents,
+  readCharter,
+  readInstruction,
+  writeManagedFile,
+} from "../adapters/shared.js";
 import type { Adapter, AdapterContext, Scope } from "../adapters/types.js";
 import { atomicWrite } from "../core/atomic.js";
 import { contentDir, packageRoot } from "../core/content.js";
 import { recordEntry } from "../core/manifest.js";
-import { readStoreConfig } from "../core/paths.js";
+import { readStoreConfig, type Paths } from "../core/paths.js";
 import { VERSION } from "../core/version.js";
 import { fileURLToPath } from "node:url";
 import { init } from "./init.js";
@@ -53,6 +60,23 @@ function installCore(ctx: CommandContext): void {
   recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.shim });
 }
 
+function orchestratorFile(p: Paths): string {
+  return path.join(p.home, "instructions", "for-orchestrators.md");
+}
+
+function orchestratorCharterFile(p: Paths): string {
+  return path.join(p.home, "instructions", "librarian-charter.md");
+}
+
+function installOrchestratorText(ctx: AdapterContext): string {
+  const charterPath = orchestratorCharterFile(ctx.paths);
+  const charter = fillPlaceholders(readCharter(ctx.env), ctx, { charterPath, howToCallLibrarian: howToCallWithoutSubagents(charterPath) });
+  const file = orchestratorFile(ctx.paths);
+  writeManagedFile(ctx, HARNESS_CORE, charterPath, charter);
+  writeManagedFile(ctx, HARNESS_CORE, file, fillPlaceholders(readInstruction(ctx.env, "for-orchestrators"), ctx, { charterPath }));
+  return file;
+}
+
 export interface InstallOptions {
   scope: Scope;
   dryRun: boolean;
@@ -70,7 +94,7 @@ export async function installWith(ctx: CommandContext, selected: Adapter[], opts
     err: ctx.err,
   };
   if (opts.dryRun) {
-    ctx.out(`would copy the app to ${ctx.paths.appFile}\nwould write the shim ${ctx.paths.shim}\n`);
+    ctx.out(`would copy the app to ${ctx.paths.appFile}\nwould write the shim ${ctx.paths.shim}\nwould write the orchestrator text ${orchestratorFile(ctx.paths)}\n`);
     if (!readStoreConfig(ctx.paths)) ctx.out(`would create the store at ${ctx.paths.store}\n`);
     for (const a of selected) {
       const plan = a.plan(adapterCtx);
@@ -88,6 +112,8 @@ export async function installWith(ctx: CommandContext, selected: Adapter[], opts
   }
   installCore(ctx);
   ctx.out(`app installed at ${ctx.paths.appFile}\nshim at ${ctx.paths.shim}\n`);
+  const orchestrator = installOrchestratorText({ ...adapterCtx, scope: "user" });
+  ctx.out(`for an orchestrator of your own, paste ${orchestrator} into its instructions\n`);
 
   let code = 0;
   if (selected.length === 0) ctx.out("no supported harness detected; name one with --harness <name>, or use --harness generic for any other harness\n");

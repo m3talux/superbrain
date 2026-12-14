@@ -18,8 +18,9 @@ placeholders below. The CLI and the adapters live in `src/`; nothing in this fol
 - `instructions/driving-contract.md`: the block installed between markers into the host's always-loaded instruction
   file (`CLAUDE.md`, `AGENTS.md` and the like) when there is no orchestrator. It is read on every turn, so keep it short;
   every line added costs every user on every turn.
-- `instructions/for-orchestrators.md`: the same contract as a section a user pastes into their own orchestrator's
-  instructions.
+- `instructions/for-orchestrators.md`: the same contract as a section for a user's own orchestrator. The file here is
+  a template: `superbrain install` writes it with every placeholder filled to `<SuperBrain home>/instructions/for-orchestrators.md`
+  (and the charter it names to `<SuperBrain home>/instructions/librarian-charter.md`), and the user pastes that installed file.
 
 The charter holds rules that apply to every job; a skill holds one job's procedure; a README holds one kind's shape. A
 rule belongs in exactly one of them. When a skill needs a charter rule, it names the charter's section instead of
@@ -35,7 +36,7 @@ is added to this list in the same change.
 |---|---|---|
 | `{{SUPERBRAIN_BIN}}` | the absolute path of the installed shim, `~/.superbrain/bin/superbrain` expanded | charter, skills, instructions |
 | `{{STORE_PATH}}` | the absolute path of the store | charter, skills, instructions |
-| `{{CHARTER_PATH}}` | the absolute path where the adapter installed the charter (the agent file, or the charter file itself) | skills, for-orchestrators |
+| `{{CHARTER_PATH}}` | the absolute path where the adapter installed the charter (the agent file, or the charter file itself); for the orchestrator text, the charter file `install` writes | skills, for-orchestrators |
 | `{{HOW_TO_CALL_LIBRARIAN}}` | one of the two texts below, chosen by the adapter | driving-contract |
 
 ### Filling `{{HOW_TO_CALL_LIBRARIAN}}`
