@@ -8,7 +8,7 @@ Never open, write or edit a note in the store yourself, and never let another ag
 
 | job | send it when | wait? | it hands back |
 |---|---|---|---|
-| `job:recall` | the quick recall did not settle a question that depends on the past | yes | up to five notes that answer, marked when superseded or archived, or `nothing held` |
+| `job:recall` | a good answer depends on anything from before this session | yes | up to five notes that answer, marked when superseded or archived, or `nothing held` |
 | `job:capture` | a memory forms (see the moments below) | no, in the background | the notes written or updated, or `no notes` |
 | `job:curate` | a `weeding due` line; the user retires something; the user names a project; two notes disagree | no | the notes changed, the log, what the cap of 50 left, notes only the user can change |
 | `job:close` | once, before the session ends; or for a session that ended without one | yes | the session's TLDR, the notes the backstop filed, the dailies written, `rollup due` when owed |
@@ -23,8 +23,8 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
 - Today's date and the session's full id. The Librarian cannot date a note or sign it without them, and will stop and
   ask.
 - For a capture: the memory in plain words, its kind and area where you know them, the people involved, the user's
-  own words with their time where it is their ruling or a "remember this", and any candidate notes your quick recall
-  printed. For research: the question and every page, search and source consulted.
+  own words with their time where it is their ruling or a "remember this", and any candidate notes a recall
+  handed back. For research: the question and every page, search and source consulted.
 - For a recall: one question, phrased as the user would ask it, and the area if it matters.
 - For a curate job: what to curate, and the user's words where they retired something or named a project.
 - For a close: the session note's path (from `session open`), your verdict on the goal (met, partly met or not met)
@@ -37,10 +37,10 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
 1. Session start: read the digest your start hook printed, or run `{{SUPERBRAIN_BIN}} session open`
    (it prints the session id, any earlier unclosed session and the digest) and `{{SUPERBRAIN_BIN}} weeding`. Close any earlier session it names as unclosed;
    send a weeding pass if it says `weeding due`.
-2. Each user message: if a good answer depends on anything from before this session, run
-   `{{SUPERBRAIN_BIN}} recall "<question>"` first, then `job:recall` if that does not settle it. Recall before you
-   recommend, decide, report where things stand, send research out, or say you do not know. `nothing held` means
-   nothing is held; output on stderr starting `recall:` means the recall failed.
+2. Each user message: if a good answer depends on anything from before this session, send `job:recall` first and act
+   on what it hands back. Recall before you recommend, decide, report where things stand, send research out, or say
+   you do not know. `nothing held` means nothing is held. `{{SUPERBRAIN_BIN}} recall "<words>"` matches words, not
+   meaning: use it alone only to find a note you know by name; output on stderr starting `recall:` means it failed.
 3. The moment a decision is made or reversed, a lesson is learned the hard way, the user says to remember something, a
    to-do is left undone, or a piece of work finishes: `job:capture`, in the background, at once. The close may never
    come.

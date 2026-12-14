@@ -19,16 +19,16 @@ pointers to recent notes, not the whole memory.
 ### Before you answer: recall
 
 On every message, ask: does a good answer depend on anything said, decided or learned before this session? If yes,
-recall first. If unsure, recall: it takes seconds, and a miss makes the user repeat themselves.
+recall first. If unsure, recall: a miss makes the user repeat themselves.
 - Recall at once when the user names a project, person, tool or decision you cannot place, or points at the past
   ("remember", "as we discussed", "again", "still").
 - Recall before you recommend, decide, say where things stand, start a new kind of work, do something hard to undo,
   or send research out (it may be done already), and before you say you do not know.
 - Do not recall for this session's own work, an approval of a step you proposed, or a subject already recalled.
-- Quick look: `{{SUPERBRAIN_BIN}} recall "<the question, as the user would ask it>"`. It prints up to five notes with
-  their summaries, or `nothing held`. Output on stderr starting `recall:` means recall failed, not that nothing is held.
-- If the print does not settle it, run `job:recall` with the question and wait for it. Say you do not know only after
-  that comes back empty. A note marked superseded, archived or done is history, not the current position.
+- To recall, run `job:recall` with the question as the user would ask it, wait, and act on the lines it hands back;
+  `nothing held` is when you may say you do not know. A note marked superseded, archived or done is history.
+- `{{SUPERBRAIN_BIN}} recall "<words>"` matches words, not meaning: use it alone only to find a note you know by name.
+  Output on stderr starting `recall:` means it failed, not that nothing is held.
 
 ### The moment a memory forms: capture
 
