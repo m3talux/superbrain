@@ -25,6 +25,7 @@ function roots(scope: Scope) {
   const base = scope === "user" ? path.join(sb.userHome, ".config", "opencode") : path.join(sb.root, "proj", ".opencode");
   return {
     agent: path.join(base, "agents", "librarian.md"),
+    plugin: path.join(base, "plugins", "superbrain.js"),
     skills: scope === "user" ? path.join(base, "skills") : path.join(sb.root, "proj", ".agents", "skills"),
     instructions: scope === "user" ? path.join(base, "AGENTS.md") : path.join(sb.root, "proj", "AGENTS.md"),
   };
@@ -63,7 +64,13 @@ describe("opencode adapter", () => {
         const instr = fs.readFileSync(r.instructions, "utf8");
         expect(instr).toContain("<!-- superbrain:start -->");
         expect(instr).not.toMatch(/\{\{/);
-        expect(instr).toContain("`librarian` subagent by name");
+        expect(instr).toContain('Use the librarian subagent to run job:capture');
+        expect(instr).not.toContain("by name");
+        const plugin = fs.readFileSync(r.plugin, "utf8");
+        expect(plugin).toContain('import { Plugin } from "@opencode/plugin"');
+        expect(plugin).toContain(JSON.stringify(c.paths.shim));
+        expect(plugin).toContain('"session", "open"');
+        expect(plugin).not.toContain("execute.before");
         expect(instr).toContain(c.paths.shim);
       });
 
@@ -106,7 +113,17 @@ describe("opencode adapter", () => {
         opencode.uninstall(ctx(scope));
         expect(fs.readFileSync(r.instructions, "utf8")).toBe(mine);
         expect(fs.existsSync(r.agent)).toBe(false);
+        expect(fs.existsSync(r.plugin)).toBe(false);
         expect(tree(r.skills)).toEqual([]);
+      });
+
+      it("uninstall leaves the user's own plugins in the folder", () => {
+        const r = roots(scope);
+        fs.mkdirSync(path.dirname(r.plugin), { recursive: true });
+        fs.writeFileSync(path.join(path.dirname(r.plugin), "mine.js"), "// mine\n");
+        opencode.install(ctx(scope));
+        opencode.uninstall(ctx(scope));
+        expect(tree(path.dirname(r.plugin))).toEqual(["mine.js"]);
       });
 
       it("uninstall removes an instruction file the installer created", () => {
@@ -116,6 +133,21 @@ describe("opencode adapter", () => {
       });
     });
   }
+
+  it("keeps the agent file's front matter to the documented keys", () => {
+    opencode.install(ctx("user"));
+    const agent = fs.readFileSync(roots("user").agent, "utf8");
+    const front = agent.split("---\n")[1];
+    expect(front.split("\n").filter(Boolean).map((l) => l.split(":")[0])).toEqual(["description", "mode"]);
+    expect(front).not.toMatch(/^tools:/m);
+  });
+
+  it("notes what the plugin does and that no pre-write gate or finalise hook is installed", () => {
+    const notes = opencode.plan(ctx("user", true)).notes.join("\n");
+    expect(notes).toContain("session open");
+    expect(notes).toContain("no pre-write gate");
+    expect(notes).toContain("finalise");
+  });
 
   it("refuses to overwrite an agent file the user wrote", () => {
     const r = roots("user");
