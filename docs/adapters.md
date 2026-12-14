@@ -66,6 +66,9 @@ tests see everything an adapter says.
 - `fillPlaceholders(text, ctx, values)` fills `{{SUPERBRAIN_BIN}}` (the absolute shim path), `{{STORE_PATH}}`,
   `{{CHARTER_PATH}}` and `{{HOW_TO_CALL_LIBRARIAN}}`. Pass `charterPath` and `howToCallLibrarian` in `values`. It throws
   when a placeholder is left unfilled, so nothing ships with a stray `{{...}}`.
+  Values go in as text (a replacement function), so `$&` in a path is safe. A path with a character outside letters,
+  digits and `_ . / - ~` is filled as a single-quoted shell word for `{{SUPERBRAIN_BIN}}`, and for the other two only
+  inside a code span that holds a command; a plain path is filled as it is.
   `howToCallWithoutSubagents(charterPath)` gives the text for a harness with no subagents.
 
 `content/README.md` lists the placeholders and what each is filled with.
