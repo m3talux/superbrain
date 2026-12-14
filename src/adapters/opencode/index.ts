@@ -15,7 +15,7 @@ import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 const ID = "opencode";
 
 const DESCRIPTION =
-  "The Librarian: keeps the user's long-term memory store. Call it by name to recall from the store, capture what a session learned, curate, close a session or roll up. It alone writes in the store.";
+  "The Librarian keeps the user's long-term memory store. Call it by name to recall from the store, capture what a session learned, curate, close a session or roll up. It alone writes in the store.";
 
 const HOW_TO_CALL =
   "Call the `librarian` subagent by name (do not wait for it to be chosen from its description) and give it a brief naming the job, such as `job:capture`, with today's date and the session id. Do not work in the store yourself.";

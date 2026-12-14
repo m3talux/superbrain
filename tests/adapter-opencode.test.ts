@@ -52,6 +52,7 @@ describe("opencode adapter", () => {
         const r = roots(scope);
         const agent = fs.readFileSync(r.agent, "utf8");
         expect(agent).toMatch(/^---\ndescription: .+\nmode: subagent\n---\n/);
+        expect(agent.split("\n")[1].slice("description: ".length)).not.toMatch(/: |#/);
         expect(agent).toContain("The Librarian");
         expect(agent).not.toMatch(/\{\{/);
         for (const s of SKILLS) {
