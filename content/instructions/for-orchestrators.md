@@ -46,7 +46,8 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
    to-do is left undone, or a piece of work finishes: `job:capture`, in the background, at once. The close may never
    come.
 4. Each time a helper agent returns from web research: `job:capture` with what it consulted.
-5. The user has to remind you of something the memory held: `job:capture` saying so, so the miss is logged.
+5. The user has to remind you of something: `job:recall` with `missed: <what they said>`, so the miss is logged; if
+   it logs `not found`, `job:capture` the memory.
 6. Before the session ends: `job:close`, and wait. Say it is closed only when
    `{{SUPERBRAIN_BIN}} session close-check --id <the session id>` passes.
 7. After every Librarian job, unless a hook does it: `{{SUPERBRAIN_BIN}} finalise`.

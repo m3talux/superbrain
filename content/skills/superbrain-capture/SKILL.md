@@ -86,13 +86,6 @@ Each folder's README has the template; these are the points a capture most often
 - No capture writes a daily, a session note's sections or a project note. The close writes the first two; a project
   note changes only through the curate job, on the user's word.
 
-## A recall miss
-
-When the brief says the user had to remind the agent of something the store already held, append one line to
-`.machine/meta/recall-misses.md` (create it with the title `# Recall misses` when absent):
-`- <date> | <what the user had to say again> | <the note that held it, or not found>`. This log is how the user learns
-where recall falls short; it is not a note and needs no front matter.
-
 ## Finish
 
 If you wrote anything, run `{{SUPERBRAIN_BIN}} finalise` and deal with what it reports, as the charter's The checks
