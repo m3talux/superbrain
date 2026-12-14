@@ -11,7 +11,7 @@ today's date and the session id. The Librarian cannot know either unless you giv
 
 If a start hook already printed a SuperBrain digest above, use it. Otherwise run these yourself before your first
 answer: `{{SUPERBRAIN_BIN}} digest`, `{{SUPERBRAIN_BIN}} session open`, `{{SUPERBRAIN_BIN}} weeding`. Keep the session
-id it gives you. The digest is a list of pointers to recent notes, not the whole memory.
+id that the hook or `session open` gives you. The digest is a list of pointers to recent notes, not the whole memory.
 - If it names an earlier session that ended without its close, run `job:close` for it with `recovering: <its id>`.
 - If it says `weeding due`, run `job:curate` for a weeding pass, in the background.
 

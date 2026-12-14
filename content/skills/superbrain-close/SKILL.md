@@ -31,14 +31,15 @@ made it, in the strength they gave it: "I could not prove it" is never written a
 ## Procedure
 
 1. Read the digest whole before you write anything. Then read the session note, the notes it lists, and the day's
-   daily, and nothing else.
+   daily. Read nothing else beyond the candidates the backstop below needs to dedupe against.
 2. Judge the area on what the session did, not where it was opened. A session touching two areas takes the narrowest
    (the charter's Areas). Every daily you write below is written under that area.
 3. The backstop. Check the decisions, the things that went wrong, and the user's quoted words in the digest against the
    notes already written. File any decision, lesson, to-do or research that is missing, in the capture skill's shapes
    and under its bar. A note counts as filed only once you have read it on disk; a link in a report is not the note.
    Memories should have been captured when they formed; this step catches what slipped through, so the session note
-   never links a note that does not exist.
+   never links a note that does not exist. In a recovery, every note you file from that conversation carries the recovered
+   session's id in `session`.
 4. The session note. If no note exists at the path (the session was never opened), create it in `sessions/` from the
    folder's template, named from the session's label, with `outcome: open`. Then write each section whole from the
    digest, one edit each, in the shape the `sessions/` README gives. The session note says what the session did and
@@ -70,7 +71,8 @@ made it, in the strength they gave it: "I could not prove it" is never written a
 ## Finish
 
 Run `{{SUPERBRAIN_BIN}} finalise` and deal with what it reports, as the charter's The checks says. Then run
-`{{SUPERBRAIN_BIN}} session close-check --id <session id>` and report its result. If you cannot run commands, say in
+`{{SUPERBRAIN_BIN}} session close-check --id <id>` and report its result, `<id>` being the closed session's id (the
+`recovering:` id in a recovery). If you cannot run commands, say in
 your hand-back that both are owed.
 
 ## Hand back
