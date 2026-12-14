@@ -114,17 +114,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path25) {
-      const ctrl = callVisitor(key, node, visitor, path25);
+    function visit_(key, node, visitor, path31) {
+      const ctrl = callVisitor(key, node, visitor, path31);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path25, ctrl);
-        return visit_(key, ctrl, visitor, path25);
+        replaceNode(key, path31, ctrl);
+        return visit_(key, ctrl, visitor, path31);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path25 = Object.freeze(path25.concat(node));
+          path31 = Object.freeze(path31.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path25);
+            const ci = visit_(i, node.items[i], visitor, path31);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -135,13 +135,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path25 = Object.freeze(path25.concat(node));
-          const ck = visit_("key", node.key, visitor, path25);
+          path31 = Object.freeze(path31.concat(node));
+          const ck = visit_("key", node.key, visitor, path31);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path25);
+          const cv = visit_("value", node.value, visitor, path31);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -162,17 +162,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path25) {
-      const ctrl = await callVisitor(key, node, visitor, path25);
+    async function visitAsync_(key, node, visitor, path31) {
+      const ctrl = await callVisitor(key, node, visitor, path31);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path25, ctrl);
-        return visitAsync_(key, ctrl, visitor, path25);
+        replaceNode(key, path31, ctrl);
+        return visitAsync_(key, ctrl, visitor, path31);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path25 = Object.freeze(path25.concat(node));
+          path31 = Object.freeze(path31.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path25);
+            const ci = await visitAsync_(i, node.items[i], visitor, path31);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -183,13 +183,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path25 = Object.freeze(path25.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path25);
+          path31 = Object.freeze(path31.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path31);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path25);
+          const cv = await visitAsync_("value", node.value, visitor, path31);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -216,23 +216,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path25) {
+    function callVisitor(key, node, visitor, path31) {
       if (typeof visitor === "function")
-        return visitor(key, node, path25);
+        return visitor(key, node, path31);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path25);
+        return visitor.Map?.(key, node, path31);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path25);
+        return visitor.Seq?.(key, node, path31);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path25);
+        return visitor.Pair?.(key, node, path31);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path25);
+        return visitor.Scalar?.(key, node, path31);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path25);
+        return visitor.Alias?.(key, node, path31);
       return void 0;
     }
-    function replaceNode(key, path25, node) {
-      const parent = path25[path25.length - 1];
+    function replaceNode(key, path31, node) {
+      const parent = path31[path31.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -844,10 +844,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path25, value) {
+    function collectionFromPath(schema, path31, value) {
       let v = value;
-      for (let i = path25.length - 1; i >= 0; --i) {
-        const k = path25[i];
+      for (let i = path31.length - 1; i >= 0; --i) {
+        const k = path31[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -866,7 +866,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path25) => path25 == null || typeof path25 === "object" && !!path25[Symbol.iterator]().next().done;
+    var isEmptyPath = (path31) => path31 == null || typeof path31 === "object" && !!path31[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -896,11 +896,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path25, value) {
-        if (isEmptyPath(path25))
+      addIn(path31, value) {
+        if (isEmptyPath(path31))
           this.add(value);
         else {
-          const [key, ...rest] = path25;
+          const [key, ...rest] = path31;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -914,8 +914,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path25) {
-        const [key, ...rest] = path25;
+      deleteIn(path31) {
+        const [key, ...rest] = path31;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -929,8 +929,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path25, keepScalar) {
-        const [key, ...rest] = path25;
+      getIn(path31, keepScalar) {
+        const [key, ...rest] = path31;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -948,8 +948,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path25) {
-        const [key, ...rest] = path25;
+      hasIn(path31) {
+        const [key, ...rest] = path31;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -959,8 +959,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path25, value) {
-        const [key, ...rest] = path25;
+      setIn(path31, value) {
+        const [key, ...rest] = path31;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3475,9 +3475,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path25, value) {
+      addIn(path31, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path25, value);
+          this.contents.addIn(path31, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3552,14 +3552,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path25) {
-        if (Collection.isEmptyPath(path25)) {
+      deleteIn(path31) {
+        if (Collection.isEmptyPath(path31)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path25) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path31) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3574,10 +3574,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path25, keepScalar) {
-        if (Collection.isEmptyPath(path25))
+      getIn(path31, keepScalar) {
+        if (Collection.isEmptyPath(path31))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path25, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path31, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3588,10 +3588,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path25) {
-        if (Collection.isEmptyPath(path25))
+      hasIn(path31) {
+        if (Collection.isEmptyPath(path31))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path25) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path31) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3608,13 +3608,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path25, value) {
-        if (Collection.isEmptyPath(path25)) {
+      setIn(path31, value) {
+        if (Collection.isEmptyPath(path31)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path25), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path31), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path25, value);
+          this.contents.setIn(path31, value);
         }
       }
       /**
@@ -5575,9 +5575,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path25) => {
+    visit.itemAtPath = (cst, path31) => {
       let item = cst;
-      for (const [field, index] of path25) {
+      for (const [field, index] of path31) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5586,23 +5586,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path25) => {
-      const parent = visit.itemAtPath(cst, path25.slice(0, -1));
-      const field = path25[path25.length - 1][0];
+    visit.parentCollection = (cst, path31) => {
+      const parent = visit.itemAtPath(cst, path31.slice(0, -1));
+      const field = path31[path31.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path25, item, visitor) {
-      let ctrl = visitor(item, path25);
+    function _visit(path31, item, visitor) {
+      let ctrl = visitor(item, path31);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path25.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path31.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5613,10 +5613,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path25);
+            ctrl = ctrl(item, path31);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path25) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path31) : ctrl;
     }
     exports.visit = visit;
   }
@@ -6918,14 +6918,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs30 = this.flowScalar(this.type);
+              const fs35 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs30, sep: [] });
+                map.items.push({ start, key: fs35, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs30);
+                this.stack.push(fs35);
               } else {
-                Object.assign(it, { key: fs30, sep: [] });
+                Object.assign(it, { key: fs35, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7053,13 +7053,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs30 = this.flowScalar(this.type);
+              const fs35 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs30, sep: [] });
+                fc.items.push({ start: [], key: fs35, sep: [] });
               else if (it.sep)
-                this.stack.push(fs30);
+                this.stack.push(fs35);
               else
-                Object.assign(it, { key: fs30, sep: [] });
+                Object.assign(it, { key: fs35, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7847,18 +7847,18 @@ var isOurs = (c, hooksDir) => typeof c === "string" && HOOKS.some((h) => c === c
 function addHooks(settings, hooksDir) {
   const hooks = settings.hooks ??= {};
   for (const h of HOOKS) {
-    const groups = hooks[h.claudeEvent] ??= [];
+    const groups2 = hooks[h.claudeEvent] ??= [];
     const cmd = command(path4.join(hooksDir, `${ID}-${h.event}.mjs`));
-    if (groups.some((g) => g.hooks?.some((x) => x.command === cmd))) continue;
-    groups.push({ ...h.matcher ? { matcher: h.matcher } : {}, hooks: [{ type: "command", command: cmd }] });
+    if (groups2.some((g) => g.hooks?.some((x) => x.command === cmd))) continue;
+    groups2.push({ ...h.matcher ? { matcher: h.matcher } : {}, hooks: [{ type: "command", command: cmd }] });
   }
 }
 function stripHooks(settings, hooksDir) {
   const hooks = settings.hooks;
   if (!hooks || typeof hooks !== "object") return;
-  for (const [event, groups] of Object.entries(hooks)) {
-    if (!Array.isArray(groups)) continue;
-    const kept = groups.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => !isOurs(x.command, hooksDir)) } : g).filter((g, i) => !(Array.isArray(groups[i].hooks) && g.hooks?.length === 0));
+  for (const [event, groups2] of Object.entries(hooks)) {
+    if (!Array.isArray(groups2)) continue;
+    const kept = groups2.map((g) => Array.isArray(g.hooks) ? { ...g, hooks: g.hooks.filter((x) => !isOurs(x.command, hooksDir)) } : g).filter((g, i) => !(Array.isArray(groups2[i].hooks) && g.hooks?.length === 0));
     if (kept.length === 0) delete hooks[event];
     else hooks[event] = kept;
   }
@@ -8486,7 +8486,7 @@ var doctor = {
     }
     const { entries } = readManifest(p);
     if (entries.length === 0) ok("installed: nothing recorded");
-    const groups = /* @__PURE__ */ new Map();
+    const groups2 = /* @__PURE__ */ new Map();
     for (const e of entries) {
       if (!fs11.existsSync(e.path)) {
         fail(`installed (${e.harness}): ${e.path} is missing`);
@@ -8495,12 +8495,12 @@ var doctor = {
       }
       if (e.kind === "dir") continue;
       const key = e.scope ? `${e.harness} (${e.scope})` : e.harness;
-      const g = groups.get(key) ?? { files: 0, blocks: 0 };
+      const g = groups2.get(key) ?? { files: 0, blocks: 0 };
       if (e.kind === "file") g.files += 1;
       else g.blocks += 1;
-      groups.set(key, g);
+      groups2.set(key, g);
     }
-    for (const [key, g] of groups) ok(`installed ${key}: ${g.files} files${g.blocks > 0 ? `, ${g.blocks} marked block${g.blocks > 1 ? "s" : ""}` : ""}`);
+    for (const [key, g] of groups2) ok(`installed ${key}: ${g.files} files${g.blocks > 0 ? `, ${g.blocks} marked block${g.blocks > 1 ? "s" : ""}` : ""}`);
     for (const scope of ["user", "project"]) {
       const v1 = v1PluginEnabled({ scope, userHome: p.userHome, projectDir: ctx.cwd });
       if (v1.enabled) warn(`${V1_PLUGIN} (SuperBrain 1) is enabled in ${v1.file} (${scope} scope) beside SuperBrain 2, so both sets of hooks would run; disable the old plugin with /plugin`);
@@ -8729,6 +8729,14 @@ function highWater(p) {
     max = Math.max(max, idNumber(parseNote(fs15.readFileSync(n.abs, "utf8")).data.id));
   }
   return max;
+}
+function mintIds(p, count) {
+  return withLock(lockDir(p), () => {
+    const start = highWater(p);
+    atomicWrite(markFile(p), `${start + count}
+`);
+    return Array.from({ length: count }, (_, i) => `m-${start + i + 1}`);
+  });
 }
 function assignMissingIds(p) {
   return withLock(lockDir(p), () => {
@@ -9413,23 +9421,675 @@ var lint = {
 };
 
 // src/commands/migrate.ts
+import path27 from "node:path";
+
+// src/migrate/apply.ts
+import fs28 from "node:fs";
+import path25 from "node:path";
+
+// src/migrate/brief.ts
+import fs27 from "node:fs";
+import path24 from "node:path";
+
+// src/migrate/log.ts
+import fs25 from "node:fs";
+import path22 from "node:path";
+var ROW = /^- `(.+?)` -> (?:`(.+)`|(skipped.*))$/;
+function metaDir(p) {
+  return path22.join(p.machine, "meta");
+}
+function readLogs(p) {
+  const rows = [];
+  let names = [];
+  try {
+    names = fs25.readdirSync(metaDir(p)).filter((n) => /^migration-.*\.md$/.test(n));
+  } catch {
+    return { rows };
+  }
+  for (const n of names) {
+    let source = "";
+    let label2 = "";
+    for (const line of fs25.readFileSync(path22.join(metaDir(p), n), "utf8").split("\n")) {
+      if (line.startsWith("source: ")) source = line.slice(8);
+      else if (line.startsWith("label: ")) label2 = line.slice(7);
+      else {
+        const m = ROW.exec(line);
+        if (m) rows.push({ source, label: label2, src: m[1], dest: m[2] ?? m[3] });
+      }
+    }
+  }
+  return { rows };
+}
+function writeLog(p, today, text) {
+  let name = `migration-${today}.md`;
+  for (let n = 2; fs25.existsSync(path22.join(metaDir(p), name)); n++) name = `migration-${today}-${n}.md`;
+  atomicWrite(path22.join(metaDir(p), name), text);
+  return `.machine/meta/${name}`;
+}
+
+// src/migrate/plan.ts
+import fs26 from "node:fs";
+import path23 from "node:path";
+
+// src/migrate/text.ts
+function slugify(raw) {
+  return raw.toLowerCase().replace(/\.md$/, "").replace(/\d{4}-\d{2}-\d{2}/g, " ").replace(/(^|[^a-z0-9])m-\d+(?![a-z0-9])/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function cutAtHyphen(slug, max = MAX_NAME) {
+  if (slug.length <= max) return slug;
+  const cut = slug.slice(0, max);
+  const at = cut.lastIndexOf("-");
+  return (at > 0 ? cut.slice(0, at) : cut).replace(/-+$/, "");
+}
+function cutAtWord(text, max = MAX_SUMMARY) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return (at > 0 ? cut.slice(0, at) : cut).trimEnd();
+}
+function isoDate(value) {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(value ?? ""));
+  return m ? m[1] : void 0;
+}
+function* bodyLines(body) {
+  let fenced = false;
+  for (const line of body.split("\n")) {
+    if (/^```/.test(line)) {
+      yield { line, fenced: true };
+      fenced = !fenced;
+      continue;
+    }
+    yield { line, fenced };
+  }
+}
+function firstHeading(body) {
+  for (const { line, fenced } of bodyLines(body)) {
+    if (fenced) continue;
+    const m = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    if (m) return m[1];
+  }
+  return void 0;
+}
+function deriveSummary(body) {
+  const heading = firstHeading(body);
+  if (heading) return cutAtWord(heading);
+  const paragraph = [];
+  for (const { line, fenced } of bodyLines(body)) {
+    if (fenced) continue;
+    const t = line.trim();
+    if (t === "") {
+      if (paragraph.length > 0) break;
+      continue;
+    }
+    if (/^(---|\|)/.test(t)) continue;
+    paragraph.push(t.replace(/^(>|[-*+]|\d+\.)\s+/, ""));
+  }
+  const text = paragraph.join(" ");
+  if (text === "") return void 0;
+  const end = /[.!?](\s|$)/.exec(text);
+  return cutAtWord(end ? text.slice(0, end.index + 1) : text);
+}
+function demoteHeadings(body) {
+  return [...bodyLines(body)].map(({ line, fenced }) => {
+    if (fenced) return line;
+    const m = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    return m ? `**${m[1]}**` : line;
+  }).join("\n");
+}
+var WIKILINK = /\[\[([^\]|#\n]+)(#[^\]|\n]*)?(\|[^\]\n]*)?\]\]/g;
+function rewriteLinks(text, resolve) {
+  return text.replace(WIKILINK, (whole, target, anchor = "", alias = "") => {
+    const to = resolve(target.trim());
+    return to === void 0 ? whole : `[[${to}${anchor}${alias}]]`;
+  });
+}
+
+// src/migrate/plan.ts
+var SESSION_CONSTANT = "migration-from-superbrain-v1";
+var GENERAL_TOPIC = "migrated-notes";
+var UNFILED_DIR = ".machine/migration/unfiled";
+var KIND_OF_TYPE = {
+  project: "projects",
+  person: "people",
+  decision: "decisions",
+  lesson: "lessons",
+  daily: "daily",
+  session: "sessions"
+};
+var CONSUMED = /* @__PURE__ */ new Set(["type", "status", "created", "updated", "project", "superbrain", "superseded_by"]);
+var singleLine = (v) => typeof v === "string" && v.trim() !== "" && !v.includes("\n") ? v.trim() : void 0;
+function mtimeDate(abs) {
+  return fs26.statSync(abs).mtime.toISOString().slice(0, 10);
+}
+function sessionDate(stem2) {
+  const m = /-(\d{9,13})$/.exec(stem2);
+  if (!m) return void 0;
+  const n = Number(m[1]);
+  const d = new Date(m[1].length > 10 ? n : n * 1e3);
+  return Number.isNaN(d.getTime()) ? void 0 : d.toISOString().slice(0, 10);
+}
+function resolveTopic(register, slug) {
+  if (!register) return slug;
+  if (register.some((e) => e.slug === slug)) return slug;
+  return register.find((e) => aliasesOf(e).includes(slug))?.slug ?? slug;
+}
+function statusFor(folder, raw, superseded) {
+  const flexible = folder === "decisions" || folder === "lessons";
+  if (flexible && superseded) return { status: "superseded" };
+  if (flexible && raw === "archived") return { status: "archived", archiveReason: "archived in the earlier store" };
+  return { status: "active" };
+}
+function planMigration(opts) {
+  const { paths, source, area, today } = opts;
+  const label2 = source.v1 ? "superbrain-v1" : `folder:${path23.basename(source.root)}`;
+  const register = loadRegisters(paths, [area]).get(area);
+  const logs = readLogs(paths);
+  const handled = /* @__PURE__ */ new Set();
+  for (const row of logs.rows) if (row.source === source.display && !row.dest.startsWith("skipped")) handled.add(row.src);
+  for (const n of listNotes(paths.store)) {
+    try {
+      const d = parseNote(fs26.readFileSync(n.abs, "utf8")).data;
+      if (d.migrated_from === label2 && typeof d.migrated_path === "string") handled.add(d.migrated_path);
+    } catch {
+      continue;
+    }
+  }
+  const items = [];
+  const candidates = [];
+  const used = /* @__PURE__ */ new Map();
+  const take = (folder, name) => used.has(`${folder}/${name}`) || fs26.existsSync(path23.join(paths.store, folder, `${name}.md`));
+  for (const file of source.files) {
+    const item = { file, v1type: "(none)", fate: "unfiled" };
+    items.push(item);
+    if (file.trash) {
+      Object.assign(item, { fate: "skipped", v1type: "(trash)", reason: "soft-deleted in the earlier store" });
+      continue;
+    }
+    if (file.text === null) {
+      Object.assign(item, { fate: "skipped", reason: "the file could not be read" });
+      continue;
+    }
+    const unfiledDest = `${UNFILED_DIR}/${file.rel}`;
+    if (handled.has(file.rel) || fs26.existsSync(path23.join(paths.store, unfiledDest))) {
+      Object.assign(item, { fate: "already", dest: unfiledDest });
+      continue;
+    }
+    item.dest = unfiledDest;
+    const note = parseNote(file.text);
+    if (note.hasFrontMatter && !note.error) item.v1type = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
+    if (!source.v1) {
+      item.reason = "not a SuperBrain v1 vault, so every note is filed by judgement";
+      continue;
+    }
+    if (note.error) {
+      item.reason = `the front matter cannot be read (${note.error.split("\n")[0]})`;
+      continue;
+    }
+    const folder = KIND_OF_TYPE[item.v1type];
+    if (!folder) {
+      item.reason = item.v1type === "(none)" ? "no type" : `type "${item.v1type}" has no kind of the same meaning`;
+      continue;
+    }
+    const built = buildCandidate(item, folder, note.data, note.body, { paths, register, area, take });
+    if ("reason" in built) {
+      item.reason = built.reason;
+      continue;
+    }
+    candidates.push(built);
+    used.set(`${built.folder}/${built.name}`, file.rel);
+  }
+  const keyOf = (f) => f.rel.replace(/\.md$/, "");
+  const stems = /* @__PURE__ */ new Map();
+  for (const f of source.files) if (!f.trash) stems.set(path23.posix.basename(keyOf(f)), [...stems.get(path23.posix.basename(keyOf(f))) ?? [], keyOf(f)]);
+  let survivors = [...candidates];
+  let topics = [];
+  const existing = register ?? [];
+  for (; ; ) {
+    const names = new Map(survivors.map((c) => [keyOf(c.item.file), `${c.folder}/${c.name}`]));
+    const resolve = (target) => {
+      const t = target.replace(/\.md$/, "");
+      if (names.has(t)) return names.get(t);
+      const hits = stems.get(t);
+      return !t.includes("/") && hits?.length === 1 ? names.get(hits[0]) : void 0;
+    };
+    topics = collectTopics(survivors, existing, today, label2);
+    const registerNow = [...existing, ...topics.map((t) => ({ slug: t.slug, fields: { topic_type: t.type, status: "live" } }))];
+    const failed = [];
+    for (const c of survivors) {
+      c.item.note = render(c, opts, label2, resolve);
+      const text = stringifyNote(c.item.note.fields, c.item.note.body);
+      const issue = validateNote({ rel: `${c.folder}/${c.name}.md`, text, areas: opts.areas, registers: /* @__PURE__ */ new Map([[area, registerNow]]) }).find((i) => i.level === "error");
+      if (issue) {
+        c.item.fate = "unfiled";
+        c.item.reason = `it would not pass the repository lint (${issue.message})`;
+        c.item.dest = `${UNFILED_DIR}/${c.item.file.rel}`;
+        c.item.note = void 0;
+        c.item.rename = void 0;
+        c.item.collision = void 0;
+        failed.push(c);
+      }
+    }
+    if (failed.length === 0) break;
+    survivors = survivors.filter((c) => !failed.includes(c));
+  }
+  for (const c of survivors) {
+    c.item.fate = "migrate";
+    c.item.dest = `${c.folder}/${c.name}.md`;
+    c.item.rename = c.item.dest === c.item.file.rel ? void 0 : c.item.dest;
+  }
+  return { source, label: label2, area, items, topics };
+}
+function buildCandidate(item, folder, data, body, ctx) {
+  const rel = item.file.rel;
+  const stem2 = path23.posix.basename(rel, ".md");
+  const daily = folder === "daily";
+  const archive = folder === "projects" && (rel.startsWith("projects/_archive/") || /-\d{4}-q\d$/i.test(stem2));
+  const rawProject = Array.isArray(data.project) ? singleLine(data.project[0]) : singleLine(data.project);
+  const projectSlug = rawProject ? slugify(rawProject) : "";
+  let name;
+  if (daily) {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(stem2) ? stem2 : isoDate(data.created);
+    if (!day) return { reason: "its day cannot be told from its name or its created date" };
+    name = day;
+  } else {
+    let base = stem2;
+    if (folder === "sessions") base = slugify(firstHeading(body) ?? "") || stem2.replace(/-\d{9,13}$/, "");
+    name = cutAtHyphen(slugify(base)) || FOLDER_KIND[folder];
+  }
+  let collision;
+  if (ctx.take(folder, name)) {
+    if (daily) return { reason: `a daily for ${name} already exists` };
+    const wanted = `${folder}/${name}.md`;
+    const word = !archive && folder !== "projects" && projectSlug && !name.includes(projectSlug) ? projectSlug : "";
+    let next = word ? cutAtHyphen(`${name}-${word}`) : "";
+    for (let n = 2; !next || ctx.take(folder, next); n++) next = `${cutAtHyphen(name, MAX_NAME - String(n).length - 1)}-${n}`;
+    collision = `${wanted} is taken; named ${folder}/${next}.md instead`;
+    name = next;
+  }
+  item.collision = collision;
+  const fileDate = daily ? name : /^\d{4}-\d{2}-\d{2}/.test(stem2) ? stem2.slice(0, 10) : sessionDate(stem2);
+  const created = isoDate(data.created) ?? fileDate ?? mtimeDate(item.file.abs);
+  let updated = isoDate(data.updated) ?? created;
+  if (updated < created) updated = created;
+  const rawStatus = singleLine(data.status);
+  const supersededRaw = singleLine(data.superseded_by);
+  const session2 = folder === "sessions" ? singleLine(data.session) ?? SESSION_CONSTANT : SESSION_CONSTANT;
+  const summary = cutAtWord(singleLine(data.summary) ?? deriveSummary(body) ?? stem2.replace(/[-_]+/g, " "));
+  let topic = null;
+  if (folder === "projects") {
+    const slug = slugify(archive ? stem2.replace(/-\d{4}-q\d$/i, "") : stem2) || "project";
+    topic = { slug: resolveTopic(ctx.register, slug), reason: archive ? "the project this quarter's notes belong to, taken from the earlier store's file name" : "the project's own topic, made when the notes were migrated", projectNote: !archive };
+  } else if (!daily) {
+    if (projectSlug) topic = { slug: resolveTopic(ctx.register, projectSlug), reason: `the earlier store's project field named "${rawProject}"`, projectNote: false };
+    else if (folder !== "people") topic = { slug: GENERAL_TOPIC, reason: "the earlier note named no project, so it takes the general migration topic", projectNote: false };
+  }
+  const status = statusFor(folder, rawStatus, supersededRaw !== void 0).status;
+  return { item, folder, name, data, body, summary, created, updated, session: session2, status, rawStatus, rawProject, topic, supersededRaw, daily };
+}
+function collectTopics(survivors, existing, today, label2) {
+  const out = [];
+  for (const c of survivors) {
+    const t = c.topic;
+    if (!t || existing.some((e) => e.slug === t.slug) || out.some((o) => o.slug === t.slug)) continue;
+    const hub = survivors.find((s) => s.topic?.slug === t.slug && s.topic.projectNote);
+    const reason = `came from the migration of ${label2} on ${today}, run by the user`;
+    if (hub) out.push({ slug: t.slug, type: "project", hub: `projects/${hub.name}.md`, description: `The ${t.slug} project, brought in from an earlier store.`, reason });
+    else if (t.slug === GENERAL_TOPIC) out.push({ slug: t.slug, type: "general", description: "Notes brought in from an earlier store that named no project of their own.", reason });
+    else out.push({ slug: t.slug, type: "general", description: `Notes from an earlier store that named ${t.slug} as their project.`, reason });
+  }
+  return out;
+}
+function render(c, opts, label2, resolve) {
+  const link = (v) => typeof v === "string" ? rewriteLinks(v, resolve) : Array.isArray(v) ? v.map(link) : v;
+  const flexible = c.folder === "decisions" || c.folder === "lessons";
+  const fields = {
+    summary: c.summary,
+    kind: FOLDER_KIND[c.folder],
+    area: c.daily ? [opts.area] : opts.area
+  };
+  if (c.topic) {
+    fields.topics = [c.topic.slug];
+    fields.topic_reason = c.topic.reason;
+  }
+  fields.status = c.status;
+  fields.created = c.created;
+  fields.updated = c.updated;
+  if (!c.daily) fields.session = c.session;
+  if (c.status === "superseded" && c.supersededRaw) {
+    const target = c.supersededRaw.replace(/^\[\[|\]\]$/g, "").replace(/\.md$/, "");
+    fields.superseded_by = resolve(target) ? `${resolve(target)}.md` : c.supersededRaw;
+  }
+  if (c.status === "archived") fields.archive_reason = statusFor(c.folder, c.rawStatus, false).archiveReason;
+  fields.migrated_from = label2;
+  fields.migrated_path = c.item.file.rel;
+  if (c.rawStatus !== void 0 && c.rawStatus !== c.status) fields.v1_status = c.rawStatus;
+  if (c.supersededRaw !== void 0 && !flexible) fields.v1_superseded_by = c.supersededRaw;
+  if (c.data.project !== void 0 && (c.rawProject === void 0 || slugify(c.rawProject) !== c.rawProject)) fields.v1_project = c.data.project;
+  const used = new Set(CONSUMED);
+  if (c.folder === "sessions") used.add("session");
+  for (const [k, v] of Object.entries(c.data)) {
+    if (used.has(k)) continue;
+    if (k === "summary" && singleLine(v) !== void 0) continue;
+    fields[`v1_${k}`] = link(v);
+  }
+  const trimmed = c.body.replace(/^\s*\n/, "");
+  const body = c.daily ? `# ${c.name}
+
+## ${capitalise(opts.area)}
+
+${demoteHeadings(rewriteLinks(trimmed, resolve))}` : rewriteLinks(c.body, resolve);
+  return { fields, body: body.endsWith("\n") ? body : `${body}
+` };
+}
+
+// src/migrate/brief.ts
+function listUnfiled(root, dir, out) {
+  for (const e of fs27.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const abs = path24.join(dir, e.name);
+    if (e.isDirectory()) listUnfiled(root, abs, out);
+    else if (e.isFile()) out.push(path24.relative(root, abs).split(path24.sep).join("/"));
+  }
+}
+function writeBrief(paths, currentLabel) {
+  const root = path24.join(paths.store, UNFILED_DIR);
+  const files = [];
+  listUnfiled(root, root, files);
+  const labels = new Map(readLogs(paths).rows.map((r) => [r.dest, r.label]));
+  const lines = files.map((rel) => {
+    let type = "none";
+    if (rel.endsWith(".md")) {
+      const data = parseNote(fs27.readFileSync(path24.join(root, rel), "utf8")).data;
+      if (data.type !== void 0) type = String(data.type);
+    }
+    const label2 = labels.get(`${UNFILED_DIR}/${rel}`) ?? currentLabel;
+    return `- \`${rel}\` (earlier type: ${type}; migrated_from: ${label2})`;
+  });
+  const text = `# Filing brief: notes brought in from an earlier store
+
+job:curate
+
+\`superbrain migrate\` filed the notes it could file by rule. The files listed below it could not file by rule. They
+are copies in \`.machine/migration/unfiled/\`, under the folders they had before. Each one needs your judgement:
+which kind it is, which area, which topic, or that it is not worth keeping as a note.
+
+Hand this page to the Librarian as the brief, with today's date and the session id added.
+
+## What to do
+
+1. Read your charter, then the README of every kind folder you are about to write in, and the register of the area
+   you file into.
+2. Take the files below in order, at most 50 in one job. Name the rest in your hand-back.
+3. For each file, first look for a note in the store whose \`migrated_path\` is the file's path below. If there is
+   one, the file is already filed: go on to the next.
+4. Read the whole file. Decide what it is: a decision, a lesson, a project, a person, research, a to-do, or none of
+   these.
+   - A preference, a capture or a map is rarely one note. Split it into one note per memory, as the charter says.
+   - A file that holds nothing a later session would need (an index, an empty stub, a list of links) is not filed.
+   - A file that is not Markdown notes at all is not filed.
+5. For a memory worth keeping, follow the charter: dedupe against the catalogue first, then write the note in its
+   kind's folder, with the fields and the name that folder's README gives. Take its topic from the area's register.
+   The general topic \`migrated-notes\` is for a note that fits no other topic; do not add topics of your own to file
+   these notes.
+6. Every note you write from one of these files carries two extra fields after the base fields: \`migrated_from\`,
+   with the value given beside the file below, and \`migrated_path\`, with the file's path below. Copy both exactly.
+7. Do not edit, move or delete anything under \`.machine/migration/\`. The copies stay until the user is content.
+8. In your hand-back list each file you filed with the notes it became, and each file you did not file with one
+   line on why.
+
+## Files to file (${files.length})
+
+${lines.join("\n")}
+`;
+  atomicWrite(path24.join(paths.machine, "migration", "filing-brief.md"), text);
+}
+
+// src/migrate/report.ts
+var RULES = [
+  "area: the --area value, else the store's first area",
+  "summary: the note's own summary when it has one, else its first heading, else its first sentence, cut to 200 characters on a word boundary",
+  "topics: the earlier project field, as a topic; a project topic with the project's note as its hub when that note is migrated, else a general topic. A note with no project takes the general topic migrated-notes; people and dailies take none",
+  "session: the note's own session id when it has one, else migration-from-superbrain-v1",
+  "created and updated: the note's own dates, else the date in its file name, else the file's modification date",
+  "status: active stays; paused and done become active with the old value kept in v1_status; archived stays archived with an archive_reason for decisions and lessons, and becomes active with v1_status for the other kinds; a superseded_by makes a decision or lesson superseded",
+  "every other earlier field is kept as v1_<field>; nothing is dropped",
+  "names: no date and no id; a collision takes the project's word, else -2"
+];
+function countItems(items) {
+  const c = { read: items.length, migrated: 0, unfiled: 0, already: 0, skipped: 0 };
+  for (const i of items) c[i.fate === "migrate" ? "migrated" : i.fate]++;
+  return c;
+}
+var totalsLine = (c) => `files read: ${c.read} = ${c.migrated} migrated + ${c.unfiled} unfiled + ${c.already} already migrated + ${c.skipped} skipped`;
+function groups(items) {
+  const byType = /* @__PURE__ */ new Map();
+  for (const i of items) byType.set(i.v1type, [...byType.get(i.v1type) ?? [], i]);
+  const lines = [];
+  for (const [type, list] of [...byType].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+    const parts = [];
+    const folders = [...new Set(list.filter((i) => i.fate === "migrate").map((i) => `${i.dest.split("/")[0]}/`))];
+    const n = (f) => list.filter((i) => i.fate === f).length;
+    if (n("migrate")) parts.push(`${n("migrate")} migrated to ${folders.join(", ")}`);
+    if (n("unfiled")) parts.push(`${n("unfiled")} left for the Librarian in .machine/migration/unfiled/`);
+    if (n("already")) parts.push(`${n("already")} already migrated`);
+    if (n("skipped")) parts.push(`${n("skipped")} skipped`);
+    lines.push(`  ${type.padEnd(12)} ${list.length} found: ${parts.join("; ")}`);
+  }
+  return lines;
+}
+function formatReport2(plan2, store, apply) {
+  const c = countItems(plan2.items);
+  const out = [];
+  out.push(apply ? "migrate: applying" : "migrate: dry run (nothing is written; pass --apply to write)");
+  out.push(`source: ${plan2.source.display} (${plan2.source.v1 ? "a SuperBrain v1 vault" : "a folder of Markdown"}; opened read-only)`);
+  out.push(`destination: ${store}`);
+  out.push(`area: ${plan2.area}`);
+  out.push(totalsLine(c));
+  if (plan2.source.ignored > 0) out.push(`other files not read: ${plan2.source.ignored}`);
+  out.push("", "by earlier type:", ...groups(plan2.items));
+  const renames = plan2.items.filter((i) => i.rename);
+  out.push("", `name changes: ${renames.length}`);
+  for (const i of renames) out.push(`  ${i.file.rel} -> ${i.rename}${/\d{4}-\d{2}-\d{2}/.test(i.file.rel) ? " (the date stays in created)" : ""}`);
+  const collisions = plan2.items.filter((i) => i.collision);
+  out.push("", `collisions: ${collisions.length}`);
+  for (const i of collisions) out.push(`  ${i.file.rel}: ${i.collision}`);
+  out.push("", `topics to add to the ${plan2.area} register: ${plan2.topics.length}`);
+  for (const t of plan2.topics) out.push(`  ${t.slug} (${t.type}${t.hub ? `, hub ${t.hub}` : ""})`);
+  const left = plan2.items.filter((i) => i.fate === "unfiled");
+  out.push("", `left for the Librarian: ${left.length}`);
+  for (const i of left) out.push(`  ${i.file.rel}: ${i.reason}`);
+  const skipped = plan2.items.filter((i) => i.fate === "skipped");
+  out.push("", `skipped and counted: ${skipped.length}`);
+  for (const i of skipped) out.push(`  ${i.file.rel}: ${i.reason}`);
+  out.push("", "fields the earlier notes lacked are filled by these rules:", ...RULES.map((r) => `  ${r}`));
+  return `${out.join("\n")}
+`;
+}
+
+// src/migrate/apply.ts
+function topicEntry(t, today) {
+  const lines = [`## ${t.slug}`, `topic_type: ${t.type}`];
+  if (t.hub) lines.push(`hub: ${t.hub}`);
+  lines.push(`description: ${t.description}`, "borders: none", "aliases: none", "status: live", `decided: ${today}`, `reason: ${t.reason}`);
+  return `${lines.join("\n")}
+`;
+}
+function applyPlan(paths, plan2, today) {
+  const migrate2 = plan2.items.filter((i) => i.fate === "migrate");
+  const unfiled = plan2.items.filter((i) => i.fate === "unfiled");
+  if (migrate2.length === 0 && unfiled.length === 0) return { migrated: 0, unfiled: 0, log: null, brief: false };
+  if (plan2.topics.length > 0) {
+    const file = registerFile(paths, plan2.area);
+    const prior = fs28.existsSync(file) ? fs28.readFileSync(file, "utf8") : `# Topics: ${plan2.area}
+`;
+    const sep = prior.endsWith("\n") ? "\n" : "\n\n";
+    atomicWrite(file, `${prior}${sep}${plan2.topics.map((t) => topicEntry(t, today)).join("\n")}`);
+  }
+  const ids = migrate2.length > 0 ? mintIds(paths, migrate2.length) : [];
+  migrate2.forEach((item, n) => {
+    const note = item.note;
+    atomicWrite(path25.join(paths.store, item.dest), stringifyNote({ id: ids[n], ...note.fields }, note.body));
+  });
+  for (const item of unfiled) atomicWrite(path25.join(paths.store, item.dest), fs28.readFileSync(item.file.abs));
+  const rows = plan2.items.filter((i) => i.fate === "migrate" || i.fate === "unfiled" || i.fate === "skipped").map((i) => i.fate === "skipped" ? `- \`${i.file.rel}\` -> skipped (${i.reason})` : `- \`${i.file.rel}\` -> \`${i.dest}\`${i.fate === "unfiled" ? ` (${i.reason})` : ""}`);
+  const counts = countItems(plan2.items);
+  const text = [
+    `# Migration ${today}`,
+    "",
+    `source: ${plan2.source.display}`,
+    `label: ${plan2.label}`,
+    `area: ${plan2.area}`,
+    totalsLine(counts),
+    "",
+    "Fields the earlier notes lacked were filled by these rules:",
+    ...RULES.map((r) => `- ${r}`),
+    "",
+    "## Where every source file went",
+    "",
+    ...rows,
+    ""
+  ].join("\n");
+  const log = writeLog(paths, today, text);
+  if (unfiled.length > 0) writeBrief(paths, plan2.label);
+  return { migrated: migrate2.length, unfiled: unfiled.length, log, brief: unfiled.length > 0 };
+}
+
+// src/migrate/source.ts
+import fs29 from "node:fs";
+import path26 from "node:path";
+var V1_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
+function expand(p, userHome) {
+  if (p === "~") return userHome;
+  if (p.startsWith("~/")) return path26.join(userHome, p.slice(2));
+  return p;
+}
+function isDir(p) {
+  try {
+    return fs29.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function readTrimmed(file) {
+  try {
+    return fs29.readFileSync(file, "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+function defaultSource(paths) {
+  const raw = readTrimmed(path26.join(paths.home, "vault-path"));
+  if (raw !== "") {
+    const chosen = path26.resolve(paths.home, expand(raw, paths.userHome));
+    if (isDir(chosen)) return chosen;
+  }
+  const vault = path26.join(paths.home, "vault");
+  return isDir(vault) ? vault : null;
+}
+function inside(child, parent) {
+  const rel = path26.relative(parent, child);
+  return rel === "" || !rel.startsWith("..") && !path26.isAbsolute(rel);
+}
+function real(p) {
+  try {
+    return fs29.realpathSync(p);
+  } catch {
+    return path26.resolve(p);
+  }
+}
+function walk2(root, dir, out, counters) {
+  for (const e of fs29.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const abs = path26.join(dir, e.name);
+    const rel = path26.relative(root, abs).split(path26.sep).join("/");
+    if (e.isDirectory()) {
+      if (e.name.startsWith(".") && e.name !== ".trash") continue;
+      walk2(root, abs, out, counters);
+    } else if (e.isFile() && e.name.endsWith(".md")) {
+      let text = null;
+      try {
+        text = fs29.readFileSync(abs, "utf8");
+      } catch {
+        text = null;
+      }
+      out.push({ rel, abs, trash: rel.startsWith(".trash/"), text });
+    } else {
+      counters.ignored++;
+    }
+  }
+}
+function openSource(from, storeDir) {
+  if (!isDir(from)) return { ok: false, error: `superbrain migrate: ${from} is not a folder.
+` };
+  const root = real(from);
+  const store = real(storeDir);
+  if (inside(root, store)) return { ok: false, error: `superbrain migrate: ${from} is the store or inside it; the store cannot be its own source.
+` };
+  if (inside(store, root)) return { ok: false, error: `superbrain migrate: ${from} contains the store at ${storeDir}; choose the folder of notes itself.
+` };
+  const files = [];
+  const counters = { ignored: 0 };
+  walk2(root, root, files, counters);
+  const layout6 = V1_FOLDERS.filter((f) => isDir(path26.join(root, f))).length;
+  const v1 = fs29.existsSync(path26.join(root, ".superbrain")) || layout6 >= 3;
+  return { ok: true, source: { root, display: path26.resolve(from), v1, files, ignored: counters.ignored } };
+}
+
+// src/commands/migrate.ts
 var migrate = {
   name: "migrate",
   summary: "import an existing brain",
-  usage: "superbrain migrate --from <path> [--apply]",
-  options: {},
-  lenient: true,
+  usage: "superbrain migrate [--from <path>] [--area <area>] [--apply]",
+  options: { from: { type: "string" }, area: { type: "string" }, apply: { type: "boolean" } },
   run(ctx) {
-    ctx.err("superbrain migrate: not implemented yet\n");
-    return NOT_IMPLEMENTED;
+    const missing = requireStore(ctx);
+    if (missing) return missing;
+    const config = readStoreConfig(ctx.paths);
+    const area = typeof ctx.values.area === "string" ? ctx.values.area : config.areas[0];
+    if (!config.areas.includes(area)) {
+      ctx.err(`superbrain migrate: unknown area "${area}"; configured areas are ${config.areas.join(", ")}.
+`);
+      return 1;
+    }
+    const from = typeof ctx.values.from === "string" ? path27.resolve(ctx.cwd, ctx.values.from) : defaultSource(ctx.paths);
+    if (!from) {
+      ctx.err(`superbrain migrate: no source. Pass --from <path>; no vault was found through ${path27.join(ctx.paths.home, "vault-path")} or ${path27.join(ctx.paths.home, "vault")}.
+`);
+      return 1;
+    }
+    const opened = openSource(from, ctx.paths.store);
+    if (!opened.ok) {
+      ctx.err(opened.error);
+      return 1;
+    }
+    const apply = ctx.values.apply === true;
+    const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    const plan2 = planMigration({ paths: ctx.paths, source: opened.source, area, areas: config.areas, today });
+    ctx.out(formatReport2(plan2, ctx.paths.store, apply));
+    if (!apply) return 0;
+    const done = applyPlan(ctx.paths, plan2, today);
+    if (done.log === null) {
+      ctx.out("\nnothing to migrate\n");
+      return 0;
+    }
+    ctx.out(`
+wrote ${done.migrated} notes and copied ${done.unfiled} to .machine/migration/unfiled/
+log: ${done.log}
+`);
+    if (done.brief) ctx.out("brief for the Librarian: .machine/migration/filing-brief.md\n");
+    const report = lintStore(ctx.paths);
+    ctx.out(`lint: ${report.errors} errors, ${report.warnings} warnings in ${report.notes} notes
+`);
+    if (report.errors > 0) ctx.out(formatReport(report));
+    ctx.out("run `superbrain finalise` to rebuild the catalogue and commit\n");
+    return report.errors > 0 ? 1 : 0;
   }
 };
 
 // src/commands/recall.ts
-import fs26 from "node:fs";
+import fs31 from "node:fs";
 
 // src/session/recall.ts
-import fs25 from "node:fs";
+import fs30 from "node:fs";
 var STOPWORDS = new Set(
   "a an and are as at be but by can did do does for from had has have how i if in is it its me my of on or our so than that the their then there these they this to us was we were what when where which who why will with you your about after again also any been before could into just more not now only other should some such than them those very would".split(" ")
 );
@@ -9466,24 +10126,24 @@ function score(words, row) {
 function catalogueIsStale(p) {
   let built;
   try {
-    built = fs25.statSync(p.catalogue);
+    built = fs30.statSync(p.catalogue);
   } catch {
     return true;
   }
   if (!built.isFile()) return true;
   const notes = listNotes(p.store);
-  if (notes.some((n) => fs25.statSync(n.abs).mtimeMs > built.mtimeMs)) return true;
-  const lines = fs25.readFileSync(p.catalogue, "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")).length;
+  if (notes.some((n) => fs30.statSync(n.abs).mtimeMs > built.mtimeMs)) return true;
+  const lines = fs30.readFileSync(p.catalogue, "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")).length;
   return lines !== notes.length;
 }
 function loadCatalogue(p) {
   if (catalogueIsStale(p)) writeCatalogue(p);
-  return parseCatalogue(fs25.readFileSync(p.catalogue, "utf8"));
+  return parseCatalogue(fs30.readFileSync(p.catalogue, "utf8"));
 }
 function mark(p, row) {
   let data = {};
   try {
-    data = parseNote(fs25.readFileSync(`${p.store}/${row.rel}`, "utf8")).data;
+    data = parseNote(fs30.readFileSync(`${p.store}/${row.rel}`, "utf8")).data;
   } catch {
     return "";
   }
@@ -9511,7 +10171,7 @@ var recall = {
   lenient: true,
   run(ctx) {
     try {
-      if (!readStoreConfig(ctx.paths) || !fs26.existsSync(ctx.paths.store)) {
+      if (!readStoreConfig(ctx.paths) || !fs31.existsSync(ctx.paths.store)) {
         throw new Error(`no store at ${ctx.paths.store}; run \`superbrain init\` first`);
       }
       const question = ctx.positionals.join(" ").trim();
@@ -9531,27 +10191,27 @@ ${FOOTER}
 
 // src/commands/session.ts
 import { randomUUID } from "node:crypto";
-import path23 from "node:path";
+import path29 from "node:path";
 
 // src/session/notes.ts
-import fs27 from "node:fs";
-import path22 from "node:path";
+import fs32 from "node:fs";
+import path28 from "node:path";
 var SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 var DEFAULT_LABEL = "untitled-session";
-var lockDir2 = (p) => path22.join(p.machine, "locks", "sessions");
-var sessionsDir = (p) => path22.join(p.store, "sessions");
+var lockDir2 = (p) => path28.join(p.machine, "locks", "sessions");
+var sessionsDir = (p) => path28.join(p.store, "sessions");
 function listSessions(p) {
   let entries;
   try {
-    entries = fs27.readdirSync(sessionsDir(p));
+    entries = fs32.readdirSync(sessionsDir(p));
   } catch {
     return [];
   }
   const out = [];
   for (const file of entries.sort()) {
     if (!file.endsWith(".md") || file === "README.md" || file.startsWith(".")) continue;
-    const abs = path22.join(sessionsDir(p), file);
-    const note = parseNote(fs27.readFileSync(abs, "utf8"));
+    const abs = path28.join(sessionsDir(p), file);
+    const note = parseNote(fs32.readFileSync(abs, "utf8"));
     if (note.data.session === void 0 || note.data.session === null) continue;
     const name = file.replace(/\.md$/, "");
     out.push({
@@ -9581,7 +10241,7 @@ function nameFromLabel(label2, suffix = "") {
   return `${slug}${suffix}`;
 }
 function freeName(p, label2, ignore) {
-  const taken = new Set(fs27.existsSync(sessionsDir(p)) ? fs27.readdirSync(sessionsDir(p)) : []);
+  const taken = new Set(fs32.existsSync(sessionsDir(p)) ? fs32.readdirSync(sessionsDir(p)) : []);
   for (let n = 1; ; n++) {
     const name = nameFromLabel(label2, n === 1 ? "" : `-${n}`);
     if (name === ignore || !taken.has(`${name}.md`)) return name;
@@ -9602,8 +10262,8 @@ function openSession(p, id, label2, today) {
 ${SECTIONS.map((s) => `## ${s}
 `).join("\n")}`;
     const name = freeName(p, label2 ? summary : "");
-    fs27.mkdirSync(sessionsDir(p), { recursive: true });
-    atomicWrite(path22.join(sessionsDir(p), `${name}.md`), stringifyNote(fields, body));
+    fs32.mkdirSync(sessionsDir(p), { recursive: true });
+    atomicWrite(path28.join(sessionsDir(p), `${name}.md`), stringifyNote(fields, body));
     return findSession(p, id);
   });
 }
@@ -9614,13 +10274,13 @@ function relabelSession(p, id, label2, today) {
     if (current.outcome !== "open") throw new Error(`session "${id}" is already closed (outcome ${current.outcome}); a closed note is not renamed`);
     const summary = cleanLabel(label2);
     if (summary === "") throw new Error("the label is empty");
-    let text = fs27.readFileSync(current.abs, "utf8");
+    let text = fs32.readFileSync(current.abs, "utf8");
     text = setField(setField(text, "summary", summary), "updated", today);
     text = text.replace(/^# .*$/m, () => `# ${summary}`);
     const name = freeName(p, summary, current.name);
-    const target = path22.join(sessionsDir(p), `${name}.md`);
+    const target = path28.join(sessionsDir(p), `${name}.md`);
     atomicWrite(target, text);
-    if (target !== current.abs) fs27.rmSync(current.abs);
+    if (target !== current.abs) fs32.rmSync(current.abs);
     return findSession(p, id);
   });
 }
@@ -9651,7 +10311,7 @@ function closeProblems(p, session2) {
   const link = `[[sessions/${session2.name}]]`;
   let daily = "";
   try {
-    daily = fs27.readFileSync(path22.join(p.store, dailyRel), "utf8");
+    daily = fs32.readFileSync(path28.join(p.store, dailyRel), "utf8");
   } catch {
     problems.push(`${dailyRel}: the day's daily does not exist, so it has no line for ${session2.rel.replace(/\.md$/, "")}`);
     return problems;
@@ -9669,7 +10329,7 @@ async function resolveId(ctx, generate) {
   if (fromStdin) return fromStdin;
   return generate ? randomUUID() : void 0;
 }
-var where = (s, ctx) => path23.join(ctx.paths.store, s.rel);
+var where = (s, ctx) => path29.join(ctx.paths.store, s.rel);
 async function open(ctx) {
   const id = await resolveId(ctx, true);
   const note = openSession(ctx.paths, id, str(ctx.values.label), todayUtc());
@@ -9737,7 +10397,7 @@ ${USAGE}
 };
 
 // src/commands/uninstall.ts
-import fs28 from "node:fs";
+import fs33 from "node:fs";
 var uninstall2 = {
   name: "uninstall",
   summary: "remove everything install wrote",
@@ -9767,13 +10427,13 @@ var uninstall2 = {
     for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}
 `);
     if (!only && !dryRun) {
-      fs28.rmSync(ctx.paths.appDir, { recursive: true, force: true });
-      fs28.rmSync(ctx.paths.shim, { force: true });
+      fs33.rmSync(ctx.paths.appDir, { recursive: true, force: true });
+      fs33.rmSync(ctx.paths.shim, { force: true });
       try {
-        fs28.rmdirSync(ctx.paths.binDir);
+        fs33.rmdirSync(ctx.paths.binDir);
       } catch {
       }
-      if (readManifest(ctx.paths).entries.length === 0) fs28.rmSync(ctx.paths.installed, { force: true });
+      if (readManifest(ctx.paths).entries.length === 0) fs33.rmSync(ctx.paths.installed, { force: true });
     }
     return 0;
   }
@@ -9793,8 +10453,8 @@ var version = {
 };
 
 // src/session/weeding.ts
-import fs29 from "node:fs";
-import path24 from "node:path";
+import fs34 from "node:fs";
+import path30 from "node:path";
 var KINDS = ["broken link", "too long", "superseded without a successor", "retired topic", "duplicate title"];
 var FLAG_THRESHOLD = 20;
 var STALE_DAYS = 30;
@@ -9819,12 +10479,12 @@ function wikiTargets(body) {
   return out;
 }
 function weedingFile(p) {
-  return path24.join(p.machine, "weeding.md");
+  return path30.join(p.machine, "weeding.md");
 }
 function lastPassDate(p) {
   let text;
   try {
-    text = fs29.readFileSync(path24.join(p.machine, "meta", "weeding-log.md"), "utf8");
+    text = fs34.readFileSync(path30.join(p.machine, "meta", "weeding-log.md"), "utf8");
   } catch {
     return void 0;
   }
@@ -9832,11 +10492,11 @@ function lastPassDate(p) {
   return dates.sort().pop();
 }
 function findWeeding(p, today) {
-  const notes = listNotes(p.store).map((n) => ({ ...n, text: fs29.readFileSync(n.abs, "utf8") }));
+  const notes = listNotes(p.store).map((n) => ({ ...n, text: fs34.readFileSync(n.abs, "utf8") }));
   const parsed = notes.map((n) => ({ ...n, note: parseNote(n.text) }));
   const exists = (target) => {
-    if (target.includes("/")) return fs29.existsSync(path24.join(p.store, `${target}.md`));
-    return KIND_FOLDERS.some((f) => fs29.existsSync(path24.join(p.store, f, `${target}.md`)));
+    if (target.includes("/")) return fs34.existsSync(path30.join(p.store, `${target}.md`));
+    return KIND_FOLDERS.some((f) => fs34.existsSync(path30.join(p.store, f, `${target}.md`)));
   };
   const ids = new Set(parsed.map((n) => oneLine3(n.note.data.id)).filter(Boolean));
   const areas = readStoreConfig(p)?.areas ?? [];
