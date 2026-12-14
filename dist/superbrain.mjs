@@ -2690,8 +2690,8 @@ ${cn.comment}` : item.comment;
     }
     function createPairs(schema, iterable, ctx) {
       const { replacer } = ctx;
-      const pairs2 = new YAMLSeq.YAMLSeq(schema);
-      pairs2.tag = "tag:yaml.org,2002:pairs";
+      const pairs3 = new YAMLSeq.YAMLSeq(schema);
+      pairs3.tag = "tag:yaml.org,2002:pairs";
       let i = 0;
       if (iterable && Symbol.iterator in Object(iterable))
         for (let it of iterable) {
@@ -2715,11 +2715,11 @@ ${cn.comment}` : item.comment;
           } else {
             key = it;
           }
-          pairs2.items.push(Pair.createPair(key, value, ctx));
+          pairs3.items.push(Pair.createPair(key, value, ctx));
         }
-      return pairs2;
+      return pairs3;
     }
-    var pairs = {
+    var pairs2 = {
       collection: "seq",
       default: false,
       tag: "tag:yaml.org,2002:pairs",
@@ -2727,7 +2727,7 @@ ${cn.comment}` : item.comment;
       createNode: createPairs
     };
     exports.createPairs = createPairs;
-    exports.pairs = pairs;
+    exports.pairs = pairs2;
     exports.resolvePairs = resolvePairs;
   }
 });
@@ -2740,7 +2740,7 @@ var require_omap = __commonJS({
     var toJS = require_toJS();
     var YAMLMap = require_YAMLMap();
     var YAMLSeq = require_YAMLSeq();
-    var pairs = require_pairs();
+    var pairs2 = require_pairs();
     var YAMLOMap = class _YAMLOMap extends YAMLSeq.YAMLSeq {
       constructor() {
         super();
@@ -2776,7 +2776,7 @@ var require_omap = __commonJS({
         return map;
       }
       static from(schema, iterable, ctx) {
-        const pairs$1 = pairs.createPairs(schema, iterable, ctx);
+        const pairs$1 = pairs2.createPairs(schema, iterable, ctx);
         const omap2 = new this();
         omap2.items = pairs$1.items;
         return omap2;
@@ -2790,7 +2790,7 @@ var require_omap = __commonJS({
       default: false,
       tag: "tag:yaml.org,2002:omap",
       resolve(seq, onError) {
-        const pairs$1 = pairs.resolvePairs(seq, onError);
+        const pairs$1 = pairs2.resolvePairs(seq, onError);
         const seenKeys = [];
         for (const { key } of pairs$1.items) {
           if (identity.isScalar(key)) {
@@ -3161,7 +3161,7 @@ var require_schema3 = __commonJS({
     var int = require_int2();
     var merge = require_merge();
     var omap = require_omap();
-    var pairs = require_pairs();
+    var pairs2 = require_pairs();
     var set = require_set();
     var timestamp = require_timestamp();
     var schema = [
@@ -3181,7 +3181,7 @@ var require_schema3 = __commonJS({
       binary.binary,
       merge.merge,
       omap.omap,
-      pairs.pairs,
+      pairs2.pairs,
       set.set,
       timestamp.intTime,
       timestamp.floatTime,
@@ -3207,7 +3207,7 @@ var require_tags = __commonJS({
     var binary = require_binary();
     var merge = require_merge();
     var omap = require_omap();
-    var pairs = require_pairs();
+    var pairs2 = require_pairs();
     var schema$2 = require_schema3();
     var set = require_set();
     var timestamp = require_timestamp();
@@ -3233,7 +3233,7 @@ var require_tags = __commonJS({
       merge: merge.merge,
       null: _null.nullTag,
       omap: omap.omap,
-      pairs: pairs.pairs,
+      pairs: pairs2.pairs,
       seq: seq.seq,
       set: set.set,
       timestamp: timestamp.timestamp
@@ -3242,7 +3242,7 @@ var require_tags = __commonJS({
       "tag:yaml.org,2002:binary": binary.binary,
       "tag:yaml.org,2002:merge": merge.merge,
       "tag:yaml.org,2002:omap": omap.omap,
-      "tag:yaml.org,2002:pairs": pairs.pairs,
+      "tag:yaml.org,2002:pairs": pairs2.pairs,
       "tag:yaml.org,2002:set": set.set,
       "tag:yaml.org,2002:timestamp": timestamp.timestamp
     };
@@ -5577,8 +5577,8 @@ var require_cst_visit = __commonJS({
     visit.REMOVE = REMOVE;
     visit.itemAtPath = (cst, path31) => {
       let item = cst;
-      for (const [field, index] of path31) {
-        const tok = item?.[field];
+      for (const [field2, index] of path31) {
+        const tok = item?.[field2];
         if (tok && "items" in tok) {
           item = tok.items[index];
         } else
@@ -5588,8 +5588,8 @@ var require_cst_visit = __commonJS({
     };
     visit.parentCollection = (cst, path31) => {
       const parent = visit.itemAtPath(cst, path31.slice(0, -1));
-      const field = path31[path31.length - 1][0];
-      const coll = parent?.[field];
+      const field2 = path31[path31.length - 1][0];
+      const coll = parent?.[field2];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
@@ -5598,11 +5598,11 @@ var require_cst_visit = __commonJS({
       let ctrl = visitor(item, path31);
       if (typeof ctrl === "symbol")
         return ctrl;
-      for (const field of ["key", "value"]) {
-        const token = item[field];
+      for (const field2 of ["key", "value"]) {
+        const token = item[field2];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path31.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path31.concat([[field2, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5612,7 +5612,7 @@ var require_cst_visit = __commonJS({
               i -= 1;
             }
           }
-          if (typeof ctrl === "function" && field === "key")
+          if (typeof ctrl === "function" && field2 === "key")
             ctrl = ctrl(item, path31);
         }
       }
@@ -8011,7 +8011,7 @@ function listNotes(store) {
 }
 
 // src/core/catalogue.ts
-var HEADER = "# Catalogue (derived from the notes; rebuilt by `superbrain index`, never edit by hand)";
+var CATALOGUE_HEADER = "# Catalogue: id path title | summary | cues | kind | area | status | updated (derived from the notes; rebuilt by `superbrain index`, never edit by hand)";
 var oneLine = (v) => {
   const s = Array.isArray(v) ? v.join(",") : v === void 0 || v === null ? "" : String(v);
   return s.replace(/\s+/g, " ").trim();
@@ -8022,9 +8022,11 @@ function buildCatalogue(store) {
     const heading = /^#\s+(.+?)\s*$/m.exec(note.body);
     const title2 = oneLine(heading?.[1]) || n.rel.replace(/^.*\//, "").replace(/\.md$/, "");
     const d = note.data;
-    return `${oneLine(d.id) || "-"} ${n.rel} ${title2} | ${oneLine(d.summary)} | ${oneLine(d.kind)} | ${oneLine(d.area)} | ${oneLine(d.status)}`;
+    const cues = Array.isArray(d.cues) ? d.cues.map(oneLine).filter((c) => c !== "") : [];
+    const cueSegment = cues.length > 0 ? ` | cues: ${cues.join("; ")}` : "";
+    return `${oneLine(d.id) || "-"} ${n.rel} ${title2} | ${oneLine(d.summary)}${cueSegment} | ${oneLine(d.kind)} | ${oneLine(d.area)} | ${oneLine(d.status)} | ${oneLine(d.updated)}`;
   });
-  return `${HEADER}
+  return `${CATALOGUE_HEADER}
 ${rows.join("\n")}${rows.length > 0 ? "\n" : ""}`;
 }
 function writeCatalogue(p) {
@@ -8108,8 +8110,8 @@ function parseRegister(text) {
       entries.push(current);
       continue;
     }
-    const field = /^([a-z_]+):\s*(.*)$/.exec(line);
-    if (current && field) current.fields[field[1]] = field[2].trim();
+    const field2 = /^([a-z_]+):\s*(.*)$/.exec(line);
+    if (current && field2) current.fields[field2[1]] = field2[2].trim();
   }
   return entries;
 }
@@ -8151,25 +8153,27 @@ var STATUSES = ["active", "superseded", "archived"];
 var TODO_STATES = ["open", "done", "dropped"];
 var SESSION_OUTCOMES = ["open", "met", "partly met", "not met", "ended unclosed"];
 var CONFIDENCES = ["confirmed", "reported", "unresolved"];
-var BASE_FIELDS = ["id", "summary", "kind", "owner", "area", "topics", "topic_reason", "status", "created", "updated", "session"];
+var BASE_FIELDS = ["id", "summary", "cues", "kind", "owner", "area", "topics", "topic_reason", "status", "created", "updated", "session"];
 var FLOATING = ["superseded_by", "archive_reason"];
 var COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path"];
 var ALL_STATUSES = STATUSES;
 var ACTIVE_ONLY = ["active"];
 var REFS = ["refs", "people"];
 var KIND_SPECS = {
-  daily: { topics: "none", session: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
-  weekly: { topics: "none", session: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
-  monthly: { topics: "none", session: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
-  sessions: { topics: "required", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["outcome", "part", "refs"] },
-  decisions: { topics: "required", session: true, areaList: false, statuses: ALL_STATUSES, extras: ["signed", "supersedes", ...REFS] },
-  lessons: { topics: "required", session: true, areaList: false, statuses: ALL_STATUSES, extras: ["supersedes", ...REFS] },
-  projects: { topics: "required", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["project_dir", "aliases"] },
-  people: { topics: "optional", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["aliases", "emails", "phones", "country"] },
-  todos: { topics: "required", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["raised", "state", "due", "part", "refs"] },
-  research: { topics: "required", session: true, areaList: false, statuses: ALL_STATUSES, extras: ["confidence", ...REFS] }
+  daily: { topics: "none", session: false, cues: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
+  weekly: { topics: "none", session: false, cues: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
+  monthly: { topics: "none", session: false, cues: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
+  sessions: { topics: "required", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["outcome", "part", "refs"] },
+  decisions: { topics: "required", session: true, cues: true, areaList: false, statuses: ALL_STATUSES, extras: ["signed", "supersedes", ...REFS] },
+  lessons: { topics: "required", session: true, cues: true, areaList: false, statuses: ALL_STATUSES, extras: ["supersedes", ...REFS] },
+  projects: { topics: "required", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["project_dir", "aliases"] },
+  people: { topics: "optional", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["aliases", "emails", "phones", "country"] },
+  todos: { topics: "required", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["raised", "state", "due", "part", "refs"] },
+  research: { topics: "required", session: true, cues: true, areaList: false, statuses: ALL_STATUSES, extras: ["confidence", ...REFS] }
 };
 var MAX_SUMMARY = 200;
+var MAX_CUES = 5;
+var MAX_CUE = 80;
 var MAX_NAME = 60;
 var FLAG_LINES = 500;
 var MAX_BYTES = 100 * 1024;
@@ -8192,6 +8196,25 @@ function checkName(folder, name, err) {
   if (name.length > MAX_NAME) err(`name is ${name.length} characters; at most ${MAX_NAME}`);
   if (!SLUG.test(name)) err(`name "${name}" must be lower-case words joined by hyphens`);
   else if (/\d{4}-\d{2}-\d{2}/.test(name) || /^m-\d+(-|$)/.test(name)) err(`name "${name}" must not carry a date or an id`);
+}
+var words = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+function checkCues(value, title2, err) {
+  if (!Array.isArray(value) || value.some((c) => typeof c !== "string")) {
+    err("cues must be a list of short phrases, for example [flaky network, how long to wait]");
+    return;
+  }
+  if (value.length > MAX_CUES) err(`cues holds ${value.length} phrases; at most ${MAX_CUES}`);
+  const titleWords = new Set(words(title2));
+  const seen = /* @__PURE__ */ new Set();
+  for (const cue of value) {
+    const own = words(cue);
+    if (own.length === 0) err("a cue is empty");
+    else if (cue.length > MAX_CUE) err(`cue "${cue}" is ${cue.length} characters; at most ${MAX_CUE}`);
+    else if (own.every((w) => titleWords.has(w))) err(`cue "${cue}" only repeats words of the title; give words a searcher would use that the title lacks`);
+    const key = own.join(" ");
+    if (key !== "" && seen.has(key)) err(`cue "${cue}" is given twice`);
+    seen.add(key);
+  }
 }
 function sectionHeadings(body) {
   const out = [];
@@ -8243,6 +8266,10 @@ function validateNote(input) {
     const s = str2("summary");
     if (s.includes("\n")) err("summary must be one line");
     else if (s.length > MAX_SUMMARY) err(`summary is ${s.length} characters; at most ${MAX_SUMMARY}`);
+  }
+  if (d.cues !== void 0) {
+    if (!spec.cues) err(`a ${kind} note carries no cues`);
+    else checkCues(d.cues, /^#\s+(.+?)\s*$/m.exec(note.body)?.[1] ?? "", err);
   }
   if (present("kind") && str2("kind") !== kind) err(`kind must be "${kind}" in ${folder}/, found "${str2("kind")}"`);
   let areaList = [];
@@ -10663,8 +10690,32 @@ import fs31 from "node:fs";
 // src/session/recall.ts
 import fs30 from "node:fs";
 var STOPWORDS = new Set(
-  "a an and are as at be but by can did do does for from had has have how i if in is it its me my of on or our so than that the their then there these they this to us was we were what when where which who why will with you your about after again also any been before could into just more not now only other should some such than them those very would".split(" ")
+  "a an and are as at be but by can did do does for from had has have how i if in is it its me my of on or our so than that the their then there these they this to us was we were what when where which who why will with you your about after again also any been before could into just more not now only other should some such than them those very would many much get got ever up down out off over".split(" ")
 );
+var KIND_WORDS = {
+  decision: "decision",
+  decisions: "decision",
+  decide: "decision",
+  decided: "decision",
+  lesson: "lesson",
+  lessons: "lesson",
+  learned: "lesson",
+  learnt: "lesson",
+  todo: "todo",
+  todos: "todo",
+  task: "todo",
+  tasks: "todo",
+  research: "research",
+  researched: "research",
+  project: "project",
+  projects: "project",
+  person: "person",
+  people: "person",
+  session: "session",
+  sessions: "session"
+};
+var WEIGHT = { title: 3, cue: 2, summary: 1 };
+var KIND_BONUS = 2;
 var MAX_HITS = 5;
 function parseCatalogue(text) {
   const rows = [];
@@ -10673,25 +10724,43 @@ function parseCatalogue(text) {
     const head = /^(\S+) (\S+) (.*)$/.exec(line);
     if (!head) continue;
     const fields = head[3].split(" | ");
-    if (fields.length < 4) continue;
-    const [status, area, kind] = [fields.pop(), fields.pop(), fields.pop()];
+    if (fields.length < 5) continue;
+    const [updated, status, area, kind] = [fields.pop(), fields.pop(), fields.pop(), fields.pop()];
+    const cues = fields.length > 2 && fields[fields.length - 1].startsWith("cues: ") ? fields.pop().slice(6).split("; ") : [];
     const [title2, ...rest] = fields;
-    rows.push({ id: head[1], rel: head[2], title: title2, summary: rest.join(" | "), kind, area, status });
+    rows.push({ id: head[1], rel: head[2], title: title2, summary: rest.join(" | "), cues, kind, area, status, updated });
   }
   return rows;
 }
-var stem = (w) => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w;
-function keywords(question) {
-  const words = question.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return [...new Set(words.filter((w) => w.length >= 2 && !STOPWORDS.has(w)).map(stem))];
+function stem(word) {
+  if (word.length <= 3) return word;
+  let w = word.replace(/ies$/, "y");
+  for (const suffix of ["ing", "ed", "es", "s"]) {
+    if (!w.endsWith(suffix) || w.length - suffix.length < 3) continue;
+    if (suffix === "s" && w.endsWith("ss")) break;
+    w = w.slice(0, -suffix.length);
+    break;
+  }
+  return w.length > 3 ? w.replace(/e$/, "") : w;
 }
-function score(words, row) {
-  const title2 = new Set(keywords(row.title));
-  const summary = new Set(keywords(row.summary));
+var rawWords = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+function terms(text) {
+  return rawWords(text).filter((w) => w.length >= 2 && !STOPWORDS.has(w)).map(stem);
+}
+function keywords(question) {
+  return [...new Set(terms(question))];
+}
+var pairs = (seq) => new Set(seq.slice(1).map((w, i) => `${seq[i]} ${w}`));
+function field(weight, texts) {
+  const seqs = texts.map(terms);
+  return { weight, words: new Set(seqs.flat()), pairs: new Set(seqs.flatMap((s) => [...pairs(s)])) };
+}
+function score(words2, phrase, row) {
+  const fields = [field(WEIGHT.title, [row.title]), field(WEIGHT.cue, row.cues), field(WEIGHT.summary, [row.summary])];
   let total = 0;
-  for (const w of words) {
-    if (title2.has(w)) total += 3;
-    if (summary.has(w)) total += 1;
+  for (const f of fields) {
+    for (const w of words2) if (f.words.has(w)) total += f.weight;
+    for (const p of phrase) if (f.pairs.has(p)) total += f.weight;
   }
   return total;
 }
@@ -10705,8 +10774,9 @@ function catalogueIsStale(p) {
   if (!built.isFile()) return true;
   const notes = listNotes(p.store);
   if (notes.some((n) => fs30.statSync(n.abs).mtimeMs > built.mtimeMs)) return true;
-  const lines = fs30.readFileSync(p.catalogue, "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")).length;
-  return lines !== notes.length;
+  const text = fs30.readFileSync(p.catalogue, "utf8").split("\n");
+  if (text[0] !== CATALOGUE_HEADER) return true;
+  return text.filter((l) => l !== "" && !l.startsWith("#")).length !== notes.length;
 }
 function loadCatalogue(p) {
   if (catalogueIsStale(p)) writeCatalogue(p);
@@ -10725,16 +10795,18 @@ function mark(p, row) {
   return "";
 }
 function search(p, rows, question, area) {
-  const words = keywords(question);
-  const scored = rows.map((row) => ({ row, score: score(words, row) })).filter((s) => s.score > 0).sort((a, b) => {
-    const inArea = (s) => area && s.row.area.split(",").includes(area) ? 1 : 0;
-    return inArea(b) - inArea(a) || b.score - a.score || (a.row.rel < b.row.rel ? -1 : 1);
-  });
+  const words2 = keywords(question);
+  const phrase = [...pairs(terms(question))];
+  const raw = rawWords(question);
+  const kinds = new Set(raw.map((w) => KIND_WORDS[w]).filter(Boolean));
+  const preferred = area ?? readStoreConfig(p)?.areas.find((a) => raw.includes(a.toLowerCase()));
+  const inArea = (row) => preferred && row.area.split(",").includes(preferred) ? 1 : 0;
+  const scored = rows.map((row) => ({ row, score: score(words2, phrase, row) })).filter((s) => s.score > 0).map((s) => ({ ...s, score: s.score + (kinds.has(s.row.kind) ? KIND_BONUS : 0) })).sort((a, b) => inArea(b.row) - inArea(a.row) || b.score - a.score || (a.row.updated < b.row.updated ? 1 : a.row.updated > b.row.updated ? -1 : 0) || (a.row.rel < b.row.rel ? -1 : 1));
   return scored.slice(0, MAX_HITS).map(({ row }) => `${row.id} ${row.rel} ${row.title} | ${row.summary}${mark(p, row)}`);
 }
 
 // src/commands/recall.ts
-var FOOTER = "(a keyword pass over titles and summaries only; the Librarian's recall job reads the notes and goes deeper)";
+var FOOTER = "(a keyword pass over titles, cues and summaries; the Librarian's recall job reads the notes and picks by meaning)";
 var recall = {
   name: "recall",
   summary: "answer a question from the catalogue",
