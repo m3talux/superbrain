@@ -17,6 +17,7 @@ import { readStoreConfig, type Paths } from "../core/paths.js";
 import { VERSION } from "../core/version.js";
 import { fileURLToPath } from "node:url";
 import { init } from "./init.js";
+import { rejectStrayArguments } from "./shared.js";
 import { NOT_IMPLEMENTED, type Command, type CommandContext } from "./types.js";
 
 const HARNESS_CORE = "core";
@@ -146,6 +147,12 @@ export const install: Command = {
   usage: "superbrain install [--harness <name>|--all] [--scope user|project] [--dry-run]",
   options: { harness: { type: "string" }, all: { type: "boolean" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
   async run(ctx) {
+    const stray = rejectStrayArguments(ctx, "install");
+    if (stray !== 0) return stray;
+    if (ctx.values.all === true && typeof ctx.values.harness === "string") {
+      ctx.err("superbrain install: --all and --harness cannot be used together.\n");
+      return 1;
+    }
     const scope = (ctx.values.scope ?? "user") as string;
     if (scope !== "user" && scope !== "project") {
       ctx.err(`superbrain install: --scope must be user or project, got "${scope}".\n`);

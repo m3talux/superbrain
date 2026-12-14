@@ -4,6 +4,7 @@ import { removeRecorded } from "../adapters/shared.js";
 import type { AdapterContext } from "../adapters/types.js";
 import { withLock } from "../core/lock.js";
 import { readManifest } from "../core/manifest.js";
+import { rejectStrayArguments } from "./shared.js";
 import type { Command, CommandContext } from "./types.js";
 
 function uninstallNow(ctx: CommandContext): number {
@@ -43,6 +44,8 @@ export const uninstall: Command = {
   usage: "superbrain uninstall [--harness <name>] [--scope user|project] [--dry-run]",
   options: { harness: { type: "string" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
   run(ctx) {
+    const stray = rejectStrayArguments(ctx, "uninstall");
+    if (stray !== 0) return stray;
     if (ctx.values["dry-run"] === true || !fs.existsSync(ctx.paths.home)) return uninstallNow(ctx);
     return withLock(ctx.paths.installLock, () => uninstallNow(ctx));
   },

@@ -10,3 +10,10 @@ export function requireStore(ctx: CommandContext): number {
   );
   return 1;
 }
+
+export function rejectStrayArguments(ctx: CommandContext, command: string): number {
+  const [stray] = ctx.positionals;
+  if (stray === undefined) return 0;
+  ctx.err(`superbrain ${command}: unexpected argument "${stray}". To name a harness, use --harness ${stray}.\n`);
+  return 1;
+}
