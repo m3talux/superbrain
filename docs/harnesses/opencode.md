@@ -8,30 +8,66 @@
 | | user scope | project scope |
 |---|---|---|
 | Librarian agent | `~/.config/opencode/agents/librarian.md` | `.opencode/agents/librarian.md` |
+| Plugin | `~/.config/opencode/plugins/superbrain.js` | `.opencode/plugins/superbrain.js` |
 | Five skills (`superbrain-recall`, `-capture`, `-curate`, `-close`, `-rollup`) | `~/.config/opencode/skills/<name>/` | `.agents/skills/<name>/` |
 | Driving contract, as a marked block | `~/.config/opencode/AGENTS.md` | `AGENTS.md` in the project |
 
 - The agent file has the front matter `description` and `mode: subagent`, followed by the Librarian's charter. The
   skills name that file as the charter's location in user scope. In project scope the skills sit in `.agents/skills`,
   which other harnesses read too, so they name the shared charter at `<SuperBrain home>/librarian/charter.md`.
-- The driving contract tells the host agent to call the `librarian` subagent by name and to give it a brief naming
-  the job. It does not rely on OpenCode choosing the agent from its description, since OpenCode's documentation does
-  not say whether the primary agent delegates unprompted.
+- The driving contract tells the host agent to call the Librarian by prompting for it, in the form the OpenCode
+  documentation shows ("Use the librarian subagent to run job:capture ..."), with a brief naming the job. It does not
+  rely on OpenCode choosing the agent from its description, since the documentation says only that the model uses the
+  description to choose.
 - Everything is recorded in `~/.superbrain/installed.json`. `superbrain uninstall opencode` removes the files and the
   marked block, and deletes an `AGENTS.md` only if the installer created it. A file you wrote at one of these paths is
-  never overwritten.
+  never overwritten. Plugins of your own in the same folder are left alone.
+
+## The plugin
+
+OpenCode hooks are plugin code, not a settings entry. `superbrain.js` is one managed file in the plugin folder
+(plugins there load automatically), written in the shape of the documentation's minimal example
+(`export default Plugin.define({ id, async setup(ctx) { ... } })`), with the shim's absolute path inside it. It does
+one thing:
+
+- **Session start.** When OpenCode loads the plugin, `setup` runs `<shim> session open` once, with its standard input
+  closed, and keeps the output. It registers a `context` session hook that adds the output to the system prompt on the
+  first model turn and then does nothing, so the digest is not paid for on every turn. The output is capped at 10,000
+  characters: whole lines are dropped from the end and one line says how many. If `session open` fails, the plugin logs
+  one line to stderr and registers nothing; it never throws into OpenCode.
+
+The plugin passes no `--id`: the plugin documentation does not show a session id at load time, so `session open` makes
+its own. Because `setup` runs when the plugin loads, the digest goes to the first turn of the OpenCode process, not to
+each new session opened later in the same process.
 
 ## What it leaves out
 
-- **Hooks.** OpenCode's hooks are plugin code, and its documentation as read lists no session-start hook and does not
-  give the exact event signatures or the user-level plugin folder. Rather than write a plugin that might not load,
-  there is none. The driving contract tells the host to run `superbrain session open` at the start of a session and
-  `superbrain finalise` after a Librarian job, and there is no write gate for notes. To add hooks, the adapter needs
-  the plugin file format, the exact event names for session start and for tool execution (with the shape of their
-  arguments), and the user-level plugin path.
-- **Tool limits on the agent.** The documentation names a permissions setting on agents but not its exact keys, so
-  the Librarian runs with OpenCode's defaults. Its charter confines it to the store.
+- **Pre-write gate.** `ctx.tool.hook("execute.before", ...)` gives the tool name and its input, but the documentation
+  shows no example naming the file-path or content fields of the write tool's input, and no example of refusing a
+  call. To add it, the adapter needs those field names and the documented way to veto a call.
+- **Finalise hook.** No documented event identifies the Librarian subagent finishing. `session.idle` is in the event
+  list but its payload is not documented, and it fires after every turn. The driving contract tells the host to run
+  `superbrain finalise` after a Librarian job instead.
+- **Session id and a per-session start.** No documentation page shows a plugin subscribing to `session.created`, or
+  the fields of any event.
+- **Tool limits on the agent.** The agent example shows `permissions` as an ordered list of `action`, `resource` and
+  `effect`, with only the actions `edit` and `shell` and resource `"*"` in it. Names for the read and search actions,
+  and what `resource` matches for `shell` (so a limit to the shim could be written), are not shown, so the Librarian
+  runs with OpenCode's defaults. Its charter confines it to the store. There is no `tools` key in the documented
+  format, and none is written.
 - **MCP, commands, and the `instructions` config.** None are needed.
+
+## Not yet confirmed by running OpenCode
+
+All of this rests on the documentation pages read on 2026-12-14, not on a run of OpenCode:
+
+- that a plain `.js` file in the plugin folder loads, and that `@opencode/plugin` resolves for it;
+- that `setup` runs once at load, and that registering the `context` hook inside `setup` is allowed;
+- that the `context` hook's `event.system.push({ type: "text", text })` reaches the model, and that one `context` call
+  per turn is what happens (the documentation says it runs for the agent loop, including tool-driven continuations);
+- that the older `export const X = async () => ({ ... })` plugin form is not needed;
+- that a subagent prompted as "Use the librarian subagent ..." is launched, and that the `.opencode/agents` file's
+  `mode: subagent` is enough with no `permissions`.
 
 ## Overlap with Claude Code paths
 
