@@ -220,7 +220,7 @@ function readJsonObject(file: string, text: string): { doc: JsonDoc; shape: Json
   if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error(`${file} is not a JSON object`);
   return {
     doc: doc as JsonDoc,
-    shape: { indent: /^([ \t]+)"/m.exec(text)?.[1] ?? 2, newline: text.endsWith("\n"), eol: text.includes("\r\n") ? "\r\n" : "\n" },
+    shape: { indent: /^([ \t]+)"/m.exec(text)?.[1] ?? (text.trim().includes("\n") ? 2 : 0), newline: text.endsWith("\n"), eol: text.includes("\r\n") ? "\r\n" : "\n" },
   };
 }
 

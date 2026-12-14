@@ -109,6 +109,10 @@ const JSON_SHAPES: Record<string, string> = {
   "only a version": '{"version":1}',
   "hand formatting: tabs, inline arrays, own key order, no final newline":
     '{\n\t"zeta": ["Bash(ls)", "Read"],\n\t"alpha": {"k": 1,   "j": [1,2]},\n\t"hooks": {}\n}',
+  "a compact one-line hooks file":
+    '{"hooks":{"SessionStart":[{"matcher":"startup","hooks":[{"type":"command","command":"echo mine"}]}]}}',
+  "a compact one-line file and a final newline": '{"model":"x","permissions":{"allow":["Bash(ls)"]}}\n',
+  "an inline allow list in an otherwise expanded file": '{\n  "permissions": {\n    "allow": ["Bash(ls)", "Read"]\n  },\n  "model": "x"\n}\n',
   "windows line endings and four-space indent": '{\r\n    "model": "x",\r\n    "allow": ["a", "b"]\r\n}\r\n',
 };
 
@@ -193,6 +197,17 @@ describe.each(TARGETS)("$name: the user's own files come back exactly", (t) => {
     const lines = said.err.trim().split("\n").filter((l) => l.includes(t.json()));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/edited since install.*cleaned in place/);
+  });
+
+  it("keeps a compact file compact when it has to clean it in place", () => {
+    seed(t.json(), '{"model":"x"}');
+    t.adapter.install(ctxFor(t.scope));
+    expect(fs.readFileSync(t.json(), "utf8")).not.toContain("\n");
+    const doc = JSON.parse(fs.readFileSync(t.json(), "utf8"));
+    doc.added = 1;
+    fs.writeFileSync(t.json(), JSON.stringify(doc));
+    t.adapter.uninstall(ctxFor(t.scope));
+    expect(fs.readFileSync(t.json(), "utf8")).toBe('{"model":"x","added":1}');
   });
 
   it("does not restore the original over what the user wrote between two installs", () => {
