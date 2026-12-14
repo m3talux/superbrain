@@ -472,15 +472,25 @@ export function howToCallWithoutSubagents(charterPath: string): string {
   return `Do the job yourself: read the Librarian's charter at \`${charterPath}\`, load the skill named for the job (\`superbrain-capture\` for \`job:capture\`, and so on), and follow it as the Librarian would. While you do, you are the Librarian: you may read and write the store, under the charter's rules. When the job is done, go back to the user's work and keep out of the store again.`;
 }
 
+const PLAIN_PATH = /^[A-Za-z0-9_./~-]*$/;
+
+const shellWord = (value: string): string => (PLAIN_PATH.test(value) ? value : shellQuote(value));
+
 export function fillPlaceholders(text: string, ctx: AdapterContext, values: PlaceholderValues = {}): string {
-  const fill = (token: string, value: string) => {
-    out = out.replaceAll(token, () => value);
-  };
+  const fill = (input: string, token: string, value: string) => input.replaceAll(token, () => value);
   let out = text;
-  if (values.howToCallLibrarian !== undefined) fill("{{HOW_TO_CALL_LIBRARIAN}}", values.howToCallLibrarian);
-  if (values.charterPath !== undefined) fill("{{CHARTER_PATH}}", values.charterPath);
-  fill("{{SUPERBRAIN_BIN}}", ctx.paths.shim);
-  fill("{{STORE_PATH}}", ctx.paths.store);
+  if (values.howToCallLibrarian !== undefined) out = fill(out, "{{HOW_TO_CALL_LIBRARIAN}}", values.howToCallLibrarian);
+  const paths: [string, string][] = [["{{STORE_PATH}}", ctx.paths.store]];
+  if (values.charterPath !== undefined) paths.push(["{{CHARTER_PATH}}", values.charterPath]);
+  out = out.replace(/`[^`\n]+`/g, (span) => {
+    const inner = span.slice(1, -1);
+    const command = /\s/.test(inner.trim());
+    let filled = fill(inner, "{{SUPERBRAIN_BIN}}", shellWord(ctx.paths.shim));
+    for (const [token, value] of paths) filled = fill(filled, token, command ? shellWord(value) : value);
+    return `\`${filled}\``;
+  });
+  out = fill(out, "{{SUPERBRAIN_BIN}}", shellWord(ctx.paths.shim));
+  for (const [token, value] of paths) out = fill(out, token, value);
   const left = /\{\{[A-Z_]+\}\}/.exec(out);
   if (left) throw new Error(`placeholder ${left[0]} has no value; pass it to fillPlaceholders`);
   return out;
