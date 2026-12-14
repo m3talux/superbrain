@@ -31,7 +31,7 @@ export const doctor: Command = {
 
     const cfg = readStoreConfig(p);
     if (!fs.existsSync(p.store)) fail(`store: nothing at ${p.store}; run \`superbrain init\``);
-    else if (!cfg) fail(`store: ${p.store} has no format 2 config at .machine/config/store.json`);
+    else if (!cfg) fail(`store: ${p.store} has no format 1 config at .machine/config/store.json`);
     else {
       ok(`store: ${p.store} (areas: ${cfg.areas.join(", ")})`);
       const missing = KIND_FOLDERS.filter((k) => !fs.existsSync(path.join(p.store, k)));

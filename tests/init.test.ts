@@ -28,7 +28,7 @@ describe("init", () => {
     const placeholder = fs.readFileSync(path.join(sb.store, "lessons", "README.md"), "utf8");
     expect(placeholder.trim().split("\n")).toHaveLength(1);
     const cfg = JSON.parse(fs.readFileSync(path.join(sb.store, ".machine/config/store.json"), "utf8"));
-    expect(cfg).toEqual({ format: 2, areas: ["personal", "work"], owner: null });
+    expect(cfg).toEqual({ format: 1, areas: ["personal", "work"], owner: null });
     expect(fs.existsSync(path.join(sb.store, ".machine/topics/personal.md"))).toBe(true);
     expect(fs.existsSync(path.join(sb.store, ".machine/topics/work.md"))).toBe(true);
     expect(fs.readFileSync(path.join(sb.store, ".gitignore"), "utf8")).toContain(".machine/index.md");
@@ -57,7 +57,7 @@ describe("init", () => {
     await cli(sb, ["init"]);
     fs.writeFileSync(path.join(sb.store, "lessons", "README.md"), "my edited readme\n");
     fs.writeFileSync(path.join(sb.store, "lessons", "keep.md"), "keep\n");
-    fs.writeFileSync(path.join(sb.store, ".machine/config/store.json"), JSON.stringify({ format: 2, areas: ["x"], owner: "me" }));
+    fs.writeFileSync(path.join(sb.store, ".machine/config/store.json"), JSON.stringify({ format: 1, areas: ["x"], owner: "me" }));
     const r = await cli(sb, ["init", "--areas", "a,b"]);
     expect(r.code).toBe(0);
     expect(r.out).toContain("already");
