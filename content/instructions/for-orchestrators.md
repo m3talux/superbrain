@@ -34,9 +34,10 @@ capture alone may run on a smaller, cheaper model; the other jobs need a strong 
 
 ### The moments
 
-1. Session start: read the digest your start hook printed, or run `{{SUPERBRAIN_BIN}} session open`
-   (it prints the session id, any earlier unclosed session and the digest) and `{{SUPERBRAIN_BIN}} weeding`. Close any earlier session it names as unclosed;
-   send a weeding pass if it says `weeding due`.
+1. Session start: if the session began with a line `session <id> <note path>`, a start hook already opened it: keep
+   that id and do not run `session open`. Only when no such line was given, run `{{SUPERBRAIN_BIN}} session open`
+   yourself, once, keep the id it prints, and run `{{SUPERBRAIN_BIN}} weeding`. Close any earlier session the output
+   names as unclosed; send a weeding pass if it says `weeding due`.
 2. Each user message: if a good answer depends on anything from before this session, send `job:recall` first and act
    on what it hands back. Recall before you recommend, decide, report where things stand, send research out, or say
    you do not know. `nothing held` means nothing is held. `{{SUPERBRAIN_BIN}} recall "<words>"` matches words, not

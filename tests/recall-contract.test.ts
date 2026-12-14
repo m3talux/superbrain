@@ -47,3 +47,14 @@ describe("the orchestrator section sends a recall to the Librarian first", () =>
     expect(text).toMatch(/recall "<[^"]*>"`[^.]*by name/);
   });
 });
+
+describe("the session start opens one session only", () => {
+  for (const file of ["instructions/driving-contract.md", "instructions/for-orchestrators.md"]) {
+    it(`${file} skips session open when a start hook already printed the session line`, () => {
+      const text = content(file);
+      expect(text).toContain("`session <id> <note path>`");
+      expect(text).toMatch(/do not\s+run `session open`/);
+      expect(text).toMatch(/Only when no such line was given, run `\{\{SUPERBRAIN_BIN\}\} session open`\s+yourself, once/);
+    });
+  }
+});
