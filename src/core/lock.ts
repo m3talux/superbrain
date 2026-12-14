@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -34,6 +35,27 @@ function isStale(dir: string, staleMs: number): boolean {
   }
 }
 
+// WHY: two waiters can both judge a dead holder's lock stale. Renaming it to a name only this caller knows means one
+// rename wins. The renamed directory is judged again, because a waiter that was slow may have moved a lock another
+// waiter took in between; that one is handed back.
+function breakStale(dir: string, staleMs: number): void {
+  const grave = `${dir}.stale-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+  try {
+    fs.renameSync(dir, grave);
+  } catch {
+    return;
+  }
+  if (isStale(grave, staleMs)) {
+    fs.rmSync(grave, { recursive: true, force: true });
+    return;
+  }
+  try {
+    fs.renameSync(grave, dir);
+  } catch {
+    fs.rmSync(grave, { recursive: true, force: true });
+  }
+}
+
 export function withLock<T>(dir: string, fn: () => T, opts: LockOptions = {}): T {
   const timeoutMs = opts.timeoutMs ?? 10_000;
   const staleMs = opts.staleMs ?? 60_000;
@@ -46,7 +68,7 @@ export function withLock<T>(dir: string, fn: () => T, opts: LockOptions = {}): T
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
       if (isStale(dir, staleMs)) {
-        fs.rmSync(dir, { recursive: true, force: true });
+        breakStale(dir, staleMs);
         continue;
       }
       if (Date.now() > deadline) throw new Error(`could not take the lock at ${dir} within ${timeoutMs} ms`);
