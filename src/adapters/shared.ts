@@ -353,17 +353,19 @@ export const FIT_LINES = `function fitLines(text, cap, measure) {
   const lines = text.split("\\n");
   if (lines.length < 3) return text.slice(0, cap);
   const first = lines[0];
-  const last = lines[lines.length - 1];
-  const middle = lines.slice(1, -1);
-  let used = size(first) + size(last) + 2 + 120;
+  const rest = lines.slice(1);
+  const tail = rest[rest.length - 1].startsWith("weeding due") ? [rest.pop()] : [];
+  const pinned = rest.filter((l) => l.includes("closed as ended unclosed"));
+  const body = rest.filter((l) => !l.includes("closed as ended unclosed"));
+  let used = [first, ...pinned, ...tail].reduce((n, l) => n + size(l) + 1, 120);
   const kept = [];
-  for (const line of middle) {
+  for (const line of body) {
     used += size(line) + 1;
     if (used > cap) break;
     kept.push(line);
   }
-  const note = "[superbrain: " + (middle.length - kept.length) + " digest lines trimmed to fit " + cap + " characters]";
-  return [first, ...kept, note, last].join("\\n");
+  const note = "[superbrain: " + (body.length - kept.length) + " digest lines trimmed to fit " + cap + " characters]";
+  return [first, ...pinned, ...kept, note, ...tail].join("\\n");
 }
 `;
 

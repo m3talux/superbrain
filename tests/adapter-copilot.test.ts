@@ -222,8 +222,7 @@ describe("copilot adapter", () => {
       expect(Buffer.byteLength(text)).toBeLessThanOrEqual(10 * 1024 * 1024);
       const lines = text.split("\n");
       expect(lines.filter((l) => l !== "x".repeat(99))).toHaveLength(1);
-      expect(lines[lines.length - 2]).toMatch(/trimmed/);
-      expect(lines[lines.length - 1]).toBe("x".repeat(99));
+      expect(lines[lines.length - 1]).toMatch(/trimmed/);
     });
 
     it("exits 0 with one line on stderr when the shim fails or the input is not JSON", () => {

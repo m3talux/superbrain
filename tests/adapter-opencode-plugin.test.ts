@@ -68,10 +68,9 @@ describe("opencode plugin", () => {
     const text = e.system[0].text;
     expect(text.length).toBeLessThanOrEqual(10000);
     const lines = text.split("\n");
-    expect(lines.at(-2)).toMatch(/^\[superbrain: \d+ digest lines trimmed to fit 10000 characters\]$/);
-    expect(lines.at(-1)).toBe("line 399 of the digest padded out to length ........");
+    expect(lines.at(-1)).toMatch(/^\[superbrain: \d+ digest lines trimmed to fit 10000 characters\]$/);
     expect(lines[0]).toBe("line 0 of the digest padded out to length ........");
-    expect(lines.at(-3)).toMatch(/^line \d+ of the digest padded out to length \.{8}$/);
+    expect(lines.at(-2)).toMatch(/^line \d+ of the digest padded out to length \.{8}$/);
   });
 
   it("registers no context hook and does not throw when session open fails", async () => {
@@ -135,7 +134,7 @@ describe("opencode plugin: a digest over the cap", () => {
   it("keeps the first and the last line and trims the middle", async () => {
     const first = "session s-1 /notes/s-1.md";
     const last = "weeding due: run job:curate for a weeding pass, listed in .machine/weeding.md";
-    const mod = await load(fakeShim(`echo "${first}"\ni=0\nwhile [ $i -lt 400 ]; do echo "digest $i padded out to length ........"; i=$((i+1)); done\necho "${last}"`), 8);
+    const mod = await load(fakeShim(`echo "${first}"\necho "1 earlier session was closed as ended unclosed"\ni=0\nwhile [ $i -lt 400 ]; do echo "digest $i padded out to length ........"; i=$((i+1)); done\necho "${last}"`), 8);
     const { ctx, hooks } = fakeCtx();
     await mod.default.setup(ctx);
     const e = { system: [] as { type: string; text: string }[] };
@@ -143,6 +142,7 @@ describe("opencode plugin: a digest over the cap", () => {
     const lines = e.system[0].text.split("\n");
     expect(e.system[0].text.length).toBeLessThanOrEqual(10000);
     expect(lines[0]).toBe(first);
+    expect(lines[1]).toBe("1 earlier session was closed as ended unclosed");
     expect(lines.at(-1)).toBe(last);
     expect(lines.at(-2)).toMatch(/trimmed/);
   });

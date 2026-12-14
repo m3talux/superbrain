@@ -101,7 +101,8 @@ points at the adapter's own charter path.
 3. The driving contract: `readInstruction(env, "driving-contract")`, placeholders filled, in a marked block in the
    harness's always-loaded instruction file.
 4. Hooks, where the harness has them: session start runs `{{SUPERBRAIN_BIN}} session open`, which prints the session
-   line, any earlier session that ended without a close, and the digest; a pre-write hook on the store
+   line, at most one line saying how many earlier sessions were closed as ended unclosed, the digest, and a last
+   `weeding due` line when weeding is due; a pre-write hook on the store
    runs `{{SUPERBRAIN_BIN}} gate --file <path>` with the proposed content on stdin (exit 2 refuses the write), and a
    hook after each Librarian job runs `{{SUPERBRAIN_BIN}} finalise`.
 

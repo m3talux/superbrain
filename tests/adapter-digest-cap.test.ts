@@ -16,11 +16,12 @@ beforeEach(() => {
 afterEach(() => sb?.cleanup());
 
 const FIRST = "session s-1 /notes/s-1.md";
+const PINNED = "2 earlier sessions were closed as ended unclosed";
 const LAST = "weeding due: run job:curate for a weeding pass, listed in .machine/weeding.md";
 
-function digestShim(lines: number, width: number): string {
+function digestShim(lines: number, width: number, opts: { pinned?: boolean; weeding?: boolean } = { pinned: true, weeding: true }): string {
   const shim = path.join(sb.root, "shim.sh");
-  const body = `node -e 'const out=[${JSON.stringify(FIRST)}];for(let i=0;i<${lines};i++)out.push("digest "+String(i).padStart(6,"0")+" "+"x".repeat(${width}));out.push(${JSON.stringify(LAST)});process.stdout.write(out.join("\\n")+"\\n")'`;
+  const body = `node -e 'const out=[${JSON.stringify(FIRST)}];${opts.pinned ? `out.push(${JSON.stringify(PINNED)});` : ""}for(let i=0;i<${lines};i++)out.push("digest "+String(i).padStart(6,"0")+" "+"x".repeat(${width}));${opts.weeding ? `out.push(${JSON.stringify(LAST)});` : ""}process.stdout.write(out.join("\\n")+"\\n")'`;
   fs.writeFileSync(shim, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   return shim;
 }
@@ -106,23 +107,37 @@ const WRAPPERS: Wrapper[] = [
 ];
 
 describe.each(WRAPPERS)("$name: a digest over the cap", (w) => {
-  it("keeps the first and the last line, trims lines from the middle, and says so in one line", () => {
+  const digestLines = (lines: string[]) =>
+    lines.forEach((l, i) => expect(l).toMatch(new RegExp(`^digest ${String(i).padStart(6, "0")} x{${w.width}}$`)));
+
+  it("keeps the session line, the closed-earlier line and the weeding line, and trims only the digest between them", () => {
     const r = run(w.source(digestShim(w.lines, w.width)), w.input);
     expect(r.status).toBe(0);
     const text = w.text(r.stdout);
     expect(w.measure(text)).toBeLessThanOrEqual(w.cap);
     const lines = text.split("\n");
     expect(lines[0]).toBe(FIRST);
+    expect(lines[1]).toBe(PINNED);
     expect(lines.at(-1)).toBe(LAST);
     expect(lines.at(-2)).toMatch(/trimmed/);
-    const kept = lines.slice(1, -2);
+    const kept = lines.slice(2, -2);
     expect(kept.length).toBeGreaterThan(0);
     expect(kept.length).toBeLessThan(w.lines);
-    kept.forEach((l, i) => expect(l).toMatch(new RegExp(`^digest ${String(i).padStart(6, "0")} x{${w.width}}$`)));
+    digestLines(kept);
+  });
+
+  it("without a weeding line, trims the digest from its end and says so last", () => {
+    const r = run(w.source(digestShim(w.lines, w.width, { pinned: true })), w.input);
+    const lines = w.text(r.stdout).split("\n");
+    expect(w.measure(lines.join("\n"))).toBeLessThanOrEqual(w.cap);
+    expect(lines[0]).toBe(FIRST);
+    expect(lines[1]).toBe(PINNED);
+    expect(lines.at(-1)).toMatch(/trimmed/);
+    digestLines(lines.slice(2, -1));
   });
 
   it("passes a digest under the cap through unchanged", () => {
     const r = run(w.source(digestShim(3, 10)), w.input);
-    expect(w.text(r.stdout)).toBe(`${FIRST}\ndigest 000000 xxxxxxxxxx\ndigest 000001 xxxxxxxxxx\ndigest 000002 xxxxxxxxxx\n${LAST}`);
+    expect(w.text(r.stdout)).toBe(`${FIRST}\n${PINNED}\ndigest 000000 xxxxxxxxxx\ndigest 000001 xxxxxxxxxx\ndigest 000002 xxxxxxxxxx\n${LAST}`);
   });
 });
