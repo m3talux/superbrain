@@ -15,6 +15,7 @@ export interface CatalogueRow {
   rel: string;
   title: string;
   summary: string;
+  cues: string[];
   kind: string;
   area: string;
   status: string;
@@ -29,8 +30,9 @@ export function parseCatalogue(text: string): CatalogueRow[] {
     const fields = head[3].split(" | ");
     if (fields.length < 4) continue;
     const [status, area, kind] = [fields.pop()!, fields.pop()!, fields.pop()!];
+    const cues = fields.length > 2 && fields[fields.length - 1].startsWith("cues: ") ? fields.pop()!.slice(6).split("; ") : [];
     const [title, ...rest] = fields;
-    rows.push({ id: head[1], rel: head[2], title, summary: rest.join(" | "), kind, area, status });
+    rows.push({ id: head[1], rel: head[2], title, summary: rest.join(" | "), cues, kind, area, status });
   }
   return rows;
 }
@@ -45,9 +47,11 @@ export function keywords(question: string): string[] {
 function score(words: string[], row: CatalogueRow): number {
   const title = new Set(keywords(row.title));
   const summary = new Set(keywords(row.summary));
+  const cues = new Set(keywords(row.cues.join(" ")));
   let total = 0;
   for (const w of words) {
     if (title.has(w)) total += 3;
+    if (cues.has(w)) total += 2;
     if (summary.has(w)) total += 1;
   }
   return total;

@@ -12,7 +12,7 @@ export const TODO_STATES = ["open", "done", "dropped"] as const;
 export const SESSION_OUTCOMES = ["open", "met", "partly met", "not met", "ended unclosed"] as const;
 export const CONFIDENCES = ["confirmed", "reported", "unresolved"] as const;
 
-export const BASE_FIELDS = ["id", "summary", "kind", "owner", "area", "topics", "topic_reason", "status", "created", "updated", "session"] as const;
+export const BASE_FIELDS = ["id", "summary", "cues", "kind", "owner", "area", "topics", "topic_reason", "status", "created", "updated", "session"] as const;
 
 const FLOATING = ["superseded_by", "archive_reason"];
 const COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path"];
@@ -20,6 +20,7 @@ const COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path"];
 interface KindSpec {
   topics: "required" | "optional" | "none";
   session: boolean;
+  cues: boolean;
   areaList: boolean;
   statuses: readonly string[];
   extras: string[];
@@ -30,19 +31,21 @@ const ACTIVE_ONLY = ["active"] as const;
 const REFS = ["refs", "people"];
 
 export const KIND_SPECS: Record<KindFolder, KindSpec> = {
-  daily: { topics: "none", session: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
-  weekly: { topics: "none", session: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
-  monthly: { topics: "none", session: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
-  sessions: { topics: "required", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["outcome", "part", "refs"] },
-  decisions: { topics: "required", session: true, areaList: false, statuses: ALL_STATUSES, extras: ["signed", "supersedes", ...REFS] },
-  lessons: { topics: "required", session: true, areaList: false, statuses: ALL_STATUSES, extras: ["supersedes", ...REFS] },
-  projects: { topics: "required", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["project_dir", "aliases"] },
-  people: { topics: "optional", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["aliases", "emails", "phones", "country"] },
-  todos: { topics: "required", session: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["raised", "state", "due", "part", "refs"] },
-  research: { topics: "required", session: true, areaList: false, statuses: ALL_STATUSES, extras: ["confidence", ...REFS] },
+  daily: { topics: "none", session: false, cues: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
+  weekly: { topics: "none", session: false, cues: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
+  monthly: { topics: "none", session: false, cues: false, areaList: true, statuses: ACTIVE_ONLY, extras: [] },
+  sessions: { topics: "required", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["outcome", "part", "refs"] },
+  decisions: { topics: "required", session: true, cues: true, areaList: false, statuses: ALL_STATUSES, extras: ["signed", "supersedes", ...REFS] },
+  lessons: { topics: "required", session: true, cues: true, areaList: false, statuses: ALL_STATUSES, extras: ["supersedes", ...REFS] },
+  projects: { topics: "required", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["project_dir", "aliases"] },
+  people: { topics: "optional", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["aliases", "emails", "phones", "country"] },
+  todos: { topics: "required", session: true, cues: true, areaList: false, statuses: ACTIVE_ONLY, extras: ["raised", "state", "due", "part", "refs"] },
+  research: { topics: "required", session: true, cues: true, areaList: false, statuses: ALL_STATUSES, extras: ["confidence", ...REFS] },
 };
 
 export const MAX_SUMMARY = 200;
+export const MAX_CUES = 5;
+export const MAX_CUE = 80;
 export const MAX_NAME = 60;
 export const FLAG_LINES = 500;
 export const MAX_BYTES = 100 * 1024;
@@ -76,6 +79,27 @@ function checkName(folder: string, name: string, err: (m: string) => void): void
   if (name.length > MAX_NAME) err(`name is ${name.length} characters; at most ${MAX_NAME}`);
   if (!SLUG.test(name)) err(`name "${name}" must be lower-case words joined by hyphens`);
   else if (/\d{4}-\d{2}-\d{2}/.test(name) || /^m-\d+(-|$)/.test(name)) err(`name "${name}" must not carry a date or an id`);
+}
+
+const words = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+function checkCues(value: unknown, title: string, err: (m: string) => void): void {
+  if (!Array.isArray(value) || value.some((c) => typeof c !== "string")) {
+    err("cues must be a list of short phrases, for example [flaky network, how long to wait]");
+    return;
+  }
+  if (value.length > MAX_CUES) err(`cues holds ${value.length} phrases; at most ${MAX_CUES}`);
+  const titleWords = new Set(words(title));
+  const seen = new Set<string>();
+  for (const cue of value as string[]) {
+    const own = words(cue);
+    if (own.length === 0) err("a cue is empty");
+    else if (cue.length > MAX_CUE) err(`cue "${cue}" is ${cue.length} characters; at most ${MAX_CUE}`);
+    else if (own.every((w) => titleWords.has(w))) err(`cue "${cue}" only repeats words of the title; give words a searcher would use that the title lacks`);
+    const key = own.join(" ");
+    if (key !== "" && seen.has(key)) err(`cue "${cue}" is given twice`);
+    seen.add(key);
+  }
 }
 
 function sectionHeadings(body: string): string[] {
@@ -134,6 +158,10 @@ export function validateNote(input: ValidateInput): Issue[] {
     const s = str("summary");
     if (s.includes("\n")) err("summary must be one line");
     else if (s.length > MAX_SUMMARY) err(`summary is ${s.length} characters; at most ${MAX_SUMMARY}`);
+  }
+  if (d.cues !== undefined) {
+    if (!spec.cues) err(`a ${kind} note carries no cues`);
+    else checkCues(d.cues, /^#\s+(.+?)\s*$/m.exec(note.body)?.[1] ?? "", err);
   }
   if (present("kind") && str("kind") !== kind) err(`kind must be "${kind}" in ${folder}/, found "${str("kind")}"`);
 

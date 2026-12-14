@@ -4,7 +4,7 @@ import { loadCatalogue, search } from "../session/recall.js";
 import { readStoreConfig } from "../core/paths.js";
 import type { Command } from "./types.js";
 
-const FOOTER = "(a keyword pass over titles and summaries only; the Librarian's recall job reads the notes and goes deeper)";
+const FOOTER = "(a keyword pass over titles, cues and summaries; the Librarian's recall job reads the notes and picks by meaning)";
 
 export const recall: Command = {
   name: "recall",

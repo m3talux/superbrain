@@ -64,7 +64,7 @@ holds more than one subject: split it.
 
 Before you file anything, look for the note it may already be:
 
-1. Find candidates in the catalogue `.machine/index.md` (one line a note: id, path, title, summary, kind, area,
+1. Find candidates in the catalogue `.machine/index.md` (one line a note: id, path, title, summary, cues, kind, area,
    status), with a targeted search for the memory's main words and their likely synonyms.
 2. Read the one to three best candidates whole. A catalogue line finds a candidate; only the note's body settles it.
 3. Then:
@@ -83,6 +83,8 @@ Every new note opens with front matter, in this order:
 1. `id`: `m-<n>`. Leave it out of a new note: `{{SUPERBRAIN_BIN}} finalise` mints the next free number. Never change or reuse
    an id.
 2. `summary`: one line, at most 200 characters. Aim for about 150, since you cannot count exactly.
+   Then `cues`, on every kind but daily, weekly and monthly: up to five short phrases, each under 80 characters, that
+   someone looking for the note would use and its title and summary lack. Recall finds a note by them.
 3. `kind`: `daily`, `session`, `decision`, `lesson`, `project`, `person`, `todo`, `research`, `weekly` or `monthly`.
 4. `owner`: only when `.machine/config/store.json` names an owner; then that value.
 5. `area`: one area from the config. A daily, weekly or monthly note takes a list instead (its folder README says so).

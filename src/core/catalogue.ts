@@ -17,7 +17,9 @@ export function buildCatalogue(store: string): string {
     const heading = /^#\s+(.+?)\s*$/m.exec(note.body);
     const title = oneLine(heading?.[1]) || n.rel.replace(/^.*\//, "").replace(/\.md$/, "");
     const d = note.data;
-    return `${oneLine(d.id) || "-"} ${n.rel} ${title} | ${oneLine(d.summary)} | ${oneLine(d.kind)} | ${oneLine(d.area)} | ${oneLine(d.status)}`;
+    const cues = Array.isArray(d.cues) ? d.cues.map(oneLine).filter((c) => c !== "") : [];
+    const cueSegment = cues.length > 0 ? ` | cues: ${cues.join("; ")}` : "";
+    return `${oneLine(d.id) || "-"} ${n.rel} ${title} | ${oneLine(d.summary)}${cueSegment} | ${oneLine(d.kind)} | ${oneLine(d.area)} | ${oneLine(d.status)}`;
   });
   return `${HEADER}\n${rows.join("\n")}${rows.length > 0 ? "\n" : ""}`;
 }

@@ -53,6 +53,17 @@ Work in four stages, in this order, each visible in your turn.
 4. Humanise. Read the body as the user would. In one edit, reword whatever is padded, stiff or vague, or restates what
    a link already holds. If nothing needs it, say so in one line.
 
+## Cues
+
+Write `cues` on every new note but a daily, weekly or monthly, and add them when you update a note that has none.
+Cues are how a later recall finds the note when the question shares no word with its title or summary. Give up to
+five short phrases a person would type or say when looking for it: other names for the thing, what the problem
+looked like from outside, the question the note answers. Never repeat the title's words.
+
+- Good cues, for a decision titled "Use exponential backoff on uploads": `[flaky connection, files fail to send,
+  how long to wait before trying again]`.
+- Bad cues for it: `[uploads, backoff, exponential backoff on uploads]`. They repeat the title, so they add nothing.
+
 ## What each kind's note holds
 
 Each folder's README has the template; these are the points a capture most often gets wrong.
