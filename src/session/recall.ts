@@ -5,7 +5,7 @@ import { readStoreConfig, type Paths } from "../core/paths.js";
 import { listNotes } from "../core/store.js";
 
 const STOPWORDS = new Set(
-  "a an and are as at be but by can did do does for from had has have how i if in is it its me my of on or our so than that the their then there these they this to us was we were what when where which who why will with you your about after again also any been before could into just more not now only other should some such than them those very would many much get got ever".split(" "),
+  "a an and are as at be but by can did do does for from had has have how i if in is it its me my of on or our so than that the their then there these they this to us was we were what when where which who why will with you your about after again also any been before could into just more not now only other should some such than them those very would many much get got ever up down out off over".split(" "),
 );
 
 const KIND_WORDS: Record<string, string> = {

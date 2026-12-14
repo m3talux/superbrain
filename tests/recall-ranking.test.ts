@@ -40,6 +40,8 @@ describe("the keyword pass", () => {
   it("ignores the question's stop words", async () => {
     add("decisions", "about", "What we have about it", "and so on");
     expect(await ask("what do we have about it")).toEqual([]);
+    add("decisions", "retries", "Retry uploads", "Up to five tries, then give up");
+    expect(await ask("who signed up")).toEqual([]);
   });
 
   it("breaks a tie by the most recently updated note", async () => {

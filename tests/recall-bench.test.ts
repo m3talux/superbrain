@@ -10,7 +10,7 @@ import { sandbox, type Sandbox } from "./helpers.js";
 const FIXTURES = path.join(__dirname, "fixtures", "recall");
 
 const FLOOR_WITH_CUES = 36;
-const FLOOR_WITHOUT_CUES = 29;
+const FLOOR_WITHOUT_CUES = 30;
 const FLOOR_NOTHING_HELD = 1;
 
 interface Case {
