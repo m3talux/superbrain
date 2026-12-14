@@ -8079,7 +8079,8 @@ function resolvePaths(env = process.env) {
     appFile: path6.join(appDir, "superbrain.mjs"),
     binDir,
     shim: path6.join(binDir, "superbrain"),
-    installed: path6.join(home, "installed.json")
+    installed: path6.join(home, "installed.json"),
+    installLock: path6.join(home, "install.lock")
   };
 }
 function readStoreConfig(paths) {
@@ -8155,7 +8156,7 @@ var SESSION_OUTCOMES = ["open", "met", "partly met", "not met", "ended unclosed"
 var CONFIDENCES = ["confirmed", "reported", "unresolved"];
 var BASE_FIELDS = ["id", "summary", "cues", "kind", "owner", "area", "topics", "topic_reason", "status", "created", "updated", "session"];
 var FLOATING = ["superseded_by", "archive_reason"];
-var COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path"];
+var COMMON_EXTRAS = ["linked", "migrated_from", "migrated_path", "migrated_source", "migrated_hash"];
 var ALL_STATUSES = STATUSES;
 var ACTIVE_ONLY = ["active"];
 var REFS = ["refs", "people"];
@@ -8646,7 +8647,16 @@ Nothing recent in the last ${opts.days} days, and no lessons or decisions yet.`;
 import fs13 from "node:fs";
 function requireStore(ctx) {
   if (readStoreConfig(ctx.paths) && fs13.existsSync(ctx.paths.store)) return 0;
-  ctx.err(`superbrain: no store at ${ctx.paths.store}. Run \`superbrain init\` first.
+  ctx.err(
+    `superbrain: no store at ${ctx.paths.store} (SuperBrain home ${ctx.paths.home}). To create a store there, run \`superbrain init\`. If another store was meant, SUPERBRAIN_HOME or SUPERBRAIN_STORE points at the wrong place.
+`
+  );
+  return 1;
+}
+function rejectStrayArguments(ctx, command5) {
+  const [stray] = ctx.positionals;
+  if (stray === void 0) return 0;
+  ctx.err(`superbrain ${command5}: unexpected argument "${stray}". To name a harness, use --harness ${stray}.
 `);
   return 1;
 }
@@ -8684,6 +8694,7 @@ import fs15 from "node:fs";
 import path11 from "node:path";
 
 // src/core/lock.ts
+import crypto2 from "node:crypto";
 import fs14 from "node:fs";
 import path10 from "node:path";
 function sleep(ms) {
@@ -8711,7 +8722,24 @@ function isStale(dir, staleMs) {
     return false;
   }
 }
-function withLock(dir, fn, opts = {}) {
+function breakStale(dir, staleMs) {
+  const grave = `${dir}.stale-${process.pid}-${crypto2.randomBytes(4).toString("hex")}`;
+  try {
+    fs14.renameSync(dir, grave);
+  } catch {
+    return;
+  }
+  if (isStale(grave, staleMs)) {
+    fs14.rmSync(grave, { recursive: true, force: true });
+    return;
+  }
+  try {
+    fs14.renameSync(grave, dir);
+  } catch {
+    fs14.rmSync(grave, { recursive: true, force: true });
+  }
+}
+function acquire(dir, opts) {
   const timeoutMs = opts.timeoutMs ?? 1e4;
   const staleMs = opts.staleMs ?? 6e4;
   fs14.mkdirSync(path10.dirname(dir), { recursive: true });
@@ -8723,18 +8751,36 @@ function withLock(dir, fn, opts = {}) {
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
       if (isStale(dir, staleMs)) {
-        fs14.rmSync(dir, { recursive: true, force: true });
+        breakStale(dir, staleMs);
         continue;
       }
       if (Date.now() > deadline) throw new Error(`could not take the lock at ${dir} within ${timeoutMs} ms`);
       sleep(5);
     }
   }
+  const release = () => fs14.rmSync(dir, { recursive: true, force: true });
   try {
     fs14.writeFileSync(path10.join(dir, "pid"), String(process.pid));
+  } catch (e) {
+    release();
+    throw e;
+  }
+  return release;
+}
+function withLock(dir, fn, opts = {}) {
+  const release = acquire(dir, opts);
+  try {
     return fn();
   } finally {
-    fs14.rmSync(dir, { recursive: true, force: true });
+    release();
+  }
+}
+async function withLockAsync(dir, fn, opts = {}) {
+  const release = acquire(dir, opts);
+  try {
+    return await fn();
+  } finally {
+    release();
   }
 }
 
@@ -9895,6 +9941,17 @@ function copyTree(from, to) {
   fs24.rmSync(to, { recursive: true, force: true });
   fs24.cpSync(from, to, { recursive: true });
 }
+var shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+function shimScript(ctx) {
+  const p = ctx.paths;
+  const defaults = [["SUPERBRAIN_HOME", p.home]];
+  if (ctx.env.SUPERBRAIN_STORE) defaults.push(["SUPERBRAIN_STORE", p.store]);
+  const lines = defaults.map(([name, value]) => `if [ -z "\${${name}:-}" ]; then ${name}=${shellQuote(value)}; export ${name}; fi`);
+  return `#!/bin/sh
+${lines.join("\n")}
+exec node ${shellQuote(p.appFile)} "$@"
+`;
+}
 function installCore(ctx) {
   const p = ctx.paths;
   const source = appSource();
@@ -9906,14 +9963,26 @@ function installCore(ctx) {
   const content = contentDir(ctx.env);
   if (content && path21.resolve(content) !== path21.resolve(p.appDir, "content")) copyTree(content, path21.join(p.appDir, "content"));
   else if (!content) ctx.err("superbrain install: warning: no packaged content found; adapters that need it will fail\n");
-  atomicWrite(p.shim, `#!/bin/sh
-exec node "${p.appFile}" "$@"
-`, 493);
+  atomicWrite(p.shim, shimScript(ctx), 493);
   fs24.chmodSync(p.shim, 493);
   recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.appFile });
   recordEntry(p, { harness: HARNESS_CORE, kind: "file", path: p.shim });
 }
-async function installWith(ctx, selected, opts) {
+function orchestratorFile(p) {
+  return path21.join(p.home, "instructions", "for-orchestrators.md");
+}
+function orchestratorCharterFile(p) {
+  return path21.join(p.home, "instructions", "librarian-charter.md");
+}
+function installOrchestratorText(ctx) {
+  const charterPath = orchestratorCharterFile(ctx.paths);
+  const charter = fillPlaceholders(readCharter(ctx.env), ctx, { charterPath, howToCallLibrarian: howToCallWithoutSubagents(charterPath) });
+  const file = orchestratorFile(ctx.paths);
+  writeManagedFile(ctx, HARNESS_CORE, charterPath, charter);
+  writeManagedFile(ctx, HARNESS_CORE, file, fillPlaceholders(readInstruction(ctx.env, "for-orchestrators"), ctx, { charterPath }));
+  return file;
+}
+async function installLocked(ctx, selected, opts) {
   const adapterCtx = {
     scope: opts.scope,
     paths: ctx.paths,
@@ -9927,6 +9996,7 @@ async function installWith(ctx, selected, opts) {
   if (opts.dryRun) {
     ctx.out(`would copy the app to ${ctx.paths.appFile}
 would write the shim ${ctx.paths.shim}
+would write the orchestrator text ${orchestratorFile(ctx.paths)}
 `);
     if (!readStoreConfig(ctx.paths)) ctx.out(`would create the store at ${ctx.paths.store}
 `);
@@ -9951,6 +10021,9 @@ would write the shim ${ctx.paths.shim}
   ctx.out(`app installed at ${ctx.paths.appFile}
 shim at ${ctx.paths.shim}
 `);
+  const orchestrator = installOrchestratorText({ ...adapterCtx, scope: "user" });
+  ctx.out(`for an orchestrator of your own, paste ${orchestrator} into its instructions
+`);
   let code = 0;
   if (selected.length === 0) ctx.out("no supported harness detected; name one with --harness <name>, or use --harness generic for any other harness\n");
   for (const a of selected) {
@@ -9972,12 +10045,22 @@ shim at ${ctx.paths.shim}
   }
   return code;
 }
+async function installWith(ctx, selected, opts) {
+  if (opts.dryRun) return installLocked(ctx, selected, opts);
+  return withLockAsync(ctx.paths.installLock, () => installLocked(ctx, selected, opts));
+}
 var install2 = {
   name: "install",
   summary: "install the app and wire it into a harness",
   usage: "superbrain install [--harness <name>|--all] [--scope user|project] [--dry-run]",
   options: { harness: { type: "string" }, all: { type: "boolean" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
   async run(ctx) {
+    const stray = rejectStrayArguments(ctx, "install");
+    if (stray !== 0) return stray;
+    if (ctx.values.all === true && typeof ctx.values.harness === "string") {
+      ctx.err("superbrain install: --all and --harness cannot be used together.\n");
+      return 1;
+    }
     const scope = ctx.values.scope ?? "user";
     if (scope !== "user" && scope !== "project") {
       ctx.err(`superbrain install: --scope must be user or project, got "${scope}".
@@ -10023,12 +10106,12 @@ var lint = {
 import path27 from "node:path";
 
 // src/migrate/apply.ts
-import fs28 from "node:fs";
-import path25 from "node:path";
+import fs29 from "node:fs";
+import path26 from "node:path";
 
 // src/migrate/brief.ts
-import fs27 from "node:fs";
-import path24 from "node:path";
+import fs28 from "node:fs";
+import path25 from "node:path";
 
 // src/migrate/log.ts
 import fs25 from "node:fs";
@@ -10067,8 +10150,95 @@ function writeLog(p, today, text) {
 }
 
 // src/migrate/plan.ts
+import fs27 from "node:fs";
+import path24 from "node:path";
+
+// src/migrate/source.ts
+import crypto3 from "node:crypto";
 import fs26 from "node:fs";
 import path23 from "node:path";
+var LEGACY_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
+function expand(p, userHome) {
+  if (p === "~") return userHome;
+  if (p.startsWith("~/")) return path23.join(userHome, p.slice(2));
+  return p;
+}
+function isDir(p) {
+  try {
+    return fs26.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function readTrimmed(file) {
+  try {
+    return fs26.readFileSync(file, "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+function defaultSource(paths) {
+  const raw = readTrimmed(path23.join(paths.home, "vault-path"));
+  if (raw !== "") {
+    const chosen = path23.resolve(paths.home, expand(raw, paths.userHome));
+    if (isDir(chosen)) return chosen;
+  }
+  const vault = path23.join(paths.home, "vault");
+  return isDir(vault) ? vault : null;
+}
+function inside(child, parent) {
+  const rel = path23.relative(parent, child);
+  return rel === "" || !rel.startsWith("..") && !path23.isAbsolute(rel);
+}
+function real(p) {
+  try {
+    return fs26.realpathSync(p);
+  } catch {
+    return path23.resolve(p);
+  }
+}
+function hashOf(bytes) {
+  return crypto3.createHash("sha256").update(bytes).digest("hex");
+}
+function walk2(root, dir, out, counters) {
+  for (const e of fs26.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const abs = path23.join(dir, e.name);
+    const rel = path23.relative(root, abs).split(path23.sep).join("/");
+    if (e.isDirectory()) {
+      if (e.name.startsWith(".") && e.name !== ".trash") continue;
+      walk2(root, abs, out, counters);
+    } else if (e.isFile() && e.name.endsWith(".md")) {
+      let text = null;
+      let hash = null;
+      try {
+        const bytes = fs26.readFileSync(abs);
+        text = bytes.toString("utf8");
+        hash = hashOf(bytes);
+      } catch {
+        text = null;
+      }
+      out.push({ rel, abs, trash: rel.startsWith(".trash/"), text, hash });
+    } else {
+      counters.ignored++;
+    }
+  }
+}
+function openSource(from, storeDir) {
+  if (!isDir(from)) return { ok: false, error: `superbrain migrate: ${from} is not a folder.
+` };
+  const root = real(from);
+  const store = real(storeDir);
+  if (inside(root, store)) return { ok: false, error: `superbrain migrate: ${from} is the store or inside it; the store cannot be its own source.
+` };
+  if (inside(store, root)) return { ok: false, error: `superbrain migrate: ${from} contains the store at ${storeDir}; choose the folder of notes itself.
+` };
+  const files = [];
+  const counters = { ignored: 0 };
+  walk2(root, root, files, counters);
+  const layout6 = LEGACY_FOLDERS.filter((f) => isDir(path23.join(root, f))).length;
+  const legacy = fs26.existsSync(path23.join(root, ".superbrain")) || layout6 >= 3;
+  return { ok: true, source: { root, display: path23.resolve(from), legacy, files, ignored: counters.ignored } };
+}
 
 // src/migrate/text.ts
 function slugify(raw) {
@@ -10159,7 +10329,7 @@ var KIND_OF_TYPE = {
 var CONSUMED = /* @__PURE__ */ new Set(["type", "status", "created", "updated", "project", "superbrain", "superseded_by"]);
 var singleLine = (v) => typeof v === "string" && v.trim() !== "" && !v.includes("\n") ? v.trim() : void 0;
 function mtimeDate(abs) {
-  return fs26.statSync(abs).mtime.toISOString().slice(0, 10);
+  return fs27.statSync(abs).mtime.toISOString().slice(0, 10);
 }
 function sessionDate(stem2) {
   const m = /-(\d{9,13})$/.exec(stem2);
@@ -10181,23 +10351,37 @@ function statusFor(folder, raw, superseded) {
 }
 function planMigration(opts) {
   const { paths, source, area, today } = opts;
-  const label2 = source.legacy ? "superbrain-0.x" : `folder:${path23.basename(source.root)}`;
+  const label2 = source.legacy ? "superbrain-0.x" : `folder:${path24.basename(source.root)}`;
   const register = loadRegisters(paths, [area]).get(area);
   const logs = readLogs(paths);
-  const handled = /* @__PURE__ */ new Set();
-  for (const row of logs.rows) if (row.source === source.display && !row.dest.startsWith("skipped")) handled.add(row.src);
+  const sameSourceLogged = logs.rows.some((r) => r.source === source.display && r.label === label2);
+  const hashed = /* @__PURE__ */ new Map();
+  const unhashed = /* @__PURE__ */ new Set();
   for (const n of listNotes(paths.store)) {
     try {
-      const d = parseNote(fs26.readFileSync(n.abs, "utf8")).data;
-      if (d.migrated_from === label2 && typeof d.migrated_path === "string") handled.add(d.migrated_path);
+      const d = parseNote(fs27.readFileSync(n.abs, "utf8")).data;
+      if (d.migrated_from !== label2 || typeof d.migrated_path !== "string") continue;
+      if (typeof d.migrated_source === "string" && typeof d.migrated_hash === "string") {
+        if (d.migrated_source === source.root) hashed.set(d.migrated_path, (hashed.get(d.migrated_path) ?? /* @__PURE__ */ new Set()).add(d.migrated_hash));
+      } else if (d.migrated_source === void 0 && sameSourceLogged) {
+        unhashed.add(d.migrated_path);
+      }
     } catch {
       continue;
     }
   }
+  const storedAs = (dest, hash) => {
+    try {
+      return hashOf(fs27.readFileSync(path24.join(paths.store, dest))) === hash;
+    } catch {
+      return false;
+    }
+  };
   const items = [];
   const candidates = [];
   const used = /* @__PURE__ */ new Map();
-  const take = (folder, name) => used.has(`${folder}/${name}`) || fs26.existsSync(path23.join(paths.store, folder, `${name}.md`));
+  const unfiledOf = /* @__PURE__ */ new Map();
+  const take = (folder, name) => used.has(`${folder}/${name}`) || fs27.existsSync(path24.join(paths.store, folder, `${name}.md`));
   for (const file of source.files) {
     const item = { file, legacyType: "(none)", fate: "unfiled" };
     items.push(item);
@@ -10209,12 +10393,29 @@ function planMigration(opts) {
       Object.assign(item, { fate: "skipped", reason: "the file could not be read" });
       continue;
     }
-    const unfiledDest = `${UNFILED_DIR}/${file.rel}`;
-    if (handled.has(file.rel) || fs26.existsSync(path23.join(paths.store, unfiledDest))) {
-      Object.assign(item, { fate: "already", dest: unfiledDest });
+    const hash = file.hash;
+    const known = hashed.get(file.rel);
+    if (known?.has(hash)) {
+      Object.assign(item, { fate: "already", dest: `${UNFILED_DIR}/${file.rel}` });
       continue;
     }
+    if (known) item.changed = "its content differs from what an earlier run migrated from this source";
+    else if (unhashed.has(file.rel)) {
+      Object.assign(item, { fate: "already", dest: `${UNFILED_DIR}/${file.rel}`, oldRule: true });
+      continue;
+    }
+    const plainDest = `${UNFILED_DIR}/${file.rel}`;
+    const ext = path24.posix.extname(file.rel);
+    const taggedDest = `${UNFILED_DIR}/${file.rel.slice(0, file.rel.length - ext.length)}-${hash.slice(0, 8)}${ext}`;
+    const copied = [plainDest, taggedDest].find((d) => storedAs(d, hash));
+    if (copied) {
+      Object.assign(item, { fate: "already", dest: copied });
+      continue;
+    }
+    const unfiledDest = fs27.existsSync(path24.join(paths.store, plainDest)) ? taggedDest : plainDest;
+    if (unfiledDest === taggedDest) item.collision = `${plainDest} is taken by a different file; copied to ${taggedDest} instead`;
     item.dest = unfiledDest;
+    unfiledOf.set(item, unfiledDest);
     const note = parseNote(file.text);
     if (note.hasFrontMatter && !note.error) item.legacyType = String(note.data.type ?? "").trim().toLowerCase() || "(none)";
     if (!source.legacy) {
@@ -10240,7 +10441,7 @@ function planMigration(opts) {
   }
   const keyOf = (f) => f.rel.replace(/\.md$/, "");
   const stems = /* @__PURE__ */ new Map();
-  for (const f of source.files) if (!f.trash) stems.set(path23.posix.basename(keyOf(f)), [...stems.get(path23.posix.basename(keyOf(f))) ?? [], keyOf(f)]);
+  for (const f of source.files) if (!f.trash) stems.set(path24.posix.basename(keyOf(f)), [...stems.get(path24.posix.basename(keyOf(f))) ?? [], keyOf(f)]);
   let survivors = [...candidates];
   let topics = [];
   const existing = register ?? [];
@@ -10262,7 +10463,7 @@ function planMigration(opts) {
       if (issue) {
         c.item.fate = "unfiled";
         c.item.reason = `it would not pass the repository lint (${issue.message})`;
-        c.item.dest = `${UNFILED_DIR}/${c.item.file.rel}`;
+        c.item.dest = unfiledOf.get(c.item);
         c.item.note = void 0;
         c.item.rename = void 0;
         c.item.collision = void 0;
@@ -10281,7 +10482,7 @@ function planMigration(opts) {
 }
 function buildCandidate(item, folder, data, body, ctx) {
   const rel = item.file.rel;
-  const stem2 = path23.posix.basename(rel, ".md");
+  const stem2 = path24.posix.basename(rel, ".md");
   const daily = folder === "daily";
   const archive = folder === "projects" && (rel.startsWith("projects/_archive/") || /-\d{4}-q\d$/i.test(stem2));
   const rawProject = Array.isArray(data.project) ? singleLine(data.project[0]) : singleLine(data.project);
@@ -10362,6 +10563,8 @@ function render(c, opts, label2, resolve) {
   if (c.status === "archived") fields.archive_reason = statusFor(c.folder, c.rawStatus, false).archiveReason;
   fields.migrated_from = label2;
   fields.migrated_path = c.item.file.rel;
+  fields.migrated_source = opts.source.root;
+  fields.migrated_hash = c.item.file.hash;
   if (c.rawStatus !== void 0 && c.rawStatus !== c.status) fields.legacy_status = c.rawStatus;
   if (c.supersededRaw !== void 0 && !flexible) fields.legacy_superseded_by = c.supersededRaw;
   if (c.data.project !== void 0 && (c.rawProject === void 0 || slugify(c.rawProject) !== c.rawProject)) fields.legacy_project = c.data.project;
@@ -10384,21 +10587,21 @@ ${demoteHeadings(rewriteLinks(trimmed, resolve))}` : rewriteLinks(c.body, resolv
 
 // src/migrate/brief.ts
 function listUnfiled(root, dir, out) {
-  for (const e of fs27.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const abs = path24.join(dir, e.name);
+  for (const e of fs28.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const abs = path25.join(dir, e.name);
     if (e.isDirectory()) listUnfiled(root, abs, out);
-    else if (e.isFile()) out.push(path24.relative(root, abs).split(path24.sep).join("/"));
+    else if (e.isFile()) out.push(path25.relative(root, abs).split(path25.sep).join("/"));
   }
 }
 function writeBrief(paths, currentLabel) {
-  const root = path24.join(paths.store, UNFILED_DIR);
+  const root = path25.join(paths.store, UNFILED_DIR);
   const files = [];
   listUnfiled(root, root, files);
   const labels = new Map(readLogs(paths).rows.map((r) => [r.dest, r.label]));
   const lines = files.map((rel) => {
     let type = "none";
     if (rel.endsWith(".md")) {
-      const data = parseNote(fs27.readFileSync(path24.join(root, rel), "utf8")).data;
+      const data = parseNote(fs28.readFileSync(path25.join(root, rel), "utf8")).data;
       if (data.type !== void 0) type = String(data.type);
     }
     const label2 = labels.get(`${UNFILED_DIR}/${rel}`) ?? currentLabel;
@@ -10440,7 +10643,7 @@ Hand this page to the Librarian as the brief, with today's date and the session 
 
 ${lines.join("\n")}
 `;
-  atomicWrite(path24.join(paths.machine, "migration", "filing-brief.md"), text);
+  atomicWrite(path25.join(paths.machine, "migration", "filing-brief.md"), text);
 }
 
 // src/migrate/report.ts
@@ -10494,6 +10697,12 @@ function formatReport2(plan2, store, apply) {
   for (const i of collisions) out.push(`  ${i.file.rel}: ${i.collision}`);
   out.push("", `topics to add to the ${plan2.area} register: ${plan2.topics.length}`);
   for (const t of plan2.topics) out.push(`  ${t.slug} (${t.type}${t.hub ? `, hub ${t.hub}` : ""})`);
+  const changed = plan2.items.filter((i) => i.changed);
+  out.push("", `changed since an earlier run: ${changed.length}`);
+  for (const i of changed) out.push(`  ${i.file.rel}: ${i.changed}; treated as new work (${i.fate === "migrate" ? i.dest : `copied to ${i.dest}`})`);
+  const oldRule = plan2.items.filter((i) => i.oldRule);
+  out.push("", `matched by path alone: ${oldRule.length}`);
+  for (const i of oldRule) out.push(`  ${i.file.rel}: migrated before content hashes were kept, counted as already migrated by the earlier rule`);
   const left = plan2.items.filter((i) => i.fate === "unfiled");
   out.push("", `left for the Librarian: ${left.length}`);
   for (const i of left) out.push(`  ${i.file.rel}: ${i.reason}`);
@@ -10519,7 +10728,7 @@ function applyPlan(paths, plan2, today) {
   if (migrate2.length === 0 && unfiled.length === 0) return { migrated: 0, unfiled: 0, log: null, brief: false };
   if (plan2.topics.length > 0) {
     const file = registerFile(paths, plan2.area);
-    const prior = fs28.existsSync(file) ? fs28.readFileSync(file, "utf8") : `# Topics: ${plan2.area}
+    const prior = fs29.existsSync(file) ? fs29.readFileSync(file, "utf8") : `# Topics: ${plan2.area}
 `;
     const sep = prior.endsWith("\n") ? "\n" : "\n\n";
     atomicWrite(file, `${prior}${sep}${plan2.topics.map((t) => topicEntry(t, today)).join("\n")}`);
@@ -10527,15 +10736,19 @@ function applyPlan(paths, plan2, today) {
   const ids = migrate2.length > 0 ? mintIds(paths, migrate2.length) : [];
   migrate2.forEach((item, n) => {
     const note = item.note;
-    atomicWrite(path25.join(paths.store, item.dest), stringifyNote({ id: ids[n], ...note.fields }, note.body));
+    atomicWrite(path26.join(paths.store, item.dest), stringifyNote({ id: ids[n], ...note.fields }, note.body));
   });
-  for (const item of unfiled) atomicWrite(path25.join(paths.store, item.dest), fs28.readFileSync(item.file.abs));
+  for (const item of unfiled) atomicWrite(path26.join(paths.store, item.dest), fs29.readFileSync(item.file.abs));
   const rows = plan2.items.filter((i) => i.fate === "migrate" || i.fate === "unfiled" || i.fate === "skipped").map((i) => i.fate === "skipped" ? `- \`${i.file.rel}\` -> skipped (${i.reason})` : `- \`${i.file.rel}\` -> \`${i.dest}\`${i.fate === "unfiled" ? ` (${i.reason})` : ""}`);
   const counts = countItems(plan2.items);
+  const changed = plan2.items.filter((i) => i.changed).map((i) => `changed since an earlier run: \`${i.file.rel}\` -> \`${i.dest}\``);
+  const oldRule = plan2.items.filter((i) => i.oldRule).map((i) => `matched by path alone, no hash recorded: \`${i.file.rel}\``);
+  const extra = [...changed, ...oldRule];
   const text = [
     `# Migration ${today}`,
     "",
     `source: ${plan2.source.display}`,
+    `source-root: ${plan2.source.root}`,
     `label: ${plan2.label}`,
     `area: ${plan2.area}`,
     totalsLine(counts),
@@ -10546,91 +10759,12 @@ function applyPlan(paths, plan2, today) {
     "## Where every source file went",
     "",
     ...rows,
-    ""
+    "",
+    ...extra.length > 0 ? [...extra, ""] : []
   ].join("\n");
   const log = writeLog(paths, today, text);
   if (unfiled.length > 0) writeBrief(paths, plan2.label);
   return { migrated: migrate2.length, unfiled: unfiled.length, log, brief: unfiled.length > 0 };
-}
-
-// src/migrate/source.ts
-import fs29 from "node:fs";
-import path26 from "node:path";
-var LEGACY_FOLDERS = ["projects", "people", "decisions", "lessons", "capture", "daily", "sessions", "meta"];
-function expand(p, userHome) {
-  if (p === "~") return userHome;
-  if (p.startsWith("~/")) return path26.join(userHome, p.slice(2));
-  return p;
-}
-function isDir(p) {
-  try {
-    return fs29.statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
-function readTrimmed(file) {
-  try {
-    return fs29.readFileSync(file, "utf8").trim();
-  } catch {
-    return "";
-  }
-}
-function defaultSource(paths) {
-  const raw = readTrimmed(path26.join(paths.home, "vault-path"));
-  if (raw !== "") {
-    const chosen = path26.resolve(paths.home, expand(raw, paths.userHome));
-    if (isDir(chosen)) return chosen;
-  }
-  const vault = path26.join(paths.home, "vault");
-  return isDir(vault) ? vault : null;
-}
-function inside(child, parent) {
-  const rel = path26.relative(parent, child);
-  return rel === "" || !rel.startsWith("..") && !path26.isAbsolute(rel);
-}
-function real(p) {
-  try {
-    return fs29.realpathSync(p);
-  } catch {
-    return path26.resolve(p);
-  }
-}
-function walk2(root, dir, out, counters) {
-  for (const e of fs29.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const abs = path26.join(dir, e.name);
-    const rel = path26.relative(root, abs).split(path26.sep).join("/");
-    if (e.isDirectory()) {
-      if (e.name.startsWith(".") && e.name !== ".trash") continue;
-      walk2(root, abs, out, counters);
-    } else if (e.isFile() && e.name.endsWith(".md")) {
-      let text = null;
-      try {
-        text = fs29.readFileSync(abs, "utf8");
-      } catch {
-        text = null;
-      }
-      out.push({ rel, abs, trash: rel.startsWith(".trash/"), text });
-    } else {
-      counters.ignored++;
-    }
-  }
-}
-function openSource(from, storeDir) {
-  if (!isDir(from)) return { ok: false, error: `superbrain migrate: ${from} is not a folder.
-` };
-  const root = real(from);
-  const store = real(storeDir);
-  if (inside(root, store)) return { ok: false, error: `superbrain migrate: ${from} is the store or inside it; the store cannot be its own source.
-` };
-  if (inside(store, root)) return { ok: false, error: `superbrain migrate: ${from} contains the store at ${storeDir}; choose the folder of notes itself.
-` };
-  const files = [];
-  const counters = { ignored: 0 };
-  walk2(root, root, files, counters);
-  const layout6 = LEGACY_FOLDERS.filter((f) => isDir(path26.join(root, f))).length;
-  const legacy = fs29.existsSync(path26.join(root, ".superbrain")) || layout6 >= 3;
-  return { ok: true, source: { root, display: path26.resolve(from), legacy, files, ignored: counters.ignored } };
 }
 
 // src/commands/migrate.ts
@@ -10835,27 +10969,131 @@ ${FOOTER}
 
 // src/commands/session.ts
 import { randomUUID } from "node:crypto";
-import path29 from "node:path";
+import path30 from "node:path";
 
-// src/session/notes.ts
+// src/session/weeding.ts
 import fs32 from "node:fs";
 import path28 from "node:path";
+var KINDS = ["broken link", "too long", "superseded without a successor", "retired topic", "duplicate title"];
+var FLAG_THRESHOLD = 20;
+var STALE_DAYS = 30;
+var DAY_MS = 864e5;
+var UNDATED_FOLDERS = /* @__PURE__ */ new Set(["daily", "weekly", "monthly"]);
+var oneLine3 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+function proseOf(body) {
+  let fenced = false;
+  const kept = [];
+  for (const line of body.split("\n")) {
+    if (/^```/.test(line)) fenced = !fenced;
+    else if (!fenced) kept.push(line.replace(/`[^`]*`/g, ""));
+  }
+  return kept.join("\n");
+}
+function wikiTargets(body) {
+  const out = [];
+  for (const m of proseOf(body).matchAll(/\[\[([^\]]+)\]\]/g)) {
+    const target = m[1].split("|")[0].split("#")[0].trim().replace(/\.md$/, "");
+    if (target !== "" && !out.includes(target)) out.push(target);
+  }
+  return out;
+}
+function weedingFile(p) {
+  return path28.join(p.machine, "weeding.md");
+}
+function lastPassDate(p) {
+  let text;
+  try {
+    text = fs32.readFileSync(path28.join(p.machine, "meta", "weeding-log.md"), "utf8");
+  } catch {
+    return void 0;
+  }
+  const dates = [...text.matchAll(/^- (\d{4}-\d{2}-\d{2}):/gm)].map((m) => m[1]);
+  return dates.sort().pop();
+}
+function findWeeding(p, today) {
+  const notes = listNotes(p.store).map((n) => ({ ...n, text: fs32.readFileSync(n.abs, "utf8") }));
+  const parsed = notes.map((n) => ({ ...n, note: parseNote(n.text) }));
+  const exists = (target) => {
+    if (target.includes("/")) return fs32.existsSync(path28.join(p.store, `${target}.md`));
+    return KIND_FOLDERS.some((f) => fs32.existsSync(path28.join(p.store, f, `${target}.md`)));
+  };
+  const ids = new Set(parsed.map((n) => oneLine3(n.note.data.id)).filter(Boolean));
+  const areas = readStoreConfig(p)?.areas ?? [];
+  const registers = loadRegisters(p, areas);
+  const flags = [];
+  const flag = (kind, line) => flags.push({ kind, line: `- ${line}` });
+  const titles = /* @__PURE__ */ new Map();
+  for (const n of parsed) {
+    for (const target of wikiTargets(n.note.body)) {
+      if (!exists(target)) flag("broken link", `${n.rel}: links to [[${target}]], which does not exist`);
+    }
+    const lineCount = n.text.split("\n").length;
+    if (lineCount > FLAG_LINES) flag("too long", `${n.rel}: ${lineCount} lines, past ${FLAG_LINES}`);
+    const data = n.note.data;
+    if (oneLine3(data.status) === "superseded") {
+      const by = oneLine3(data.superseded_by);
+      const target = by.replace(/^\[\[|\]\]$/g, "").replace(/\.md$/, "");
+      if (by === "") flag("superseded without a successor", `${n.rel}: superseded, with no superseded_by`);
+      else if (!(/^m-\d+$/.test(target) ? ids.has(target) : exists(target))) flag("superseded without a successor", `${n.rel}: superseded_by "${by}" points at no note`);
+    }
+    if (oneLine3(data.status) === "active" && !Array.isArray(data.area) && Array.isArray(data.topics)) {
+      const register = registers.get(oneLine3(data.area));
+      for (const t of data.topics.map(String)) {
+        if (register?.find((e) => e.slug === t)?.fields.status === "retired") flag("retired topic", `${n.rel}: topic "${t}" is retired in the ${oneLine3(data.area)} register`);
+      }
+    }
+    const folder = n.rel.split("/")[0];
+    if (!UNDATED_FOLDERS.has(folder)) {
+      const heading = /^#\s+(.+?)\s*$/m.exec(n.note.body);
+      const key = `${folder}
+${oneLine3(heading?.[1] ?? n.rel).toLowerCase()}`;
+      titles.set(key, [...titles.get(key) ?? [], n.rel]);
+    }
+  }
+  for (const [key, rels] of titles) {
+    if (rels.length > 1) flag("duplicate title", `${rels.join(", ")}: the same title "${key.split("\n")[1]}"`);
+  }
+  flags.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || (a.line < b.line ? -1 : 1));
+  const counts = /* @__PURE__ */ new Map();
+  for (const f of flags) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
+  const created = parsed.map((n) => oneLine3(n.note.data.created).slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const since = lastPassDate(p) ?? created[0];
+  const stale = since !== void 0 && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / DAY_MS > STALE_DAYS;
+  return { flags, counts, due: flags.length > FLAG_THRESHOLD || flags.length > 0 && stale };
+}
+var WEEDING_DUE_LINE = "weeding due: run job:curate for a weeding pass, listed in .machine/weeding.md";
+var plural = (n) => `${n} ${n === 1 ? "flag" : "flags"}`;
+function writeWeeding(p, result) {
+  const header = "# Weeding list (derived from the notes; rebuilt by `superbrain weeding`, never edit by hand)";
+  const body = KINDS.filter((k) => result.counts.has(k)).map((k) => `
+## ${k}
+${result.flags.filter((f) => f.kind === k).map((f) => f.line).join("\n")}
+`).join("");
+  atomicWrite(weedingFile(p), `${header}
+
+${plural(result.flags.length)}
+${body}`);
+}
+
+// src/session/notes.ts
+import fs33 from "node:fs";
+import path29 from "node:path";
 var SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 var DEFAULT_LABEL = "untitled-session";
-var lockDir2 = (p) => path28.join(p.machine, "locks", "sessions");
-var sessionsDir = (p) => path28.join(p.store, "sessions");
+var lockDir2 = (p) => path29.join(p.machine, "locks", "sessions");
+var sessionsDir = (p) => path29.join(p.store, "sessions");
 function listSessions(p) {
   let entries;
   try {
-    entries = fs32.readdirSync(sessionsDir(p));
+    entries = fs33.readdirSync(sessionsDir(p));
   } catch {
     return [];
   }
   const out = [];
   for (const file of entries.sort()) {
     if (!file.endsWith(".md") || file === "README.md" || file.startsWith(".")) continue;
-    const abs = path28.join(sessionsDir(p), file);
-    const note = parseNote(fs32.readFileSync(abs, "utf8"));
+    const abs = path29.join(sessionsDir(p), file);
+    const note = parseNote(fs33.readFileSync(abs, "utf8"));
     if (note.data.session === void 0 || note.data.session === null) continue;
     const name = file.replace(/\.md$/, "");
     out.push({
@@ -10885,7 +11123,7 @@ function nameFromLabel(label2, suffix = "") {
   return `${slug}${suffix}`;
 }
 function freeName(p, label2, ignore) {
-  const taken = new Set(fs32.existsSync(sessionsDir(p)) ? fs32.readdirSync(sessionsDir(p)) : []);
+  const taken = new Set(fs33.existsSync(sessionsDir(p)) ? fs33.readdirSync(sessionsDir(p)) : []);
   for (let n = 1; ; n++) {
     const name = nameFromLabel(label2, n === 1 ? "" : `-${n}`);
     if (name === ignore || !taken.has(`${name}.md`)) return name;
@@ -10906,8 +11144,8 @@ function openSession(p, id, label2, today) {
 ${SECTIONS.map((s) => `## ${s}
 `).join("\n")}`;
     const name = freeName(p, label2 ? summary : "");
-    fs32.mkdirSync(sessionsDir(p), { recursive: true });
-    atomicWrite(path28.join(sessionsDir(p), `${name}.md`), stringifyNote(fields, body));
+    fs33.mkdirSync(sessionsDir(p), { recursive: true });
+    atomicWrite(path29.join(sessionsDir(p), `${name}.md`), stringifyNote(fields, body));
     return findSession(p, id);
   });
 }
@@ -10918,13 +11156,13 @@ function relabelSession(p, id, label2, today) {
     if (current.outcome !== "open") throw new Error(`session "${id}" is already closed (outcome ${current.outcome}); a closed note is not renamed`);
     const summary = cleanLabel(label2);
     if (summary === "") throw new Error("the label is empty");
-    let text = fs32.readFileSync(current.abs, "utf8");
+    let text = fs33.readFileSync(current.abs, "utf8");
     text = setField(setField(text, "summary", summary), "updated", today);
     text = text.replace(/^# .*$/m, () => `# ${summary}`);
     const name = freeName(p, summary, current.name);
-    const target = path28.join(sessionsDir(p), `${name}.md`);
+    const target = path29.join(sessionsDir(p), `${name}.md`);
     atomicWrite(target, text);
-    if (target !== current.abs) fs32.rmSync(current.abs);
+    if (target !== current.abs) fs33.rmSync(current.abs);
     return findSession(p, id);
   });
 }
@@ -10955,7 +11193,7 @@ function closeProblems(p, session2) {
   const link = `[[sessions/${session2.name}]]`;
   let daily = "";
   try {
-    daily = fs32.readFileSync(path28.join(p.store, dailyRel), "utf8");
+    daily = fs33.readFileSync(path29.join(p.store, dailyRel), "utf8");
   } catch {
     problems.push(`${dailyRel}: the day's daily does not exist, so it has no line for ${session2.rel.replace(/\.md$/, "")}`);
     return problems;
@@ -10973,7 +11211,7 @@ async function resolveId(ctx, generate) {
   if (fromStdin) return fromStdin;
   return generate ? randomUUID() : void 0;
 }
-var where = (s, ctx) => path29.join(ctx.paths.store, s.rel);
+var where = (s, ctx) => path30.join(ctx.paths.store, s.rel);
 async function open(ctx) {
   const id = await resolveId(ctx, true);
   const note = openSession(ctx.paths, id, str(ctx.values.label), todayUtc());
@@ -10987,6 +11225,12 @@ async function open(ctx) {
   }
   ctx.out(`${buildDigest(ctx.paths, { days: 7 })}
 `);
+  const weeding2 = findWeeding(ctx.paths, todayUtc());
+  if (weeding2.due) {
+    writeWeeding(ctx.paths, weeding2);
+    ctx.out(`${WEEDING_DUE_LINE}
+`);
+  }
   return 0;
 }
 async function label(ctx) {
@@ -11041,45 +11285,51 @@ ${USAGE}
 };
 
 // src/commands/uninstall.ts
-import fs33 from "node:fs";
+import fs34 from "node:fs";
+function uninstallNow(ctx) {
+  const dryRun = ctx.values["dry-run"] === true;
+  const scope = ctx.values.scope ?? "user";
+  if (scope !== "user" && scope !== "project") {
+    ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".
+`);
+    return 1;
+  }
+  const actx = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
+  const only = typeof ctx.values.harness === "string" ? ctx.values.harness : void 0;
+  if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
+    ctx.err(`superbrain uninstall: nothing is recorded for "${only}".
+`);
+    return 1;
+  }
+  const targets2 = only ? adapters.filter((a) => a.id === only) : adapters;
+  const removed = /* @__PURE__ */ new Set();
+  if (!dryRun) {
+    for (const a of targets2) if (a.implemented) for (const f of a.uninstall(actx)) removed.add(f);
+  }
+  for (const f of removeRecorded(actx, only)) removed.add(f);
+  for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}
+`);
+  if (!only && !dryRun) {
+    fs34.rmSync(ctx.paths.appDir, { recursive: true, force: true });
+    fs34.rmSync(ctx.paths.shim, { force: true });
+    try {
+      fs34.rmdirSync(ctx.paths.binDir);
+    } catch {
+    }
+    if (readManifest(ctx.paths).entries.length === 0) fs34.rmSync(ctx.paths.installed, { force: true });
+  }
+  return 0;
+}
 var uninstall2 = {
   name: "uninstall",
   summary: "remove everything install wrote",
   usage: "superbrain uninstall [--harness <name>] [--scope user|project] [--dry-run]",
   options: { harness: { type: "string" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
   run(ctx) {
-    const dryRun = ctx.values["dry-run"] === true;
-    const scope = ctx.values.scope ?? "user";
-    if (scope !== "user" && scope !== "project") {
-      ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".
-`);
-      return 1;
-    }
-    const actx = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
-    const only = typeof ctx.values.harness === "string" ? ctx.values.harness : void 0;
-    if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
-      ctx.err(`superbrain uninstall: nothing is recorded for "${only}".
-`);
-      return 1;
-    }
-    const targets2 = only ? adapters.filter((a) => a.id === only) : adapters;
-    const removed = /* @__PURE__ */ new Set();
-    if (!dryRun) {
-      for (const a of targets2) if (a.implemented) for (const f of a.uninstall(actx)) removed.add(f);
-    }
-    for (const f of removeRecorded(actx, only)) removed.add(f);
-    for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}
-`);
-    if (!only && !dryRun) {
-      fs33.rmSync(ctx.paths.appDir, { recursive: true, force: true });
-      fs33.rmSync(ctx.paths.shim, { force: true });
-      try {
-        fs33.rmdirSync(ctx.paths.binDir);
-      } catch {
-      }
-      if (readManifest(ctx.paths).entries.length === 0) fs33.rmSync(ctx.paths.installed, { force: true });
-    }
-    return 0;
+    const stray = rejectStrayArguments(ctx, "uninstall");
+    if (stray !== 0) return stray;
+    if (ctx.values["dry-run"] === true || !fs34.existsSync(ctx.paths.home)) return uninstallNow(ctx);
+    return withLock(ctx.paths.installLock, () => uninstallNow(ctx));
   }
 };
 
@@ -11095,109 +11345,6 @@ var version = {
     return 0;
   }
 };
-
-// src/session/weeding.ts
-import fs34 from "node:fs";
-import path30 from "node:path";
-var KINDS = ["broken link", "too long", "superseded without a successor", "retired topic", "duplicate title"];
-var FLAG_THRESHOLD = 20;
-var STALE_DAYS = 30;
-var DAY_MS = 864e5;
-var UNDATED_FOLDERS = /* @__PURE__ */ new Set(["daily", "weekly", "monthly"]);
-var oneLine3 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
-function proseOf(body) {
-  let fenced = false;
-  const kept = [];
-  for (const line of body.split("\n")) {
-    if (/^```/.test(line)) fenced = !fenced;
-    else if (!fenced) kept.push(line.replace(/`[^`]*`/g, ""));
-  }
-  return kept.join("\n");
-}
-function wikiTargets(body) {
-  const out = [];
-  for (const m of proseOf(body).matchAll(/\[\[([^\]]+)\]\]/g)) {
-    const target = m[1].split("|")[0].split("#")[0].trim().replace(/\.md$/, "");
-    if (target !== "" && !out.includes(target)) out.push(target);
-  }
-  return out;
-}
-function weedingFile(p) {
-  return path30.join(p.machine, "weeding.md");
-}
-function lastPassDate(p) {
-  let text;
-  try {
-    text = fs34.readFileSync(path30.join(p.machine, "meta", "weeding-log.md"), "utf8");
-  } catch {
-    return void 0;
-  }
-  const dates = [...text.matchAll(/^- (\d{4}-\d{2}-\d{2}):/gm)].map((m) => m[1]);
-  return dates.sort().pop();
-}
-function findWeeding(p, today) {
-  const notes = listNotes(p.store).map((n) => ({ ...n, text: fs34.readFileSync(n.abs, "utf8") }));
-  const parsed = notes.map((n) => ({ ...n, note: parseNote(n.text) }));
-  const exists = (target) => {
-    if (target.includes("/")) return fs34.existsSync(path30.join(p.store, `${target}.md`));
-    return KIND_FOLDERS.some((f) => fs34.existsSync(path30.join(p.store, f, `${target}.md`)));
-  };
-  const ids = new Set(parsed.map((n) => oneLine3(n.note.data.id)).filter(Boolean));
-  const areas = readStoreConfig(p)?.areas ?? [];
-  const registers = loadRegisters(p, areas);
-  const flags = [];
-  const flag = (kind, line) => flags.push({ kind, line: `- ${line}` });
-  const titles = /* @__PURE__ */ new Map();
-  for (const n of parsed) {
-    for (const target of wikiTargets(n.note.body)) {
-      if (!exists(target)) flag("broken link", `${n.rel}: links to [[${target}]], which does not exist`);
-    }
-    const lineCount = n.text.split("\n").length;
-    if (lineCount > FLAG_LINES) flag("too long", `${n.rel}: ${lineCount} lines, past ${FLAG_LINES}`);
-    const data = n.note.data;
-    if (oneLine3(data.status) === "superseded") {
-      const by = oneLine3(data.superseded_by);
-      const target = by.replace(/^\[\[|\]\]$/g, "").replace(/\.md$/, "");
-      if (by === "") flag("superseded without a successor", `${n.rel}: superseded, with no superseded_by`);
-      else if (!(/^m-\d+$/.test(target) ? ids.has(target) : exists(target))) flag("superseded without a successor", `${n.rel}: superseded_by "${by}" points at no note`);
-    }
-    if (oneLine3(data.status) === "active" && !Array.isArray(data.area) && Array.isArray(data.topics)) {
-      const register = registers.get(oneLine3(data.area));
-      for (const t of data.topics.map(String)) {
-        if (register?.find((e) => e.slug === t)?.fields.status === "retired") flag("retired topic", `${n.rel}: topic "${t}" is retired in the ${oneLine3(data.area)} register`);
-      }
-    }
-    const folder = n.rel.split("/")[0];
-    if (!UNDATED_FOLDERS.has(folder)) {
-      const heading = /^#\s+(.+?)\s*$/m.exec(n.note.body);
-      const key = `${folder}
-${oneLine3(heading?.[1] ?? n.rel).toLowerCase()}`;
-      titles.set(key, [...titles.get(key) ?? [], n.rel]);
-    }
-  }
-  for (const [key, rels] of titles) {
-    if (rels.length > 1) flag("duplicate title", `${rels.join(", ")}: the same title "${key.split("\n")[1]}"`);
-  }
-  flags.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || (a.line < b.line ? -1 : 1));
-  const counts = /* @__PURE__ */ new Map();
-  for (const f of flags) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
-  const created = parsed.map((n) => oneLine3(n.note.data.created).slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
-  const since = lastPassDate(p) ?? created[0];
-  const stale = since !== void 0 && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / DAY_MS > STALE_DAYS;
-  return { flags, counts, due: flags.length > FLAG_THRESHOLD || flags.length > 0 && stale };
-}
-var plural = (n) => `${n} ${n === 1 ? "flag" : "flags"}`;
-function writeWeeding(p, result) {
-  const header = "# Weeding list (derived from the notes; rebuilt by `superbrain weeding`, never edit by hand)";
-  const body = KINDS.filter((k) => result.counts.has(k)).map((k) => `
-## ${k}
-${result.flags.filter((f) => f.kind === k).map((f) => f.line).join("\n")}
-`).join("");
-  atomicWrite(weedingFile(p), `${header}
-
-${plural(result.flags.length)}
-${body}`);
-}
 
 // src/commands/weeding.ts
 var weeding = {
@@ -11216,7 +11363,8 @@ var weeding = {
 `);
       for (const kind of KINDS) if (result.counts.has(kind)) ctx.out(`  ${kind}: ${result.counts.get(kind)}
 `);
-      if (result.due) ctx.out("weeding due: run job:curate for a weeding pass, listed in .machine/weeding.md\n");
+      if (result.due) ctx.out(`${WEEDING_DUE_LINE}
+`);
       return 0;
     } catch (e) {
       ctx.err(`superbrain weeding: ${e.message}
