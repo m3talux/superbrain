@@ -1,0 +1,4 @@
+---
+type: gizmo
+---
+# Unknown type
