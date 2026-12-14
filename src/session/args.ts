@@ -11,7 +11,7 @@ export function todayUtc(): string {
 
 export async function readStdinIfPiped(ctx: CommandContext): Promise<string> {
   if (ctx.env === process.env && process.stdin.isTTY) return "";
-  return ctx.stdin();
+  return ctx.stdin(500);
 }
 
 export function sessionIdFromJson(text: string): string | undefined {

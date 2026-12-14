@@ -15,7 +15,7 @@ import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 import { hookScript, LIBRARIAN_AGENT, type HookEvent } from "./hooks.js";
 
 const ID = "claude-code";
-const V1_PLUGIN = "superbrain@m3talux";
+export const V1_PLUGIN = "superbrain@m3talux";
 
 interface HookSpec {
   event: HookEvent;
@@ -177,7 +177,7 @@ function install(ctx: AdapterContext): void {
   const l = layout(ctx);
   const existing = parseSettings(l.settingsFile);
   const v1 = v1PluginEnabled(ctx);
-  if (v1.enabled && v1.file && !ctx.dryRun) process.stderr.write(`superbrain: WARNING: ${v1Warning(v1.file)}\n`);
+  if (v1.enabled && v1.file && !ctx.dryRun) ctx.err(`superbrain: WARNING: ${v1Warning(v1.file)}\n`);
   const planned = plan(ctx);
   for (const f of planned.files) if (!f.path.startsWith(l.skillsDir + path.sep)) writeManagedFile(ctx, ID, f.path, f.content);
   const values = { charterPath: l.agentFile, howToCallLibrarian: HOW_TO_CALL };
@@ -189,8 +189,9 @@ function install(ctx: AdapterContext): void {
   writeSettings(l.settingsFile, target);
 }
 
-function uninstall(ctx: AdapterContext): void {
+function uninstall(ctx: AdapterContext): string[] {
   const l = layout(ctx);
+  const removed: string[] = [];
   const files = new Set([...readSidecar(l.sidecar), l.settingsFile]);
   if (!ctx.dryRun) {
     for (const file of files) {
@@ -202,11 +203,13 @@ function uninstall(ctx: AdapterContext): void {
       }
       if (!parsed) continue;
       stripHooks(parsed.settings, l.hooksDir);
-      if (Object.keys(parsed.settings).length === 0) fs.rmSync(file);
-      else writeSettings(file, parsed);
+      if (Object.keys(parsed.settings).length === 0) {
+        fs.rmSync(file);
+        removed.push(file);
+      } else writeSettings(file, parsed);
     }
   }
-  removeRecorded(ctx, ID);
+  return [...removed, ...removeRecorded(ctx, ID)];
 }
 
 export const claudeCode: Adapter = {

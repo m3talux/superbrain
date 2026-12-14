@@ -15,7 +15,7 @@ import {
   writeManagedBlock,
   writeManagedFile,
 } from "../src/adapters/shared.js";
-import { readManifest } from "../src/core/manifest.js";
+import { readManifest, recordEntry } from "../src/core/manifest.js";
 import { resolvePaths } from "../src/core/paths.js";
 import { sandbox, type Sandbox } from "./helpers.js";
 
@@ -28,7 +28,7 @@ const END = "<!-- superbrain:end -->";
 function ctxFor(dryRun = false, extraEnv: NodeJS.ProcessEnv = {}): AdapterContext {
   sb = sandbox();
   const env = { ...sb.env, ...extraEnv };
-  return { scope: "user", paths: resolvePaths(env), userHome: sb.userHome, projectDir: sb.root, env, dryRun };
+  return { scope: "user", paths: resolvePaths(env), userHome: sb.userHome, projectDir: sb.root, env, dryRun, out: () => {}, err: () => {} };
 }
 
 describe("marked blocks", () => {
@@ -175,5 +175,17 @@ describe("content readers and skill folders", () => {
     installSkillFolder(ctx, "h", "superbrain-recall", target, { charterPath: "/c/charter.md" });
     removeRecorded(ctx, "h");
     expect(fs.existsSync(path.join(target, "superbrain-recall"))).toBe(false);
+  });
+});
+
+describe("manifest order", () => {
+  it("re-recording an entry keeps its position, so installing again leaves the file byte for byte", () => {
+    sb = sandbox();
+    const paths = resolvePaths(sb.env);
+    recordEntry(paths, { harness: "a", kind: "file", path: "/x/1" });
+    recordEntry(paths, { harness: "b", kind: "file", path: "/x/2" });
+    const before = fs.readFileSync(paths.installed, "utf8");
+    recordEntry(paths, { harness: "a", kind: "file", path: "/x/1" });
+    expect(fs.readFileSync(paths.installed, "utf8")).toBe(before);
   });
 });

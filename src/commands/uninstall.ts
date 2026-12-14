@@ -8,19 +8,26 @@ import type { Command } from "./types.js";
 export const uninstall: Command = {
   name: "uninstall",
   summary: "remove everything install wrote",
-  usage: "superbrain uninstall [--harness <name>] [--dry-run]",
-  options: { harness: { type: "string" }, "dry-run": { type: "boolean" } },
+  usage: "superbrain uninstall [--harness <name>] [--scope user|project] [--dry-run]",
+  options: { harness: { type: "string" }, scope: { type: "string" }, "dry-run": { type: "boolean" } },
   run(ctx) {
     const dryRun = ctx.values["dry-run"] === true;
-    const actx: AdapterContext = { scope: "user", paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun };
+    const scope = (ctx.values.scope ?? "user") as string;
+    if (scope !== "user" && scope !== "project") {
+      ctx.err(`superbrain uninstall: --scope must be user or project, got "${scope}".\n`);
+      return 1;
+    }
+    const actx: AdapterContext = { scope, paths: ctx.paths, userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env, dryRun, out: ctx.out, err: ctx.err };
     const only = typeof ctx.values.harness === "string" ? ctx.values.harness : undefined;
     if (only && !findAdapter(only) && !readManifest(ctx.paths).entries.some((e) => e.harness === only)) {
       ctx.err(`superbrain uninstall: nothing is recorded for "${only}".\n`);
       return 1;
     }
     const targets = only ? adapters.filter((a) => a.id === only) : adapters;
-    for (const a of targets) if (a.implemented && !dryRun) a.uninstall(actx);
-    for (const path of removeRecorded(actx, only)) ctx.out(`${dryRun ? "would remove" : "removed"} ${path}\n`);
+    const removed = new Set<string>();
+    if (!dryRun) for (const a of targets) if (a.implemented) for (const f of a.uninstall(actx)) removed.add(f);
+    for (const f of removeRecorded(actx, only)) removed.add(f);
+    for (const f of removed) ctx.out(`${dryRun ? "would remove" : "removed"} ${f}\n`);
     if (!only && !dryRun) {
       fs.rmSync(ctx.paths.appDir, { recursive: true, force: true });
       fs.rmSync(ctx.paths.shim, { force: true });

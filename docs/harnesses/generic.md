@@ -30,8 +30,9 @@ the most harnesses: Codex, Antigravity, OpenCode and Grok Build all read it, and
 adapter of its own, and writing the same skills there from two adapters would collide. So this adapter writes
 `.agents/skills` only.
 
-If you install both this adapter and a harness's own adapter that also writes `.agents/skills`, the second install
-refuses to overwrite files the first one wrote with different text. Use one or the other for a given harness.
+Codex, OpenCode (project scope) and Antigravity (project scope) write the same folder. That is safe: skills there
+always point at the one charter file under `<SuperBrain home>/librarian/`, so every adapter writes identical files, and
+the files stay until the last of these harnesses is uninstalled.
 
 ## Using it with a harness that reads other names
 
@@ -50,7 +51,7 @@ If your harness reads a differently named instruction file, or a differently nam
 
 This adapter installs no hooks and no subagent, because it cannot know the harness's formats.
 
-- No session start digest is injected. The contract tells the agent to run `superbrain digest`, `session open` and
+- No session start digest is injected. The contract tells the agent to run `superbrain session open` and
   `weeding` itself at the start of a session; it may forget, where a hook would not.
 - No write gate. Nothing refuses a bad write into the store before it lands. `superbrain finalise` still checks every
   note after a job, and the contract tells the agent to run it after each one.

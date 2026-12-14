@@ -1,14 +1,13 @@
-import fs from "node:fs";
 import path from "node:path";
-import { recordEntry } from "../../core/manifest.js";
 import {
   fillPlaceholders,
   howToCallWithoutSubagents,
   installSkillFolder,
-  readCharter,
+  neutralCharterPath,
   readInstruction,
   readSkills,
   removeRecorded,
+  skillFiles,
   writeManagedBlock,
   writeManagedFile,
 } from "../shared.js";
@@ -17,7 +16,7 @@ import type { Adapter, AdapterContext, AdapterPlan, PlannedFile } from "../types
 const ID = "generic";
 
 function layout(ctx: AdapterContext) {
-  const charterPath = path.join(ctx.paths.home, "librarian", "charter.md");
+  const charterPath = neutralCharterPath(ctx);
   const root = ctx.scope === "project" ? ctx.projectDir : ctx.userHome;
   return {
     charterPath,
@@ -28,20 +27,10 @@ function layout(ctx: AdapterContext) {
   };
 }
 
-function recordNewDirs(ctx: AdapterContext, file: string, stopAt: string): void {
-  if (ctx.dryRun) return;
-  const fresh: string[] = [];
-  for (let d = path.dirname(file); d.length > stopAt.length && !fs.existsSync(d); d = path.dirname(d)) fresh.push(d);
-  for (const d of fresh) recordEntry(ctx.paths, { harness: ID, kind: "dir", path: d });
-}
-
 function build(ctx: AdapterContext) {
   const l = layout(ctx);
   const contract = fillPlaceholders(readInstruction(ctx.env, "driving-contract"), ctx, l.values);
-  const files: PlannedFile[] = [{ path: l.charterPath, content: fillPlaceholders(readCharter(ctx.env), ctx, l.values) }];
-  for (const skill of readSkills(ctx.env)) {
-    for (const f of skill.files) files.push({ path: path.join(l.skillsRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, l.values) });
-  }
+  const files: PlannedFile[] = skillFiles(ctx, l.skillsRoot, l.values);
   if (ctx.scope === "user") files.push({ path: l.contractFile, content: contract });
   return { l, contract, files };
 }
@@ -62,19 +51,15 @@ export const generic: Adapter = {
   },
   install(ctx) {
     const { l, contract } = build(ctx);
-    recordNewDirs(ctx, l.charterPath, ctx.paths.home);
-    recordNewDirs(ctx, path.join(l.skillsRoot, "x"), ctx.scope === "project" ? ctx.projectDir : ctx.userHome);
-    writeManagedFile(ctx, ID, l.charterPath, fillPlaceholders(readCharter(ctx.env), ctx, l.values));
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID, skill.name, l.skillsRoot, l.values);
     if (ctx.scope === "project") {
       writeManagedBlock(ctx, ID, l.agentsFile, contract);
       return;
     }
-    recordNewDirs(ctx, l.contractFile, ctx.paths.home);
     writeManagedFile(ctx, ID, l.contractFile, contract);
-    if (!ctx.dryRun) process.stdout.write(`\n${contract.trimEnd()}\n\n${ID}: ${pasteLine(l.contractFile)}\n`);
+    if (!ctx.dryRun) ctx.out(`\n${contract.trimEnd()}\n\n${ID}: ${pasteLine(l.contractFile)}\n`);
   },
   uninstall(ctx) {
-    removeRecorded(ctx, ID);
+    return removeRecorded(ctx, ID);
   },
 };

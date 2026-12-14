@@ -56,6 +56,8 @@ export async function installWith(ctx: CommandContext, selected: Adapter[], opts
     projectDir: ctx.cwd,
     env: ctx.env,
     dryRun: opts.dryRun,
+    out: ctx.out,
+    err: ctx.err,
   };
   if (opts.dryRun) {
     ctx.out(`would copy the app to ${ctx.paths.appFile}\nwould write the shim ${ctx.paths.shim}\n`);
@@ -78,7 +80,7 @@ export async function installWith(ctx: CommandContext, selected: Adapter[], opts
   ctx.out(`app installed at ${ctx.paths.appFile}\nshim at ${ctx.paths.shim}\n`);
 
   let code = 0;
-  if (selected.length === 0) ctx.out("no supported harness detected; name one with --harness <name>\n");
+  if (selected.length === 0) ctx.out("no supported harness detected; name one with --harness <name>, or use --harness generic for any other harness\n");
   for (const a of selected) {
     if (!a.implemented) {
       ctx.out(`${a.id}: not implemented yet\n`);
@@ -118,6 +120,7 @@ export const install: Command = {
     } else {
       const probe = { userHome: ctx.paths.userHome, projectDir: ctx.cwd, env: ctx.env };
       selected = adapters.filter((a) => a.detect(probe));
+      if (selected.length > 0) ctx.out(`detected: ${selected.map((a) => a.id).join(", ")}\n`);
     }
     return installWith(ctx, selected, { scope, dryRun: ctx.values["dry-run"] === true });
   },

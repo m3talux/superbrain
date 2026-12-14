@@ -4,10 +4,11 @@ import { atomicWrite } from "../core/atomic.js";
 import { contentDir } from "../core/content.js";
 import { parseNote } from "../core/frontmatter.js";
 import { readManifest, recordEntry, writeManifest, type ManifestEntry } from "../core/manifest.js";
-import type { AdapterContext } from "./types.js";
+import type { AdapterContext, PlannedFile } from "./types.js";
 
 export const BLOCK_START = "<!-- superbrain:start -->";
 export const BLOCK_END = "<!-- superbrain:end -->";
+const SHARED_SKILLS = path.join(".agents", "skills");
 
 function locateBlock(text: string): { start: number; end: number } | null {
   const start = text.indexOf(BLOCK_START);
@@ -40,30 +41,46 @@ function sameFile(entry: ManifestEntry, harness: string, kind: ManifestEntry["ki
   return entry.harness === harness && entry.kind === kind && entry.path === file;
 }
 
+function recordFolders(ctx: AdapterContext, harness: string, file: string): void {
+  const known = new Set(readManifest(ctx.paths).entries.filter((e) => e.kind === "dir").map((e) => e.path));
+  const fresh: string[] = [];
+  for (let d = path.dirname(file); ; d = path.dirname(d)) {
+    if (fs.existsSync(d) && !known.has(d)) break;
+    fresh.push(d);
+    if (path.dirname(d) === d) break;
+  }
+  for (const d of fresh.reverse()) recordEntry(ctx.paths, { harness, kind: "dir", path: d, scope: ctx.scope });
+}
+
 export function writeManagedFile(ctx: AdapterContext, harness: string, file: string, content: string, opts: { overwrite?: boolean } = {}): void {
   if (ctx.dryRun) return;
   if (fs.existsSync(file) && fs.readFileSync(file, "utf8") !== content) {
     const managed = readManifest(ctx.paths).entries.some((e) => sameFile(e, harness, "file", file));
     if (!managed && !opts.overwrite) throw new Error(`refusing to overwrite unmanaged file ${file}`);
   }
+  recordFolders(ctx, harness, file);
   atomicWrite(file, content);
-  recordEntry(ctx.paths, { harness, kind: "file", path: file });
+  recordEntry(ctx.paths, { harness, kind: "file", path: file, scope: ctx.scope });
 }
 
 export function writeManagedBlock(ctx: AdapterContext, harness: string, file: string, text: string): void {
   if (ctx.dryRun) return;
   const existed = fs.existsSync(file);
   const current = existed ? fs.readFileSync(file, "utf8") : "";
+  const createdBySibling = readManifest(ctx.paths).entries.some((e) => e.kind === "block" && e.path === file && e.createdFile);
+  recordFolders(ctx, harness, file);
   atomicWrite(file, insertBlock(current, text));
-  recordEntry(ctx.paths, { harness, kind: "block", path: file, createdFile: !existed });
+  recordEntry(ctx.paths, { harness, kind: "block", path: file, createdFile: !existed || createdBySibling, scope: ctx.scope });
 }
 
 export function removeRecorded(ctx: AdapterContext, harness?: string): string[] {
   const manifest = readManifest(ctx.paths);
   const mine = manifest.entries.filter((e) => harness === undefined || e.harness === harness);
+  const sharedWithOthers = (e: ManifestEntry) =>
+    manifest.entries.some((o) => !mine.includes(o) && o.kind === e.kind && o.path === e.path);
   const removed: string[] = [];
   for (const e of mine.filter((x) => x.kind !== "dir")) {
-    if (!fs.existsSync(e.path)) continue;
+    if (!fs.existsSync(e.path) || sharedWithOthers(e)) continue;
     if (e.kind === "file") {
       if (!ctx.dryRun) fs.rmSync(e.path);
       removed.push(e.path);
@@ -78,6 +95,7 @@ export function removeRecorded(ctx: AdapterContext, harness?: string): string[] 
   }
   const dirs = mine.filter((x) => x.kind === "dir").sort((a, b) => b.path.length - a.path.length);
   for (const d of dirs) {
+    if (!fs.existsSync(d.path)) continue;
     if (!ctx.dryRun) {
       try {
         fs.rmdirSync(d.path);
@@ -88,7 +106,7 @@ export function removeRecorded(ctx: AdapterContext, harness?: string): string[] 
     removed.push(d.path);
   }
   if (!ctx.dryRun) writeManifest(ctx.paths, { version: 1, entries: manifest.entries.filter((e) => !mine.includes(e)) });
-  return removed;
+  return [...new Set(removed)];
 }
 
 function requireContent(env: NodeJS.ProcessEnv): string {
@@ -166,26 +184,40 @@ export function fillPlaceholders(text: string, ctx: AdapterContext, values: Plac
   return out;
 }
 
+export function neutralCharterPath(ctx: Pick<AdapterContext, "paths">): string {
+  return path.join(ctx.paths.home, "librarian", "charter.md");
+}
+
+function neutralCharterFile(ctx: AdapterContext): PlannedFile {
+  const charterPath = neutralCharterPath(ctx);
+  return { path: charterPath, content: fillPlaceholders(readCharter(ctx.env), ctx, { charterPath, howToCallLibrarian: howToCallWithoutSubagents(charterPath) }) };
+}
+
+function usesSharedFolder(ctx: AdapterContext, targetRoot: string): boolean {
+  const base = ctx.scope === "user" ? ctx.userHome : ctx.projectDir;
+  return path.resolve(targetRoot) === path.resolve(base, SHARED_SKILLS);
+}
+
+function skillFilesFor(ctx: AdapterContext, targetRoot: string, values: PlaceholderValues, only?: string): PlannedFile[] {
+  const shared = usesSharedFolder(ctx, targetRoot);
+  const filled = shared ? { ...values, charterPath: neutralCharterPath(ctx) } : values;
+  const files: PlannedFile[] = shared ? [neutralCharterFile(ctx)] : [];
+  for (const skill of readSkills(ctx.env).filter((x) => only === undefined || x.name === only)) {
+    for (const f of skill.files) files.push({ path: path.join(targetRoot, skill.name, f.rel), content: fillPlaceholders(f.content, ctx, filled) });
+  }
+  return files;
+}
+
+export function skillFiles(ctx: AdapterContext, targetRoot: string, values: PlaceholderValues = {}): PlannedFile[] {
+  return skillFilesFor(ctx, targetRoot, values);
+}
+
 export function installSkillFolder(ctx: AdapterContext, harness: string, skillName: string, targetRoot: string, values: PlaceholderValues = {}): string[] {
-  const skill = readSkills(ctx.env).find((s) => s.name === skillName);
-  if (!skill) throw new Error(`no skill named ${skillName} in the packaged content`);
-  const base = path.join(targetRoot, skillName);
+  if (!readSkills(ctx.env).some((s) => s.name === skillName)) throw new Error(`no skill named ${skillName} in the packaged content`);
   const written: string[] = [];
-  const dirs = new Set<string>([base]);
-  for (const f of skill.files) {
-    let d = path.dirname(path.join(base, f.rel));
-    while (d.length > base.length) {
-      dirs.add(d);
-      d = path.dirname(d);
-    }
-  }
-  if (!ctx.dryRun) {
-    for (const d of dirs) if (!fs.existsSync(d)) recordEntry(ctx.paths, { harness, kind: "dir", path: d });
-  }
-  for (const f of skill.files) {
-    const file = path.join(base, f.rel);
-    writeManagedFile(ctx, harness, file, fillPlaceholders(f.content, ctx, values));
-    written.push(file);
+  for (const f of skillFilesFor(ctx, targetRoot, values, skillName)) {
+    writeManagedFile(ctx, harness, f.path, f.content);
+    if (f.path.startsWith(path.join(targetRoot, skillName) + path.sep)) written.push(f.path);
   }
   return written;
 }

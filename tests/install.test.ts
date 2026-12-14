@@ -31,9 +31,7 @@ const fake = (id: string, target: string): Adapter => ({
     writeManagedFile(ctx, id, path.join(target, "a.md"), "A");
     writeManagedBlock(ctx, id, path.join(target, "AGENTS.md"), "B");
   },
-  uninstall: (ctx) => {
-    removeRecorded(ctx, id);
-  },
+  uninstall: (ctx) => removeRecorded(ctx, id),
 });
 
 describe("install", () => {
@@ -75,9 +73,30 @@ describe("install", () => {
   });
 
   it("a stub harness reports not implemented and exits 2", async () => {
-    const r = await cli(sb, ["install", "--harness", "codex"]);
+    const r = await installFake([{ ...fake("later", path.join(sb.root, "later")), implemented: false }]);
     expect(r.code).toBe(2);
-    expect(r.out + r.err).toContain("not implemented yet");
+    expect(r.out).toContain("later: not implemented yet");
+  });
+
+  it.each([[[]], [["--all"]]])("with %j, names the harnesses it detected and installed", async (flags) => {
+    const project = path.join(sb.root, "project");
+    fs.mkdirSync(path.join(project, ".claude"), { recursive: true });
+    fs.mkdirSync(path.join(project, ".opencode"), { recursive: true });
+    const r = await cli(sb, ["install", ...flags, "--scope", "project"], { cwd: project });
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("detected: claude-code, opencode");
+    expect(r.out).toContain("claude-code: installed");
+    expect(r.out).toContain("opencode: installed");
+    expect(r.out).not.toContain("generic");
+  });
+
+  it("with no harness detected, says so and names generic as the way in", async () => {
+    const project = path.join(sb.root, "empty");
+    fs.mkdirSync(project);
+    const r = await cli(sb, ["install", "--scope", "project"], { cwd: project });
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("no supported harness detected");
+    expect(r.out).toContain("--harness generic");
   });
 
   it("rejects an unknown harness and a bad scope", async () => {

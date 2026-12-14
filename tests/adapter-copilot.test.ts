@@ -23,6 +23,8 @@ const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   projectDir: project,
   env: sb.env,
   dryRun,
+  out: () => {},
+  err: () => {},
 });
 
 const roots = (scope: Scope) =>
@@ -88,7 +90,7 @@ describe("copilot adapter", () => {
               .map((e) => [path.join(e.parentPath, e.name), fs.readFileSync(path.join(e.parentPath, e.name), "utf8")]),
           );
         const first = snapshot();
-        const entries = () => (JSON.parse(fs.readFileSync(path.join(sb.home, "installed.json"), "utf8")).entries as unknown[]).map((e) => JSON.stringify(e)).sort();
+        const entries = () => fs.readFileSync(path.join(sb.home, "installed.json"), "utf8");
         const manifest = entries();
         copilot.install(ctxFor(scope));
         expect(snapshot()).toEqual(first);

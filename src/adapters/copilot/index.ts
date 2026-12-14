@@ -76,6 +76,6 @@ export const copilot: Adapter = {
     writeManagedBlock(ctx, ID, l.instructions, contractText(ctx, l));
   },
   uninstall(ctx) {
-    removeRecorded(ctx, ID);
+    return removeRecorded(ctx, ID);
   },
 };

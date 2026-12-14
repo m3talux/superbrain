@@ -10,8 +10,9 @@ today's date and the session id. The Librarian cannot know either unless you giv
 ### At the start of a session
 
 If a start hook already printed a SuperBrain digest above, use it. Otherwise run these yourself before your first
-answer: `{{SUPERBRAIN_BIN}} digest`, `{{SUPERBRAIN_BIN}} session open`, `{{SUPERBRAIN_BIN}} weeding`. Keep the session
-id that the hook or `session open` gives you. The digest is a list of pointers to recent notes, not the whole memory.
+answer: `{{SUPERBRAIN_BIN}} session open` (it prints the session id, any earlier unclosed session and the digest) and
+`{{SUPERBRAIN_BIN}} weeding`. Keep the session id that the hook or `session open` gives you. The digest is a list of
+pointers to recent notes, not the whole memory.
 - If it names an earlier session that ended without its close, run `job:close` for it with `recovering: <its id>`.
 - If it says `weeding due`, run `job:curate` for a weeding pass, in the background.
 
@@ -46,7 +47,7 @@ words.
 Judge the goal against the user's opening words: met, partly met or not met. Run `job:close` with the session note's
 path, the verdict and its evidence, a digest of the conversation (the user's words, your replies in short, every helper
 agent's report) and the notes captured this session. Wait for it. If it reports `rollup due`, run `job:rollup` in the
-background. Say the session is closed only when `{{SUPERBRAIN_BIN}} session close-check` passes.
+background. Say the session is closed only when `{{SUPERBRAIN_BIN}} session close-check --id <the session id>` passes.
 
 ### After every Librarian job
 

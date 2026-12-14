@@ -16,28 +16,38 @@ interface Adapter {
   detect(ctx): boolean;            // is this harness present for this user or project? Read-only.
   plan(ctx): AdapterPlan;          // the files and marked blocks install would write; writes nothing
   install(ctx): void;              // write them, through the shared helpers, so they are recorded
-  uninstall(ctx): void;            // usually one call: removeRecorded(ctx, id)
+  uninstall(ctx): string[];        // usually one call: return removeRecorded(ctx, id); returns every path it removed
 }
 ```
 
 `AdapterContext` carries `scope` (`user` or `project`), `paths` (the SuperBrain home, store, app and shim), `userHome`
-(where to look for a harness's user-level config), `projectDir`, `env` and `dryRun`. Resolve a harness's config
+(where to look for a harness's user-level config), `projectDir`, `env`, `dryRun`, and the command's output channels
+`out` and `err`. Resolve a harness's config
 folder from `ctx.userHome` or `ctx.projectDir`, never from `os.homedir()`: tests point `SUPERBRAIN_USER_HOME` at a
 temporary folder so no test touches a real harness.
 
 `superbrain install --dry-run` calls only `plan()`. `plan()` must return exactly what `install()` writes.
 
+## Output
+
+An adapter prints only through `ctx.out` (what the user should read, such as a block to paste) and `ctx.err`
+(warnings), never through `process.stdout` or `process.stderr`. The command owns both channels, so its output and its
+tests see everything an adapter says.
+
 ## Helpers (`src/adapters/shared.ts`)
 
-- `writeManagedFile(ctx, harness, file, content)` writes a file and records it in `~/.superbrain/installed.json`. It
-  refuses to overwrite a file it did not write, unless the content is identical. Under `dryRun` it does nothing.
+- `writeManagedFile(ctx, harness, file, content)` writes a file and records it in `~/.superbrain/installed.json`,
+  together with every folder it had to create (a folder that existed before is never recorded). It refuses to overwrite
+  a file it did not write, unless the content is identical. Under `dryRun` it does nothing.
 - `writeManagedBlock(ctx, harness, file, text)` inserts or replaces the text between `<!-- superbrain:start -->` and
   `<!-- superbrain:end -->` in an instruction file, creating the file when absent, and touches nothing outside the
   markers. Running it twice leaves one block. Broken markers raise an error rather than guess.
 - `installSkillFolder(ctx, harness, name, targetRoot, values)` copies `content/skills/<name>/` into
   `<targetRoot>/<name>/`, with every placeholder filled, and records each file and folder.
-- `removeRecorded(ctx, harness?)` removes every recorded file, marked block and empty folder for a harness (or all),
-  deleting an instruction file only when the installer created it.
+  `skillFiles(ctx, targetRoot, values)` returns the same files for `plan()`.
+- `removeRecorded(ctx, harness?)` removes the recorded files, marked blocks and empty folders of a harness (or all) and
+  returns what it removed. A file or block that another harness also owns stays until the last owner is uninstalled; an
+  instruction file is deleted only when the installer created it; a folder that holds anything else stays.
 - `readCharter(env)`, `readSkills(env)` and `readInstruction(env, "driving-contract" | "for-orchestrators")` read the
   canonical text out of `content/`. They throw a plain error when the content folder is missing.
 - `fillPlaceholders(text, ctx, values)` fills `{{SUPERBRAIN_BIN}}` (the absolute shim path), `{{STORE_PATH}}`,
@@ -47,6 +57,25 @@ temporary folder so no test touches a real harness.
 
 `content/README.md` lists the placeholders and what each is filled with.
 
+## Sharing the skills folder
+
+Several harnesses read the same cross-harness folder: `.agents/skills` in a project, `~/.agents/skills` for a user.
+Codex and generic always write there, and OpenCode and Antigravity do in project scope. Two adapters writing the same
+file with different text would refuse each other, so the rule is made in `shared.ts`, not in each adapter:
+
+- A skill installed into that folder always points at the one neutral charter, the plain managed file at
+  `<SuperBrain home>/librarian/charter.md`, whatever `charterPath` the adapter passed. `installSkillFolder` and
+  `skillFiles` install that charter whenever they are given the folder, so the skill text there is identical whichever
+  adapter wrote it.
+- The manifest records every harness that owns a file (one entry per harness), and `removeRecorded` removes a file or a
+  marked block only when no other harness still owns it. Uninstalling one of two harnesses leaves the other complete;
+  uninstalling both leaves nothing.
+- An adapter's own agent file keeps the charter, for the harness that calls it as a subagent. Only the skills point at
+  the neutral file.
+
+A folder that only one adapter reads (`.claude/skills`, `~/.config/opencode/skills`) is not shared; there the skill
+points at the adapter's own charter path.
+
 ## What an adapter installs
 
 1. The charter: as the harness's agent file (the harness's header above `readCharter()`), or, with no subagents, as a
@@ -55,7 +84,8 @@ temporary folder so no test touches a real harness.
    reads no skills, fold the procedures into the agent file after the charter.
 3. The driving contract: `readInstruction(env, "driving-contract")`, placeholders filled, in a marked block in the
    harness's always-loaded instruction file.
-4. Hooks, where the harness has them: session start runs `{{SUPERBRAIN_BIN}} digest`, a pre-write hook on the store
+4. Hooks, where the harness has them: session start runs `{{SUPERBRAIN_BIN}} session open`, which prints the session
+   line, any earlier session that ended without a close, and the digest; a pre-write hook on the store
    runs `{{SUPERBRAIN_BIN}} gate --file <path>` with the proposed content on stdin (exit 2 refuses the write), and a
    hook after each Librarian job runs `{{SUPERBRAIN_BIN}} finalise`.
 

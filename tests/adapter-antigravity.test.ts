@@ -24,6 +24,8 @@ const ctxFor = (scope: Scope, dryRun = false): AdapterContext => ({
   projectDir: project,
   env: sb.env,
   dryRun,
+  out: () => {},
+  err: () => {},
 });
 
 const SKILLS = ["superbrain-capture", "superbrain-close", "superbrain-curate", "superbrain-recall", "superbrain-rollup"];
@@ -90,7 +92,7 @@ describe("antigravity adapter", () => {
         expect(instruction).toContain("`librarian`");
         expect(instruction).not.toMatch(/\{\{[A-Z_]+\}\}/);
         const skillText = fs.readFileSync(path.join(where.skills, "superbrain-capture", "SKILL.md"), "utf8");
-        expect(skillText).toContain(where.agent);
+        expect(skillText).toContain(scope === "user" ? where.agent : path.join(sb.home, "librarian", "charter.md"));
       });
 
       it("plan lists exactly what install writes", () => {
@@ -102,7 +104,7 @@ describe("antigravity adapter", () => {
         const written = Object.keys(snapshot(sb.root))
           .map((r) => path.join(sb.root, r))
           .filter((p) => !p.startsWith(sb.home));
-        const planned = [...plan.files.map((f) => f.path), ...plan.blocks.map((b) => b.path)];
+        const planned = [...plan.files.map((f) => f.path), ...plan.blocks.map((b) => b.path)].filter((p) => !p.startsWith(sb.home));
         expect([...new Set(planned)].sort()).toEqual(written.sort());
         for (const f of plan.files) expect(fs.readFileSync(f.path, "utf8")).toBe(f.content);
         for (const b of plan.blocks) expect(fs.readFileSync(b.path, "utf8")).toContain(b.text.trim());
@@ -113,10 +115,7 @@ describe("antigravity adapter", () => {
           const all = snapshot(sb.root);
           return Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith("sbhome/")));
         };
-        const entries = () =>
-          (JSON.parse(fs.readFileSync(path.join(sb.home, "installed.json"), "utf8")).entries as { path: string; kind: string }[])
-            .map((e) => `${e.kind} ${e.path}`)
-            .sort();
+        const entries = () => fs.readFileSync(path.join(sb.home, "installed.json"), "utf8");
         antigravity.install(ctxFor(scope));
         const first = harnessFiles();
         const recorded = entries();

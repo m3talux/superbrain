@@ -18,7 +18,7 @@ const SKILLS = ["superbrain-capture", "superbrain-close", "superbrain-curate", "
 function ctx(scope: Scope, dryRun = false): AdapterContext {
   const projectDir = path.join(sb.root, "proj");
   fs.mkdirSync(projectDir, { recursive: true });
-  return { scope, paths: resolvePaths(sb.env), userHome: sb.userHome, projectDir, env: sb.env, dryRun };
+  return { scope, paths: resolvePaths(sb.env), userHome: sb.userHome, projectDir, env: sb.env, dryRun, out: () => {}, err: () => {} };
 }
 
 function roots(scope: Scope) {
@@ -58,7 +58,7 @@ describe("opencode adapter", () => {
         for (const s of SKILLS) {
           const skill = fs.readFileSync(path.join(r.skills, s, "SKILL.md"), "utf8");
           expect(skill).toContain(`name: ${s}`);
-          expect(skill).toContain(r.agent);
+          expect(skill).toContain(scope === "user" ? r.agent : path.join(sb.home, "librarian", "charter.md"));
         }
         const instr = fs.readFileSync(r.instructions, "utf8");
         expect(instr).toContain("<!-- superbrain:start -->");
@@ -90,7 +90,7 @@ describe("opencode adapter", () => {
         opencode.install(ctx(scope));
         const r = roots(scope);
         const before = [fs.readFileSync(r.agent, "utf8"), fs.readFileSync(r.instructions, "utf8")];
-        const entries = () => readManifest(resolvePaths(sb.env)).entries.map((e) => JSON.stringify(e)).sort();
+        const entries = () => fs.readFileSync(path.join(sb.home, "installed.json"), "utf8");
         const manifest = entries();
         opencode.install(ctx(scope));
         expect([fs.readFileSync(r.agent, "utf8"), fs.readFileSync(r.instructions, "utf8")]).toEqual(before);

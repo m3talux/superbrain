@@ -106,6 +106,33 @@ describe("doctor", () => {
     expect(r.out).toContain("gone.md");
   });
 
+  it.each([["user"], ["project"]])("warns when the v1 plugin is enabled in %s scope", async (scope) => {
+    const project = path.join(sb.root, "project");
+    const settings = path.join(scope === "user" ? sb.userHome : project, ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(settings), { recursive: true });
+    fs.writeFileSync(settings, JSON.stringify({ enabledPlugins: { "superbrain@m3talux": true } }));
+    const r = await cli(sb, ["doctor"], { cwd: project });
+    expect(r.out).toMatch(new RegExp(`warn .*superbrain@m3talux.*${scope}`));
+    expect(r.out).toContain("both");
+    expect(r.code).toBe(0);
+  });
+
+  it("says nothing about v1 when its plugin is not enabled", async () => {
+    const r = await cli(sb, ["doctor"]);
+    expect(r.out).not.toContain("superbrain@m3talux");
+  });
+
+  it("lists what is installed per harness and scope", async () => {
+    const project = path.join(sb.root, "project");
+    fs.mkdirSync(project, { recursive: true });
+    await cli(sb, ["install", "--harness", "codex", "--scope", "project"], { cwd: project });
+    await cli(sb, ["install", "--harness", "opencode", "--scope", "user"], { cwd: project });
+    const r = await cli(sb, ["doctor"], { cwd: project });
+    expect(r.out).toMatch(/installed codex \(project\): \d+ files, 1 marked block/);
+    expect(r.out).toMatch(/installed opencode \(user\): \d+ files, 1 marked block/);
+    expect(r.code).toBe(0);
+  });
+
   it("notes v1 data that is left alone", async () => {
     fs.mkdirSync(path.join(sb.home, "vault"), { recursive: true });
     const r = await cli(sb, ["doctor"]);
@@ -128,11 +155,5 @@ describe("version and dispatch", () => {
   it("prints usage with no command", async () => {
     const r = await cli(sb, []);
     expect(r.out).toContain("init");
-  });
-
-  it.each(["recall", "digest", "session", "weeding", "migrate"])("%s is a stub that exits 2", async (name) => {
-    const r = await cli(sb, [name]);
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("not implemented yet");
   });
 });

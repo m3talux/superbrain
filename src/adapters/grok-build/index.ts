@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { recordEntry } from "../../core/manifest.js";
 import type { Adapter, AdapterContext, AdapterPlan } from "../types.js";
 import {
   fillPlaceholders,
@@ -74,16 +73,11 @@ export const grokBuild: Adapter = {
   install(ctx) {
     const { skillsRoot, agentFile, instructionFile } = layout(ctx);
     const values = { charterPath: agentFile, howToCallLibrarian: HOW_TO_CALL };
-    if (!ctx.dryRun) {
-      for (const dir of [path.dirname(path.dirname(agentFile)), path.dirname(agentFile), skillsRoot]) {
-        if (!fs.existsSync(dir)) recordEntry(ctx.paths, { harness: ID, kind: "dir", path: dir });
-      }
-    }
     writeManagedFile(ctx, ID, agentFile, agentContent(ctx, agentFile));
     for (const skill of readSkills(ctx.env)) installSkillFolder(ctx, ID, skill.name, skillsRoot, values);
     if (instructionFile) writeManagedBlock(ctx, ID, instructionFile, contract(ctx, agentFile));
   },
   uninstall(ctx) {
-    removeRecorded(ctx, ID);
+    return removeRecorded(ctx, ID);
   },
 };
