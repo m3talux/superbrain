@@ -8760,7 +8760,7 @@ var package_default = {
     "@types/node": "^22.0.0",
     esbuild: "^0.28.2",
     typescript: "^5.6.0",
-    vitest: "^2.1.0",
+    vitest: "^5.1.2",
     yaml: "^2.9.1"
   },
   publishConfig: {
