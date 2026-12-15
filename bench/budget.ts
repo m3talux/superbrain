@@ -8,6 +8,7 @@ export interface StageUsage {
   requests: number;
   usd: number;
   cachedUsd: number;
+  cachedRequests: number;
   inputTokens: number;
   cacheWriteTokens: number;
   cacheReadTokens: number;
@@ -22,7 +23,7 @@ export interface Tokens {
   outputTokens?: number;
 }
 
-const empty = (): StageUsage => ({ requests: 0, usd: 0, cachedUsd: 0, inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0 });
+const empty = (): StageUsage => ({ requests: 0, usd: 0, cachedUsd: 0, cachedRequests: 0, inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0 });
 
 export class Budget {
   private stages: Record<string, StageUsage> = {};
@@ -63,8 +64,14 @@ export class Budget {
     s.outputTokens += t.outputTokens ?? 0;
   }
 
-  addCached(stage: string, usd: number): void {
-    this.stage(stage).cachedUsd += usd;
+  addCached(stage: string, usd: number, t: Tokens = {}): void {
+    const s = this.stage(stage);
+    s.cachedUsd += usd;
+    s.cachedRequests += t.requests ?? 0;
+    s.inputTokens += t.inputTokens ?? 0;
+    s.cacheWriteTokens += t.cacheWriteTokens ?? 0;
+    s.cacheReadTokens += t.cacheReadTokens ?? 0;
+    s.outputTokens += t.outputTokens ?? 0;
   }
 
   byStage(): Record<string, StageUsage> {

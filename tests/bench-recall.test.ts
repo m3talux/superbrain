@@ -62,7 +62,7 @@ describe("recall loop", () => {
     expect(first.system.map((b: { text: string }) => b.text)).toEqual([ins.charter, ins.recallSkill]);
     expect(first.system[1].cache_control).toEqual({ type: "ephemeral" });
     expect(first.tools).toEqual(WRAPPERS.tools);
-    const user = first.messages[0].content as { type: string; text: string }[];
+    const user = first.messages[0].content as { type: string; text: string; cache_control?: unknown }[];
     expect(user[0].text).toContain("Question: What did I name my puppy?");
     expect(user[0].text).toContain(assembled.catalogue.trimEnd());
     expect(user[0].cache_control).toEqual({ type: "ephemeral" });

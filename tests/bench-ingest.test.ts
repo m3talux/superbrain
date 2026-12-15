@@ -76,8 +76,7 @@ describe("ingest", () => {
     expect(sent.system.map((b: { text: string }) => b.text)).toEqual([ins.charter, ins.closeSkill, ins.readme("sessions")]);
     expect(sent.system[sent.system.length - 1].cache_control).toEqual({ type: "ephemeral" });
     const user = sent.messages[0].content as string;
-    expect(user).toContain("session with the id s1, dated 2023/05/20 (Sat) 02:21");
-    expect(user).toContain("Take 2023-05-20 as today's date");
+    expect(user).toContain("session with the id s1, dated 2023-05-20 (2023/05/20 (Sat) 02:21).");
     expect(user).toContain("user: I just adopted a beagle puppy and named him Biscuit.\n\nassistant: Congratulations on Biscuit!");
     expect(user).not.toContain(new Date().toISOString().slice(0, 10));
   });
@@ -168,6 +167,21 @@ describe("ingest", () => {
     const out = await ingestSession(rc, 0, SESSION);
     expect(out.notes).toHaveLength(1);
     expect(out.unparsable).toBe(false);
+  });
+
+  it("never opens a session, so no ingested session is closed by the tool as ended unclosed", async () => {
+    const open = sessionNote({ outcome: "open", topics: "[pets]" });
+    const { rc } = await setup(() =>
+      reply([
+        { path: ".machine/topics/personal.md", content: REGISTER },
+        { path: "sessions/adopting-a-puppy.md", content: open },
+      ]),
+    );
+    const out = await ingestSession(rc, 0, SESSION);
+    expect(rc.tool.calls.filter((c) => c[0] === "session")).toEqual([]);
+    expect(out.notes).toHaveLength(1);
+    for (const n of out.notes) expect(n.content).not.toContain("ended unclosed");
+    expect(out.notes[0].content).toContain("outcome: open");
   });
 
   it("records what the calls cost, retry included", async () => {

@@ -8,7 +8,7 @@ import { stableHash } from "./cache.js";
 
 export const WRAPPERS = {
   ingest:
-    "Here is the transcript of a session with the id <<sessionId>>, dated <<dateRaw>>. Take <<isoDate>> as today's date. Do your close job for it and return the files to write as JSON: " +
+    "Here is the transcript of a session with the id <<sessionId>>, dated <<isoDate>> (<<dateRaw>>). Do your close job for it and return the files to write as JSON: " +
     '{"files": [{"path": "<path inside the store>", "content": "<the whole file>"}]}. A file under `.machine/topics/` is appended to the register of that name.\n\nTranscript:\n\n<<transcript>>',
 
   ingestRefused: "The gate refused these writes. Return them again, corrected, in the same JSON, and return only these files.\n\n<<refusals>>",
@@ -23,7 +23,7 @@ export const WRAPPERS = {
   tools: [
     {
       name: "read_note",
-      description: "Read a file in the store. `path` is relative to the store's root, for example `decisions/use-retries.md` or `.machine/index.md`. `from` and `to` give a range of lines, counted from 1.",
+      description: "Read a file in the store, by its path from the store's root. `from` and `to` give a range of lines, counted from 1.",
       input_schema: {
         type: "object",
         properties: { path: { type: "string" }, from: { type: "integer" }, to: { type: "integer" } },

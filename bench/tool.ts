@@ -20,6 +20,8 @@ export interface Run {
 const PASSED = ["LANG", "LC_ALL", "TMPDIR"];
 
 export class Tool {
+  readonly calls: string[][] = [];
+
   constructor(
     readonly bin: string,
     readonly content: string,
@@ -61,6 +63,7 @@ export class Tool {
 
   run(lane: Lane, args: string[], input = ""): Run {
     fs.mkdirSync(lane.userHome, { recursive: true });
+    this.calls.push(args);
     const r = spawnSync(process.execPath, [this.bin, ...args], { cwd: lane.dir, env: this.env(lane), input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     if (r.error) throw r.error;
     return { status: r.status ?? 1, stdout: r.stdout, stderr: r.stderr };

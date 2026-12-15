@@ -25,6 +25,10 @@ describe("wrappers", () => {
     expect(() => render("a <<x>>", {})).toThrow(/x/);
   });
 
+  it("names no benchmark, question type or hint", () => {
+    expect(JSON.stringify(WRAPPERS)).not.toMatch(/longmemeval|benchmark|temporal|knowledge-update|abstention|preference|multi-session|example/i);
+  });
+
   it("holds each wrapper to a short stretch of plain text", () => {
     for (const [name, text] of Object.entries(WRAPPERS)) {
       if (typeof text === "string") expect(text.length, name).toBeLessThan(700);
