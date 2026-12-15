@@ -70,7 +70,7 @@ async function run(args: string[], opts: { keys?: Record<string, string>; anthro
     if (tmp === ownTmp) ownFake = fake;
   }
   return main(
-    [...args, "--cache-dir", path.join(tmp, "cache"), "--results-dir", path.join(tmp, "results"), "--anthropic-url", fake.url, "--openai-url", fake.url, "--backoff-ms", "1"],
+    [...args, "--driver", "api", "--cache-dir", path.join(tmp, "cache"), "--results-dir", path.join(tmp, "results"), "--anthropic-url", fake.url, "--openai-url", fake.url, "--backoff-ms", "1"],
     { env: { PATH: process.env.PATH, ...(opts.keys ?? KEYS) }, root: ROOT, out: (t) => (out += t), err: (t) => (out += t) },
   );
 }
@@ -163,7 +163,7 @@ describe("superbrain run end to end", () => {
     fs.copyFileSync(path.join(ROOT, "dist", "superbrain.mjs"), path.join(copy, "dist", "superbrain.mjs"));
     fs.copyFileSync(path.join(ROOT, "package.json"), path.join(copy, "package.json"));
     const go = (args: string[]) =>
-      main([...args, "--limit", "2", "--cache-dir", path.join(tmp, "cache"), "--results-dir", path.join(tmp, "results"), "--anthropic-url", fake!.url, "--openai-url", fake!.url, "--backoff-ms", "1"], {
+      main([...args, "--driver", "api", "--limit", "2", "--cache-dir", path.join(tmp, "cache"), "--results-dir", path.join(tmp, "results"), "--anthropic-url", fake!.url, "--openai-url", fake!.url, "--backoff-ms", "1"], {
         env: { PATH: process.env.PATH, ...KEYS },
         root: copy,
         out: () => {},

@@ -6,6 +6,9 @@ import type { RunReport } from "./pipeline.js";
 import { QUESTION_TYPES } from "./score.js";
 
 export interface ResultsMeta {
+  driver: string;
+  judgeOfficial: boolean;
+  claudeCode?: string;
   commit: string;
   dirty: boolean;
   contentHash: string;
@@ -36,12 +39,12 @@ export function gitState(root: string): { commit: string; dirty: boolean } {
 
 export const safeName = (s: string): string => s.replace(/[^A-Za-z0-9._-]/g, "-");
 
-export function resultsPath(dir: string, now: Date, variant: string, model: string): string {
-  return path.join(dir, `${now.toISOString().slice(0, 10)}-${variant}-${safeName(model)}.json`);
+export function resultsPath(dir: string, now: Date, variant: string, model: string, driver = "api"): string {
+  return path.join(dir, `${now.toISOString().slice(0, 10)}-${variant}-${driver === "api" ? "" : "claude-code-"}${safeName(model)}.json`);
 }
 
 export function writeResults(dir: string, now: Date, meta: ResultsMeta, run: RunReport): { json: string; md: string } {
-  const json = resultsPath(dir, now, meta.variant, meta.model);
+  const json = resultsPath(dir, now, meta.variant, meta.model, meta.driver);
   fs.mkdirSync(dir, { recursive: true });
   let prior: Partial<ResultsFile> = {};
   try {
@@ -61,7 +64,7 @@ const usd = (n: number): string => `$${n.toFixed(4)}`;
 export function spendLines(byStage: Record<string, StageUsage>): string[] {
   const rows = Object.entries(byStage).map(([stage, s]) => {
     const cached = s.cachedUsd > 0 ? `, plus ${usd(s.cachedUsd)} from earlier runs` : "";
-    return `  ${stage.padEnd(14)}${String(s.requests).padStart(6)} requests, ${usd(s.usd)}${cached}; tokens in ${num(s.inputTokens)}, cache write ${num(s.cacheWriteTokens)}, cache read ${num(s.cacheReadTokens)}, out ${num(s.outputTokens)}`;
+    return `  ${stage.padEnd(14)}${String(s.requests).padStart(6)} requests, ${usd(s.usd)}${cached}${s.seconds > 0 ? `, ${Math.round(s.seconds)} s` : ""}; tokens in ${num(s.inputTokens)}, cache write ${num(s.cacheWriteTokens)}, cache read ${num(s.cacheReadTokens)}, out ${num(s.outputTokens)}`;
   });
   const total = Object.values(byStage).reduce((n, s) => n + s.usd + s.cachedUsd, 0);
   return [...rows, `  total ${usd(total)}`];
@@ -71,9 +74,12 @@ export function markdownFor(f: ResultsFile): string {
   const runs = Object.values(f.runs);
   const types = QUESTION_TYPES.filter((t) => runs.some((r) => r.score.perType[t]));
   const lines: string[] = [
-    `# LongMemEval ${f.variant.toUpperCase()}: ${f.model}, judged by ${f.judgeModel}`,
+    `# LongMemEval ${f.variant.toUpperCase()}${f.driver === "api" ? "" : " through Claude Code"}: ${f.model}, judged by ${f.judgeModel}`,
     "",
-    `Commit \`${f.commit}\`${f.dirty ? " (working tree had changes)" : ""}. Content hash \`${f.contentHash}\`. Sample of ${f.sampleSize} questions, seed ${f.seed}. Dataset sha256 \`${f.datasetSha256}\`; the per-type counts ${f.countsVerified ? "matched the reported ones" : "were not checked"}. Baseline reader prompt: ${f.readerPrompt}, at most ${f.readerMaxTokens} output tokens.`,
+    ...(f.judgeOfficial
+      ? []
+      : [`The judge is ${f.judgeModel}, run through Claude Code. It is not the benchmark's official judge model (gpt-4o-2024-08-06), so these figures are not comparable with published ones.`, ""]),
+    `Commit \`${f.commit}\`${f.dirty ? " (working tree had changes)" : ""}. Content hash \`${f.contentHash}\`. Sample of ${f.sampleSize} questions, seed ${f.seed}. Dataset sha256 \`${f.datasetSha256}\`; the per-type counts ${f.countsVerified ? "matched the reported ones" : "were not checked"}. Baseline reader prompt: ${f.readerPrompt}, at most ${f.readerMaxTokens} output tokens.${f.claudeCode ? ` Claude Code ${f.claudeCode}.` : ""}`,
     "",
     "## Accuracy",
     "",
@@ -85,18 +91,21 @@ export function markdownFor(f: ResultsFile): string {
     "",
     "## What happened to the memory",
     "",
-    "| run | gate refusals, first try | dropped after a second refusal | unparsable closes | `nothing held` answers | failed recalls | stopped at the cap |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
-    ...runs.map((r) => `| ${r.name} | ${r.gateRefusals?.first ?? "n/a"} | ${r.gateRefusals?.dropped ?? "n/a"} | ${r.unparsableCloses ?? "n/a"} | ${r.nothingHeld ?? "n/a"} | ${r.recallFailed ?? "n/a"} | ${r.stoppedByCap ? "yes" : "no"} |`),
+    "| run | Librarian called | gate refusals, first try | dropped after a second refusal | unparsable closes | `nothing held` answers | failed recalls | stopped early |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...runs.map((r) => `| ${r.name} | ${r.librarianCalled ? `${r.librarianCalled.called} of ${r.librarianCalled.of}` : "n/a"} | ${r.gateRefusals?.first ?? "n/a"} | ${r.gateRefusals?.dropped ?? "n/a"} | ${r.unparsableCloses ?? "n/a"} | ${r.nothingHeld ?? "n/a"} | ${r.recallFailed ?? "n/a"} | ${r.stoppedByCap ? "yes" : "no"} |`),
     "",
     "## Spend",
     "",
-    "| run | stage | requests | input tokens | cache write | cache read | output tokens | dollars |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| run | stage | requests or runs | input tokens | cache write | cache read | output tokens | seconds | dollars |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...runs.flatMap((r) =>
-      Object.entries(r.spend.byStage).map(([stage, s]) => `| ${r.name} | ${stage} | ${s.requests + s.cachedRequests} | ${num(s.inputTokens)} | ${num(s.cacheWriteTokens)} | ${num(s.cacheReadTokens)} | ${num(s.outputTokens)} | ${usd(s.usd + s.cachedUsd)} |`),
+      Object.entries(r.spend.byStage).map(([stage, s]) => `| ${r.name} | ${stage} | ${s.requests + s.cachedRequests} | ${num(s.inputTokens)} | ${num(s.cacheWriteTokens)} | ${num(s.cacheReadTokens)} | ${num(s.outputTokens)} | ${Math.round(s.seconds)} | ${usd(s.usd + s.cachedUsd)} |`),
     ),
-    ...runs.map((r) => `| ${r.name} | total | | | | | | ${usd(r.spend.totalUsd)} |`),
+    ...runs.map((r) => `| ${r.name} | total | | | | | | | ${usd(r.spend.totalUsd)} |`),
+    "",
+    ...(f.driver === "api" ? [] : ["Dollars are what Claude Code reports for each run. On a subscription they are an estimate, not a charge.", ""]),
+    ...runs.flatMap((r) => (r.notes ?? []).map((n) => `${r.name}: ${n}`)),
     "",
   ];
   return lines.join("\n");
