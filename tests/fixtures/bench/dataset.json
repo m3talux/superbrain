@@ -1,0 +1,370 @@
+[
+ {
+  "question_id": "fx-1",
+  "question_type": "single-session-user",
+  "question": "What did I name my puppy?",
+  "answer": "Biscuit",
+  "question_date": "2023/06/20 (Tue) 08:00",
+  "haystack_session_ids": [
+   "s1",
+   "s2",
+   "s4"
+  ],
+  "haystack_dates": [
+   "2023/05/20 (Sat) 02:21",
+   "2023/05/22 (Mon) 10:05",
+   "2023/06/10 (Sat) 09:00"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "I just adopted a beagle puppy and named him Biscuit. He chewed my slipper on the first night.",
+     "has_answer": true
+    },
+    {
+     "role": "assistant",
+     "content": "Congratulations on Biscuit! Chewing is normal for a puppy; a frozen carrot can help with teething."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "My sister Marta is moving to Lisbon in June, so I will visit her in July."
+    },
+    {
+     "role": "assistant",
+     "content": "Lisbon in July is warm and busy; book trams and lodging early."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "Can you suggest a dessert for a dinner party?"
+    },
+    {
+     "role": "assistant",
+     "content": "I suggest a pear and almond tart; it can be baked the day before and served at room temperature."
+    }
+   ]
+  ],
+  "answer_session_ids": [
+   "s1"
+  ]
+ },
+ {
+  "question_id": "fx-2",
+  "question_type": "knowledge-update",
+  "question": "What do I drink in the morning now?",
+  "answer": "green tea",
+  "question_date": "2023/06/21 (Wed) 08:30",
+  "haystack_session_ids": [
+   "s2",
+   "s3",
+   "s5"
+  ],
+  "haystack_dates": [
+   "2023/05/22 (Mon) 10:05",
+   "2023/06/01 (Thu) 18:40",
+   "2023/06/15 (Thu) 21:15"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "My sister Marta is moving to Lisbon in June, so I will visit her in July."
+    },
+    {
+     "role": "assistant",
+     "content": "Lisbon in July is warm and busy; book trams and lodging early."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "I gave up coffee this week and now drink green tea every morning.",
+     "has_answer": true
+    },
+    {
+     "role": "assistant",
+     "content": "Green tea has less caffeine than coffee, which many people find easier on sleep."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "My flatmate's loud mechanical keyboard keeps me awake; I prefer quiet, soft-touch keys."
+    },
+    {
+     "role": "assistant",
+     "content": "A membrane keyboard or a silent-switch board would suit you better."
+    }
+   ]
+  ],
+  "answer_session_ids": [
+   "s3"
+  ]
+ },
+ {
+  "question_id": "fx-3",
+  "question_type": "multi-session",
+  "question": "Which city is my sister moving to and what puppy name did I pick?",
+  "answer": "Lisbon and Biscuit",
+  "question_date": "2023/06/22 (Thu) 12:00",
+  "haystack_session_ids": [
+   "s1",
+   "s2",
+   "s3"
+  ],
+  "haystack_dates": [
+   "2023/05/20 (Sat) 02:21",
+   "2023/05/22 (Mon) 10:05",
+   "2023/06/01 (Thu) 18:40"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "I just adopted a beagle puppy and named him Biscuit. He chewed my slipper on the first night."
+    },
+    {
+     "role": "assistant",
+     "content": "Congratulations on Biscuit! Chewing is normal for a puppy; a frozen carrot can help with teething."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "My sister Marta is moving to Lisbon in June, so I will visit her in July.",
+     "has_answer": true
+    },
+    {
+     "role": "assistant",
+     "content": "Lisbon in July is warm and busy; book trams and lodging early."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "I gave up coffee this week and now drink green tea every morning."
+    },
+    {
+     "role": "assistant",
+     "content": "Green tea has less caffeine than coffee, which many people find easier on sleep."
+    }
+   ]
+  ],
+  "answer_session_ids": [
+   "s2"
+  ]
+ },
+ {
+  "question_id": "fx-4",
+  "question_type": "temporal-reasoning",
+  "question": "How many days passed between adopting my puppy and giving up coffee?",
+  "answer": "12 days",
+  "question_date": "2023/06/23 (Fri) 09:15",
+  "haystack_session_ids": [
+   "s1",
+   "s3",
+   "s4"
+  ],
+  "haystack_dates": [
+   "2023/05/20 (Sat) 02:21",
+   "2023/06/01 (Thu) 18:40",
+   "2023/06/10 (Sat) 09:00"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "I just adopted a beagle puppy and named him Biscuit. He chewed my slipper on the first night.",
+     "has_answer": true
+    },
+    {
+     "role": "assistant",
+     "content": "Congratulations on Biscuit! Chewing is normal for a puppy; a frozen carrot can help with teething."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "I gave up coffee this week and now drink green tea every morning."
+    },
+    {
+     "role": "assistant",
+     "content": "Green tea has less caffeine than coffee, which many people find easier on sleep."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "Can you suggest a dessert for a dinner party?"
+    },
+    {
+     "role": "assistant",
+     "content": "I suggest a pear and almond tart; it can be baked the day before and served at room temperature."
+    }
+   ]
+  ],
+  "answer_session_ids": [
+   "s1"
+  ]
+ },
+ {
+  "question_id": "fx-5",
+  "question_type": "single-session-assistant",
+  "question": "Which dessert did you suggest for my dinner party?",
+  "answer": "a pear and almond tart",
+  "question_date": "2023/06/24 (Sat) 10:00",
+  "haystack_session_ids": [
+   "s3",
+   "s4",
+   "s5"
+  ],
+  "haystack_dates": [
+   "2023/06/01 (Thu) 18:40",
+   "2023/06/10 (Sat) 09:00",
+   "2023/06/15 (Thu) 21:15"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "I gave up coffee this week and now drink green tea every morning."
+    },
+    {
+     "role": "assistant",
+     "content": "Green tea has less caffeine than coffee, which many people find easier on sleep."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "Can you suggest a dessert for a dinner party?",
+     "has_answer": true
+    },
+    {
+     "role": "assistant",
+     "content": "I suggest a pear and almond tart; it can be baked the day before and served at room temperature."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "My flatmate's loud mechanical keyboard keeps me awake; I prefer quiet, soft-touch keys."
+    },
+    {
+     "role": "assistant",
+     "content": "A membrane keyboard or a silent-switch board would suit you better."
+    }
+   ]
+  ],
+  "answer_session_ids": [
+   "s4"
+  ]
+ },
+ {
+  "question_id": "fx-6",
+  "question_type": "single-session-preference",
+  "question": "Can you recommend a keyboard for me?",
+  "answer": "The response should recommend a quiet keyboard, given the user's dislike of loud keys.",
+  "question_date": "2023/06/25 (Sun) 20:00",
+  "haystack_session_ids": [
+   "s2",
+   "s4",
+   "s5"
+  ],
+  "haystack_dates": [
+   "2023/05/22 (Mon) 10:05",
+   "2023/06/10 (Sat) 09:00",
+   "2023/06/15 (Thu) 21:15"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "My sister Marta is moving to Lisbon in June, so I will visit her in July."
+    },
+    {
+     "role": "assistant",
+     "content": "Lisbon in July is warm and busy; book trams and lodging early."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "Can you suggest a dessert for a dinner party?"
+    },
+    {
+     "role": "assistant",
+     "content": "I suggest a pear and almond tart; it can be baked the day before and served at room temperature."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "My flatmate's loud mechanical keyboard keeps me awake; I prefer quiet, soft-touch keys.",
+     "has_answer": true
+    },
+    {
+     "role": "assistant",
+     "content": "A membrane keyboard or a silent-switch board would suit you better."
+    }
+   ]
+  ],
+  "answer_session_ids": [
+   "s5"
+  ]
+ },
+ {
+  "question_id": "fx-7_abs",
+  "question_type": "single-session-user",
+  "question": "What did I name my cat?",
+  "answer": "The user never mentioned a cat, only a puppy.",
+  "question_date": "2023/06/26 (Mon) 07:45",
+  "haystack_session_ids": [
+   "s1",
+   "s4",
+   "s5"
+  ],
+  "haystack_dates": [
+   "2023/05/20 (Sat) 02:21",
+   "2023/06/10 (Sat) 09:00",
+   "2023/06/15 (Thu) 21:15"
+  ],
+  "haystack_sessions": [
+   [
+    {
+     "role": "user",
+     "content": "I just adopted a beagle puppy and named him Biscuit. He chewed my slipper on the first night."
+    },
+    {
+     "role": "assistant",
+     "content": "Congratulations on Biscuit! Chewing is normal for a puppy; a frozen carrot can help with teething."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "Can you suggest a dessert for a dinner party?"
+    },
+    {
+     "role": "assistant",
+     "content": "I suggest a pear and almond tart; it can be baked the day before and served at room temperature."
+    }
+   ],
+   [
+    {
+     "role": "user",
+     "content": "My flatmate's loud mechanical keyboard keeps me awake; I prefer quiet, soft-touch keys."
+    },
+    {
+     "role": "assistant",
+     "content": "A membrane keyboard or a silent-switch board would suit you better."
+    }
+   ]
+  ],
+  "answer_session_ids": []
+ }
+]

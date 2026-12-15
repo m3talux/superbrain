@@ -17,7 +17,7 @@ Ten folders, each with a `README.md` that defines its notes.
 
 | folder | holds |
 |---|---|
-| `sessions` | one note per session: goal, outcome, links to what it produced |
+| `sessions` | one note per session: goal, outcome, the dated facts stated in it, links to what it produced |
 | `daily` | one line per session closed that day |
 | `decisions` | what was decided, by whom and why |
 | `lessons` | a rule learned the hard way |

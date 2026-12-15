@@ -8483,6 +8483,21 @@ function sectionHeadings(body) {
   }
   return out;
 }
+var FACTS_SECTION = "Facts";
+var FACT_LINE = /^- \d{4}(?:-\d{2}(?:-\d{2})?)?(?: \("[^"]+"\))?(?:, [^:]+)?: \S/;
+var EMPTY_SECTION = /^(None in the conversation\.|Not recorded: .+)$/;
+function checkFacts(body, err) {
+  let inFacts = false;
+  let fenced = false;
+  for (const line of body.split("\n")) {
+    if (/^```/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^##\s+(.+?)\s*$/.exec(line);
+    if (heading) inFacts = heading[1] === FACTS_SECTION;
+    else if (inFacts && line.trim() !== "" && !FACT_LINE.test(line) && !EMPTY_SECTION.test(line)) {
+      err(`a line in ${FACTS_SECTION} must read "- <date>: <the fact>", with the words as said and who stated it where they apply (see sessions/README.md): ${line}`);
+    }
+  }
+}
 function validateNote(input) {
   const issues = [];
   const err = (message) => issues.push({ level: "error", message });
@@ -8576,6 +8591,7 @@ function validateNote(input) {
   if (present("state") && !TODO_STATES.includes(str2("state"))) err(`state "${str2("state")}" must be one of ${TODO_STATES.join(", ")}`);
   if (present("outcome") && !SESSION_OUTCOMES.includes(str2("outcome"))) err(`outcome "${str2("outcome")}" must be one of ${SESSION_OUTCOMES.join(", ")}`);
   if (present("confidence") && !CONFIDENCES.includes(str2("confidence"))) err(`confidence "${str2("confidence")}" must be one of ${CONFIDENCES.join(", ")}`);
+  if (folder === "sessions") checkFacts(note.body, err);
   if (spec.areaList && Array.isArray(d.area) && input.areas) {
     const expected = areaList.map(capitalise);
     const found = sectionHeadings(note.body);
@@ -8728,6 +8744,7 @@ var package_default = {
     build: "node scripts/build.mjs",
     test: "vitest run",
     typecheck: "tsc -p tsconfig.json --noEmit",
+    bench: "node bench/run.mjs",
     "release:check": "npm run build && git diff --exit-code dist"
   },
   devDependencies: {
@@ -11213,7 +11230,7 @@ ${body}`);
 // src/session/notes.ts
 import fs33 from "node:fs";
 import path29 from "node:path";
-var SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
+var SECTIONS = ["TLDR", "Goal", FACTS_SECTION, "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 var DEFAULT_LABEL = "untitled-session";
 var UNTITLED = "Untitled session";
 var LIVE_WINDOW_HOURS = 12;
@@ -11332,6 +11349,7 @@ function closeStaleSessions(p, exceptId, today, now = /* @__PURE__ */ new Date()
       text = text.replace(/^## TLDR\n/m, () => `## TLDR
 ${UNCLOSED_LINE}
 `);
+      text = text.replace(new RegExp(`^## ${FACTS_SECTION}\\n\\n(?=## )`, "m"), "");
       const summary = /^summary: (.*)$/m.exec(text)?.[1];
       const title2 = summary === UNTITLED ? titleFromStore(p, s.id) : void 0;
       if (title2) rename(s, title2, text, today, p);

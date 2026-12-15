@@ -21,6 +21,7 @@ SuperBrain 1.0 replaces the plugin engine with a plain-Markdown store, a Librari
   fallback for any harness that reads an `AGENTS.md` file and a folder of Agent Skills).
 - Added: the Librarian charter, five skills (recall, capture, curate, close, rollup), the driving contract, and a filled
   orchestrator section that `install` writes to `<SuperBrain home>/instructions/for-orchestrators.md`.
+- Added: a session note keeps a `## Facts` section of dated, self-contained facts, written by the close, checked by `lint`.
 - Changed: the npm package is named `@m3talux/superbrain` and publishes under the `alpha` dist-tag; the command stays `superbrain`.
 
 ## 0.8.1: a reliable first-run upgrade
