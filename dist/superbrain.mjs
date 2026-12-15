@@ -8975,6 +8975,7 @@ import path11 from "node:path";
 import crypto3 from "node:crypto";
 import fs14 from "node:fs";
 import path10 from "node:path";
+var INSTALL_LOCK_WAIT_MS = 12e4;
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -10178,7 +10179,7 @@ shim at ${ctx.paths.shim}
 }
 async function installWith(ctx, selected, opts) {
   if (opts.dryRun) return installLocked(ctx, selected, opts);
-  return withLockAsync(ctx.paths.installLock, () => installLocked(ctx, selected, opts));
+  return withLockAsync(ctx.paths.installLock, () => installLocked(ctx, selected, opts), { timeoutMs: INSTALL_LOCK_WAIT_MS });
 }
 var install2 = {
   name: "install",
@@ -11510,7 +11511,7 @@ var uninstall2 = {
     const stray = rejectStrayArguments(ctx, "uninstall");
     if (stray !== 0) return stray;
     if (ctx.values["dry-run"] === true || !fs34.existsSync(ctx.paths.home)) return uninstallNow(ctx);
-    return withLock(ctx.paths.installLock, () => uninstallNow(ctx));
+    return withLock(ctx.paths.installLock, () => uninstallNow(ctx), { timeoutMs: INSTALL_LOCK_WAIT_MS });
   }
 };
 

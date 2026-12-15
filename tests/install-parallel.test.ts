@@ -53,7 +53,7 @@ describe("install and uninstall run in parallel", () => {
     } finally {
       inTurn.cleanup();
     }
-  }, 30_000);
+  }, 120_000);
 
   it("five uninstalls at once, then the last, leave nothing the installer wrote", async () => {
     const before = files(sb.userHome);
@@ -63,5 +63,5 @@ describe("install and uninstall run in parallel", () => {
     expect((await superbrain(["uninstall"])).code).toBe(0);
     expect(files(sb.userHome)).toEqual(before);
     expect(files(sb.home).filter((f) => !f.startsWith(sb.store))).toEqual([]);
-  }, 30_000);
+  }, 120_000);
 });
