@@ -8692,9 +8692,28 @@ function lintStore(p) {
 
 // package.json
 var package_default = {
-  name: "superbrain",
+  name: "@m3talux/superbrain",
   version: "1.0.0-alpha.0",
   description: "A plain-Markdown memory store and a Librarian agent, installable into any coding-agent harness.",
+  keywords: [
+    "memory",
+    "markdown",
+    "coding-agent",
+    "librarian",
+    "claude-code",
+    "codex",
+    "opencode",
+    "agent-skills",
+    "cli"
+  ],
+  homepage: "https://github.com/m3talux/superbrain#readme",
+  bugs: {
+    url: "https://github.com/m3talux/superbrain/issues"
+  },
+  repository: {
+    type: "git",
+    url: "git+https://github.com/m3talux/superbrain.git"
+  },
   type: "module",
   license: "MIT",
   bin: {
@@ -8702,7 +8721,8 @@ var package_default = {
   },
   files: [
     "dist",
-    "content"
+    "content",
+    "CHANGELOG.md"
   ],
   scripts: {
     build: "node scripts/build.mjs",
@@ -8716,6 +8736,10 @@ var package_default = {
     typescript: "^5.6.0",
     vitest: "^2.1.0",
     yaml: "^2.9.1"
+  },
+  publishConfig: {
+    access: "public",
+    tag: "alpha"
   },
   engines: {
     node: ">=20"
