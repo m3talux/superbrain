@@ -5,6 +5,8 @@ export interface StandInConfig {
   dist: string;
   limitAtRun?: number | null;
   denyAtRun?: number | null;
+  denyWithoutNotes?: boolean;
+  refuseOnce?: boolean;
   skipLibrarianFor?: string[];
 }
 
@@ -62,7 +64,8 @@ if (cfg.limitAtRun && n >= cfg.limitAtRun) {
   result("Claude AI usage limit reached|1700000000", { is_error: true });
   process.exit(1);
 }
-const denials = cfg.denyAtRun && n === cfg.denyAtRun ? [{ tool_name: "Bash", tool_input: { command: "ls /" } }] : [];
+const denials = cfg.denyAtRun && n === cfg.denyAtRun ? [{ tool_name: "Bash", tool_use_id: "tb" + n, tool_input: { command: "ls /" } }] : [];
+const noNotes = cfg.denyWithoutNotes && denials.length > 0;
 
 function librarian(job) {
   out({ type: "assistant", message: { content: [{ type: "tool_use", id: "t" + n, name: "Agent", input: { subagent_type: "superbrain-librarian", prompt: job } }] } });
@@ -80,7 +83,7 @@ if (prompt.startsWith("Here is the transcript of a past session") || prompt.star
   fs.mkdirSync(path.join(store, ".machine", "topics"), { recursive: true });
   const reg = path.join(store, ".machine", "topics", "personal.md");
   if (!fs.readFileSync(reg, "utf8").includes("## chats")) fs.appendFileSync(reg, "\n## chats\ntopic_type: general\ndescription: things said in chats\nborders: none\naliases: none\nstatus: live\ndecided: 2023-01-01\nreason: needed\n");
-  for (const m of items) {
+  for (const m of noNotes ? [] : items) {
     const text = fs.readFileSync(m[1], "utf8");
     const first = (/user: ([^\n]*)/.exec(text) || [, "nothing"])[1].slice(0, 120);
     const id = m[2];
@@ -89,7 +92,12 @@ if (prompt.startsWith("Here is the transcript of a past session") || prompt.star
   }
   stray();
   cp.spawnSync(process.execPath, [cfg.dist, "finalise"], { env: process.env, input: "" });
-  if (cfg.refuseOnce) out({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t" + n, is_error: true, content: "PreToolUse:Write hook error: superbrain gate: refused. sessions/x.md is not a well-formed note" }] } });
+  if (cfg.refuseOnce) {
+    const target = path.join(store, "sessions", "refused.md");
+    out({ type: "assistant", message: { content: [{ type: "tool_use", id: "tw" + n, name: "Write", input: { file_path: target, content: "x" } }] } });
+    out({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "tw" + n, is_error: true, content: [{ type: "text", text: "PreToolUse:Write hook error: superbrain gate: refused. sessions/refused.md is not a well-formed note" }] }] } });
+    denials.push({ tool_name: "Write", tool_use_id: "tw" + n, tool_input: { file_path: target } });
+  }
   result("Closed " + items.length + " session(s).", { permission_denials: denials });
 } else if (prompt.startsWith("Today is")) {
   const question = prompt.split("\n").slice(1).join("\n");
@@ -117,7 +125,7 @@ export function writeStandIn(dir: string, config: StandInConfig): string {
   return bin;
 }
 
-export function setStandIn(dir: string, config: StandInConfig & { refuseOnce?: boolean }): void {
+export function setStandIn(dir: string, config: StandInConfig): void {
   fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(config));
 }
 

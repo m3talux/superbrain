@@ -48,6 +48,8 @@ Options
   --max-turns-ingest <n>, --max-turns-question <n>   claude-code: turn limits (default ${DEFAULTS.maxTurnsIngest}, ${DEFAULTS.maxTurnsQuestion})
   --allow-tool <rule>       claude-code: one more allow rule for the agent runs; repeatable
   --context-tokens <n>      claude-code: the model's context window, for baseline-full
+  --stop-on-refusal         claude-code: stop at the first tool call the allow-list refuses (by default it is listed
+                            and the work goes on, unless a close could do nothing under it)
   --dry-run                 count requests and project the cost; call nothing
   --source <url or path>    where fetch downloads from (default: the variant's published file)
   --accept-counts           run on a file whose per-type counts differ from the reported ones
@@ -74,6 +76,7 @@ const OPTIONS = {
   "max-turns-ingest": { type: "string" },
   "max-turns-question": { type: "string" },
   "allow-tool": { type: "string", multiple: true },
+  "stop-on-refusal": { type: "boolean" },
   "context-tokens": { type: "string" },
   variant: { type: "string" },
   model: { type: "string" },
@@ -159,6 +162,7 @@ async function run(argv: string[], io: Io): Promise<number> {
     maxTurnsQuestion: positive("max-turns-question", values["max-turns-question"], DEFAULTS.maxTurnsQuestion)!,
     extraAllow: values["allow-tool"] ?? [],
     contextTokens: positive("context-tokens", values["context-tokens"], null),
+    stopOnRefusal: values["stop-on-refusal"] === true,
   };
   const maxUsd = positive("max-usd", values["max-usd"], null, false);
   const maxSessions = positive("max-sessions", values["max-sessions"], null);
@@ -248,6 +252,8 @@ async function run(argv: string[], io: Io): Promise<number> {
   if (cc) io.out(`\nAverages per run\n${averageLines(report.spend.byStage).join("\n")}\n`);
   io.out(`\nResults: ${written.json}\n`);
   for (const n of report.notes ?? []) io.out(`${n}\n`);
+  const refused = report.allowListRefusals ?? [];
+  if (refused.length > 0) io.out(`The allow-list refused ${refused.length} tool call${refused.length === 1 ? "" : "s"}: ${refused.join("; ")}. The runs went on; the list was not widened.\n`);
   if (report.stoppedByCap) {
     const why = /cap of \$/.test(report.stopReason ?? "") ? `before passing the cap of $${maxUsd}` : `early: ${report.stopReason}`;
     io.out(`The run stopped ${why}. ${report.judged} of ${report.sampled} questions were judged. Run the same command again to continue from the cache.\n`);

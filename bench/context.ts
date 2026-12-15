@@ -27,6 +27,7 @@ export interface Settings {
   maxTurnsQuestion: number;
   extraAllow: string[];
   contextTokens: number | null;
+  stopOnRefusal: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -50,6 +51,7 @@ export const DEFAULTS: Settings = {
   maxTurnsQuestion: 30,
   extraAllow: [],
   contextTokens: null,
+  stopOnRefusal: false,
 };
 
 export const CC_DEFAULTS = { model: "haiku", judgeModel: "sonnet", lanes: 2 };
@@ -78,6 +80,7 @@ export interface RunContext {
   content: string;
   fingerprint: { content: string; tool: string };
   workDir: string;
+  cacheDir: string;
   instructions(laneIndex: number): Instructions;
 }
 
@@ -112,6 +115,7 @@ export function createContext(o: ContextOptions): RunContext {
     content,
     fingerprint: { content: contentHash(content), tool: sha256(fs.readFileSync(bin)) },
     workDir,
+    cacheDir: o.cacheDir,
     instructions(i) {
       let found = made.get(i);
       if (!found) {

@@ -107,6 +107,7 @@ export interface RunReport {
   stopReason?: string;
   librarianCalled?: { called: number; of: number };
   notes?: string[];
+  allowListRefusals?: string[];
 }
 
 export function finish(rc: RunContext, name: string, sampled: number, judged: JudgedItem[], stopped: boolean, extra: Partial<RunReport> = {}): RunReport {

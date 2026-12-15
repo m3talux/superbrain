@@ -110,7 +110,7 @@ interface Event {
   total_cost_usd?: number;
   num_turns?: number;
   usage?: { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null };
-  permission_denials?: { tool_name?: string; tool_input?: unknown }[];
+  permission_denials?: { tool_name?: string; tool_use_id?: string; tool_input?: unknown }[];
   message?: { content?: unknown };
 }
 
@@ -122,6 +122,8 @@ export function parseStream(stdout: string): Omit<ClaudeRun, "seconds"> | null {
   let result: Event | undefined;
   let librarianCalls = 0;
   let gateRefusals = 0;
+  const uses = new Map<string, { name: string; input: { file_path?: string } }>();
+  const turnedBack = new Set<string>();
   for (const line of stdout.split("\n")) {
     let e: Event;
     try {
@@ -134,10 +136,16 @@ export function parseStream(stdout: string): Omit<ClaudeRun, "seconds"> | null {
       for (const b of blocksOf(e)) {
         const input = b.input as { subagent_type?: string } | undefined;
         if (b.type === "tool_use" && (b.name === "Agent" || b.name === "Task") && input?.subagent_type === "superbrain-librarian") librarianCalls++;
+        if (b.type === "tool_use") uses.set(String(b.id), { name: String(b.name), input: (b.input ?? {}) as { file_path?: string } });
       }
     }
     if (e.type === "user") {
-      for (const b of blocksOf(e)) if (b.type === "tool_result" && flat(b.content).includes("superbrain gate: refused")) gateRefusals++;
+      for (const b of blocksOf(e)) {
+        if (b.type === "tool_result" && flat(b.content).includes("superbrain gate: refused")) {
+          gateRefusals++;
+          turnedBack.add(String(b.tool_use_id));
+        }
+      }
     }
   }
   if (!result) return null;
@@ -149,7 +157,13 @@ export function parseStream(stdout: string): Omit<ClaudeRun, "seconds"> | null {
     usd: Number(result.total_cost_usd ?? 0),
     turns: Number(result.num_turns ?? 0),
     tokens: { requests: 1, inputTokens: u.input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0, cacheReadTokens: u.cache_read_input_tokens ?? 0, outputTokens: u.output_tokens ?? 0 },
-    denials: (result.permission_denials ?? []).map((d) => ({ tool: String(d.tool_name ?? "unknown"), input: d.tool_input })),
+    denials: (result.permission_denials ?? [])
+      .filter((d) => {
+        const paths = [...turnedBack].map((id) => uses.get(id)?.input.file_path);
+        const file = (d.tool_input as { file_path?: string } | undefined)?.file_path;
+        return !(d.tool_use_id && turnedBack.has(d.tool_use_id)) && !(file !== undefined && paths.includes(file));
+      })
+      .map((d) => ({ tool: String(d.tool_name ?? "unknown"), input: d.tool_input })),
     librarianCalls,
     gateRefusals,
   };
@@ -196,6 +210,9 @@ export async function runClaude(rc: RunContext, stage: string, kind: Kind, l: Cc
     throw e;
   }
   const seconds = (Date.now() - started) / 1000;
+  const streams = path.join(rc.cacheDir, "streams");
+  fs.mkdirSync(streams, { recursive: true });
+  fs.writeFileSync(path.join(streams, `${stage}-${started}-${Math.random().toString(36).slice(2, 8)}.jsonl`), out.stdout);
   const parsed = parseStream(out.stdout);
   if (out.signal) {
     rc.budget.settle(stage, estimate, 0, { requests: 1, seconds });
@@ -217,7 +234,7 @@ export async function runClaude(rc: RunContext, stage: string, kind: Kind, l: Cc
 }
 
 export function stopOnDenial(rc: RunContext): void {
-  if (rc.denials.length > 0) throw new AllowListStop([...new Set(rc.denials)]);
+  if (rc.settings.stopOnRefusal && rc.denials.length > 0) throw new AllowListStop([...new Set(rc.denials)]);
 }
 
 export async function claudeVersion(bin: string, env: NodeJS.ProcessEnv): Promise<string> {

@@ -106,6 +106,7 @@ export function markdownFor(f: ResultsFile): string {
     "",
     ...(f.driver === "api" ? [] : ["Dollars are what Claude Code reports for each run. On a subscription they are an estimate, not a charge.", ""]),
     ...runs.flatMap((r) => (r.notes ?? []).map((n) => `${r.name}: ${n}`)),
+    ...runs.flatMap((r) => ((r.allowListRefusals ?? []).length > 0 ? [`${r.name}: the allow-list refused ${r.allowListRefusals!.join("; ")}. The runs went on; the list was not widened.`] : [])),
     "",
   ];
   return lines.join("\n");

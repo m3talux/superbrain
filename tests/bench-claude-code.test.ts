@@ -244,14 +244,43 @@ describe("claude-code driver, limits and safety", () => {
     expect(invocations(standIn)).toHaveLength(3 + 17);
   });
 
-  it("stops on a refusal by the allow-list, names the tool, and does not widen it", async () => {
+  it("lists what the allow-list refused, and carries on when the work was done anyway", async () => {
     setStandIn(standIn, { dist: DIST, denyAtRun: 1 });
+    expect(await run(["superbrain", ...SRC, "--lanes", "1"])).toBe(0);
+    expect(results().runs.superbrain.judged).toBe(7);
+    expect(results().runs.superbrain.allowListRefusals).toEqual(['Bash {"command":"ls /"}']);
+    expect(out).toMatch(/The allow-list refused 1 tool call: Bash \{"command":"ls \/"\}/);
+    for (const i of invocations(standIn)) expect(i.args.join(" ")).not.toMatch(/bypass|dangerously/);
+  });
+
+  it("stops, names the tool and does not widen the list when a close could do nothing under it", async () => {
+    setStandIn(standIn, { dist: DIST, denyAtRun: 1, denyWithoutNotes: true });
     expect(await run(["superbrain", ...SRC, "--lanes", "1"])).toBe(2);
     expect(out).toMatch(/the allow-list refused Bash \{"command":"ls \/"\}/);
     expect(invocations(standIn)).toHaveLength(1);
-    expect(invocations(standIn)[0].args.join(" ")).not.toMatch(/bypass|dangerously/);
-    const cached = fs.readdirSync(path.join(tmp, "cache", "stages", "ingest"));
-    expect(cached).toHaveLength(1);
+    expect(fs.existsSync(path.join(tmp, "cache", "stages", "ingest"))).toBe(false);
+  });
+
+  it("stops after the first refusal when asked to, keeping the result of the run that was refused", async () => {
+    setStandIn(standIn, { dist: DIST, denyAtRun: 1 });
+    expect(await run(["superbrain", ...SRC, "--lanes", "1", "--stop-on-refusal"])).toBe(2);
+    expect(invocations(standIn)).toHaveLength(1);
+    expect(fs.readdirSync(path.join(tmp, "cache", "stages", "ingest"))).toHaveLength(1);
+  });
+
+  it("does not count a write the pre-write check turned back as a refusal by the allow-list", async () => {
+    setStandIn(standIn, { dist: DIST, refuseOnce: true });
+    expect(await run(["superbrain", ...SRC, "--lanes", "1", "--stop-on-refusal"])).toBe(0);
+    expect(results().runs.superbrain.allowListRefusals).toEqual([]);
+    expect(results().runs.superbrain.gateRefusals.first).toBeGreaterThan(0);
+  });
+
+  it("keeps the whole output of every run beside the cache, for an audit", async () => {
+    await run(["superbrain", ...SRC, "--limit", "1"]);
+    const dir = path.join(tmp, "cache", "streams");
+    const files = fs.readdirSync(dir);
+    expect(files.length).toBeGreaterThan(2);
+    expect(fs.readFileSync(path.join(dir, files[0]), "utf8")).toContain('"type":"result"');
   });
 
   it("adds a rule to the allow-list only when it is asked for by name", async () => {

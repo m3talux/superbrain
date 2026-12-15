@@ -62,6 +62,7 @@ The options that matter for this driver:
 | `--run-timeout-s <n>` | time limit of one run; default 1200 |
 | `--max-turns-ingest <n>`, `--max-turns-question <n>` | turn limits; defaults 40 and 30 |
 | `--allow-tool <rule>` | one more allow rule for the agent runs, only when you name it; repeatable |
+| `--stop-on-refusal` | stop at the first tool call the allow-list refuses |
 | `--context-tokens <n>` | the model's context window, for `baseline-full` |
 | `--claude-bin <path>` | the `claude` executable |
 | `--dry-run` | no run; prints the count of runs and a projection |
@@ -91,7 +92,7 @@ claude -p --output-format stream-json --verbose --model <model> --setting-source
 
 The shim is the lane's own `superbrain`, and the store is its `brain` folder. Nothing is bypassed: there is no blanket permission flag on any run. The allow-list holds the subagent tool, the skills, writes to the lane's store and running the lane's shim; the file-reading tools work inside the project and the lane's home, where Claude Code allows them anyway; the network tools are denied; whatever else would need approval is refused without asking anyone. The environment holds only the path, your home folder (so Claude Code finds its sign-in), the locale and the variables above. No key is passed.
 
-If a run is refused a tool, the runner finishes caching what that run produced, prints exactly which tool and with what input, and stops with exit code 2. It never widens the list itself. If the refusal is one you accept, name the rule with `--allow-tool` and run the same command again; it continues from the cache.
+When a tool call is refused by the allow-list, the runner lists it (the tool and its input) in the table and on the screen and goes on, so a Librarian that tries a harmless `echo` after a command does not end the benchmark. It stops, naming exactly which tool was refused, with exit code 2, when a close could do nothing under the list (a run that produced no note and was refused something), or at the first refusal when `--stop-on-refusal` is given. It never widens the list itself. If a refusal is one you accept, name the rule with `--allow-tool` and run the same command again; it continues from the cache. A write that the pre-write check turns back is the product doing its job and is counted as a gate refusal, not as an allow-list refusal. The whole output of every run is kept in `bench/.cache/streams/` for an audit.
 
 ## The words the runner adds
 

@@ -6,6 +6,7 @@ import { assembleStore } from "./assemble.js";
 import type { StageUsage, Tokens } from "./budget.js";
 import { sha256, stableHash } from "./cache.js";
 import { ccLane, runClaude, stopOnDenial, type CcLane } from "./claude.js";
+import { AllowListStop } from "./budget.js";
 import type { RunContext } from "./context.js";
 import { parseDate, type Item } from "./dataset.js";
 import { transcript, type IngestOutput } from "./ingest.js";
@@ -132,6 +133,8 @@ async function closeBatch(rc: RunContext, laneIndex: number, refs: SessionRef[])
     const target = mine.has(owner) ? owner : (byDate ?? missing[0]).id;
     mine.get(target)!.push({ path: n.rel, content });
   }
+  const total = [...mine.values()].reduce((n, v) => n + v.length, 0);
+  if (total === 0 && run.denials.length > 0) throw new AllowListStop([...new Set(run.denials.map((d) => `${d.tool} ${JSON.stringify(d.input)}`.slice(0, 200)))]);
   const share = perSession({ ...run.tokens, seconds: run.seconds }, missing.length);
   for (const [i, r] of missing.entries()) {
     const out: IngestOutput = {
@@ -247,6 +250,7 @@ export async function runCcSuperBrain(rc: RunContext, items: Item[]): Promise<Ru
     lintErrors,
     collisions,
     librarianCalled: { called, of: judged.length },
+    allowListRefusals: [...new Set(rc.denials)],
   });
 }
 
@@ -286,7 +290,7 @@ export async function runCcBaseline(rc: RunContext, mode: "full" | "none", items
     judged.push({ id: item.question_id, type: item.question_type, label, hypothesis: text });
     stopOnDenial(rc);
   });
-  return finish(rc, stage, items.length, judged, pool.stopped, { driver: "claude-code", stopReason: pool.reason, notes });
+  return finish(rc, stage, items.length, judged, pool.stopped, { driver: "claude-code", stopReason: pool.reason, notes, allowListRefusals: [...new Set(rc.denials)] });
 }
 
 export interface StageAverage {
