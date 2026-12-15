@@ -1,7 +1,8 @@
-FROM node:22-bookworm-slim
+ARG NODE_VERSION=26.15.0
+FROM node:${NODE_VERSION}-trixie
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git curl ca-certificates libssl3 procps coreutils \
+ && apt-get install -y --no-install-recommends git curl ca-certificates libssl3t64 procps coreutils \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --create-home --shell /bin/bash tester \
  && mkdir -p /opt/live /work \
@@ -12,6 +13,8 @@ ENV HOME=/home/tester
 ENV NPM_CONFIG_PREFIX=/home/tester/.npm-global
 ENV PATH=/home/tester/.npm-global/bin:/home/tester/.local/bin:/home/tester/.opencode/bin:/home/tester/.grok/bin:/usr/local/bin:/usr/bin:/bin
 WORKDIR /home/tester
+
+RUN node --version > /opt/live/node.txt
 
 # Each tool is its own layer. A failed install is written to the manifest and does not stop the build.
 RUN { npm install -g @anthropic-ai/claude-code@latest >/tmp/claude-code.log 2>&1 \
