@@ -8,10 +8,10 @@ harness folders.
 ## The one command
 
 ```sh
-npm run live
+bash live/run.sh
 ```
 
-That is `bash live/run.sh`. It needs Docker and Node 20 or later on the host. It:
+It needs Docker and Node 20 or later on the host. It:
 
 1. builds the image `superbrain-live` (Node 22, git and the six tools, each installed in its own layer; the resolved
    version of each is written to `/opt/live/<id>.txt` in the image) and leaves it in place for the next run;
