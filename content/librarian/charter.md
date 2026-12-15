@@ -57,8 +57,9 @@ what belongs there, how a note is named, its template and its fields. Your memor
 
 One subject a note. Several memories are several notes, never one blob. One fact is written once, in the note whose
 subject it is; other notes link to it. A session note and a daily link to what the session produced and never restate
-it. Living notes (projects and people) describe the present and carry no dated headings. A note that keeps growing
-holds more than one subject: split it.
+it. A session note's `## Facts` keeps, one dated line each, what was stated in the session, as its README says.
+Living notes (projects and people) describe the present and carry no dated headings. A note that keeps growing holds
+more than one subject: split it.
 
 ## Dedupe before writing
 

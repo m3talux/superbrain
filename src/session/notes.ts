@@ -4,10 +4,10 @@ import { atomicWrite } from "../core/atomic.js";
 import { parseNote, setField, stringifyNote } from "../core/frontmatter.js";
 import { withLock } from "../core/lock.js";
 import { readStoreConfig, type Paths } from "../core/paths.js";
-import { MAX_NAME, MAX_SUMMARY } from "../core/schema.js";
+import { FACTS_SECTION, MAX_NAME, MAX_SUMMARY } from "../core/schema.js";
 import { listNotes } from "../core/store.js";
 
-export const SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
+export const SECTIONS = ["TLDR", "Goal", FACTS_SECTION, "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 
 const DEFAULT_LABEL = "untitled-session";
 const UNTITLED = "Untitled session";
@@ -150,6 +150,7 @@ export function closeStaleSessions(p: Paths, exceptId: string, today: string, no
       let text = fs.readFileSync(s.abs, "utf8");
       text = setField(setField(text, "outcome", "ended unclosed"), "updated", today);
       text = text.replace(/^## TLDR\n/m, () => `## TLDR\n${UNCLOSED_LINE}\n`);
+      text = text.replace(new RegExp(`^## ${FACTS_SECTION}\\n\\n(?=## )`, "m"), "");
       const summary = /^summary: (.*)$/m.exec(text)?.[1];
       const title = summary === UNTITLED ? titleFromStore(p, s.id) : undefined;
       if (title) rename(s, title, text, today, p);

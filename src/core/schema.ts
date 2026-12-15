@@ -115,6 +115,23 @@ function sectionHeadings(body: string): string[] {
   return out;
 }
 
+export const FACTS_SECTION = "Facts";
+const FACT_LINE = /^- \d{4}(?:-\d{2}(?:-\d{2})?)?(?: \("[^"]+"\))?(?:, [^:]+)?: \S/;
+const EMPTY_SECTION = /^(None in the conversation\.|Not recorded: .+)$/;
+
+function checkFacts(body: string, err: (m: string) => void): void {
+  let inFacts = false;
+  let fenced = false;
+  for (const line of body.split("\n")) {
+    if (/^```/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^##\s+(.+?)\s*$/.exec(line);
+    if (heading) inFacts = heading[1] === FACTS_SECTION;
+    else if (inFacts && line.trim() !== "" && !FACT_LINE.test(line) && !EMPTY_SECTION.test(line)) {
+      err(`a line in ${FACTS_SECTION} must read "- <date>: <the fact>", with the words as said and who stated it where they apply (see sessions/README.md): ${line}`);
+    }
+  }
+}
+
 export function validateNote(input: ValidateInput): Issue[] {
   const issues: Issue[] = [];
   const err = (message: string) => issues.push({ level: "error", message });
@@ -217,6 +234,8 @@ export function validateNote(input: ValidateInput): Issue[] {
   if (present("state") && !(TODO_STATES as readonly string[]).includes(str("state"))) err(`state "${str("state")}" must be one of ${TODO_STATES.join(", ")}`);
   if (present("outcome") && !(SESSION_OUTCOMES as readonly string[]).includes(str("outcome"))) err(`outcome "${str("outcome")}" must be one of ${SESSION_OUTCOMES.join(", ")}`);
   if (present("confidence") && !(CONFIDENCES as readonly string[]).includes(str("confidence"))) err(`confidence "${str("confidence")}" must be one of ${CONFIDENCES.join(", ")}`);
+
+  if (folder === "sessions") checkFacts(note.body, err);
 
   if (spec.areaList && Array.isArray(d.area) && input.areas) {
     const expected = areaList.map(capitalise);
