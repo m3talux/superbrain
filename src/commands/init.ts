@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { atomicWrite } from "../core/atomic.js";
+import { writeCatalogue } from "../core/catalogue.js";
 import { contentDir } from "../core/content.js";
 import { DEFAULT_AREAS, readHomeConfig, readStoreConfig, resolvePaths } from "../core/paths.js";
 import { KIND_FOLDERS } from "../core/store.js";
@@ -56,6 +57,7 @@ export const init: Command = {
     for (const area of areas) writeIfAbsent(path.join(paths.machine, "topics", `${area}.md`), `# Topics: ${area}\n\nEach topic is a "## <slug>" entry with topic_type, description, borders, aliases, status, decided and reason.\n`);
     writeIfAbsent(path.join(paths.store, ".gitignore"), GITIGNORE);
     writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 1, areas, owner: null }, null, 2)}\n`);
+    writeCatalogue(paths);
     let git = "git not found; the store is not under version control";
     if (!fs.existsSync(path.join(paths.store, ".git"))) {
       try {
