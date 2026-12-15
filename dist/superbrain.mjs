@@ -9272,6 +9272,7 @@ Each topic is a "## <slug>" entry with topic_type, description, borders, aliases
     writeIfAbsent(path14.join(paths.store, ".gitignore"), GITIGNORE);
     writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 1, areas, owner: null }, null, 2)}
 `);
+    writeCatalogue(paths);
     let git = "git not found; the store is not under version control";
     if (!fs18.existsSync(path14.join(paths.store, ".git"))) {
       try {
@@ -9855,6 +9856,7 @@ function terminalHookFile(cmd) {
 function agentContent2(ctx, agentFile2) {
   const charter = fillPlaceholders(readCharter(ctx.env), ctx, { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 });
   return `---
+name: librarian
 description: ${AGENT_DESCRIPTION4}
 ---
 ${charter}`;
