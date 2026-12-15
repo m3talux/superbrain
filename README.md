@@ -186,7 +186,7 @@ Add `--scope project` for a project install. Before `install` first changes one 
 
 Alpha. The harness table says which harnesses have been tested in a live session. Claude Code has been run end to end: capture without being asked, a malformed note refused, recall from a fresh session in other words, and the close. OpenCode has been run on a small free model: the plugin loaded, and capture and recall worked. The other four are built to each product's documented formats. Each harness page records what a real run confirmed and what it still has to confirm.
 
-CI runs the typecheck, the build and the tests on Linux and macOS, with Node 20 and 22, and checks that the committed bundle matches the source.
+CI runs the typecheck, the build and the tests on Linux and macOS, with Node 22, 24 and 26, and checks that the committed bundle matches the source.
 
 ## Development
 

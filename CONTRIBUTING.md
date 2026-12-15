@@ -50,7 +50,7 @@ Libraries are `devDependencies` and are bundled in; the package has no runtime d
 
 ## CI
 
-CI runs the gate (typecheck + build + test + `git diff --exit-code dist`) on `ubuntu-latest`, plus a `compat` job on macOS and Ubuntu with Node 22. Local development on macOS or Linux mirrors the CI job. Windows is not tested.
+CI runs the gate (typecheck + build + test + `git diff --exit-code dist`) on `ubuntu-latest`, plus a `compat` job on macOS and Ubuntu with Node 22, 24 and 26, and a separate `npm audit` job that also runs weekly. Local development on macOS or Linux mirrors the CI job. Windows is not tested.
 
 ## Reporting bugs / requesting features
 

@@ -5,6 +5,8 @@ on:
     branches: [main, v1]
   pull_request:
     branches: [main, v1]
+  schedule:
+    - cron: "23 6 * * 1"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,14 +20,15 @@ permissions:
 jobs:
   test:
     name: typecheck • build • test
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: lts/*
           cache: npm
 
       - name: Install dependencies
@@ -49,20 +52,18 @@ jobs:
   # because the lock/spawn paths these tests cover are exercised most on darwin.
   compat:
     name: compat
+    if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        node: [20, 22]
-        exclude:
-          - os: ubuntu-latest
-            node: 20
+        node: [22, 24, 26]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -78,3 +79,19 @@ jobs:
 
       - name: Test
         run: npm test
+
+  # Separate job so a new advisory shows up on its own and never blocks the test
+  # jobs; the weekly schedule catches advisories published between pushes.
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
