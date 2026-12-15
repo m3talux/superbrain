@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
+import { atomicWrite } from "../core/atomic.js";
+import { buildCatalogue } from "../core/catalogue.js";
 import { readStdinIfPiped, sessionIdFromJson, str, todayUtc } from "../session/args.js";
 import { buildDigest } from "../session/digest.js";
 import { findWeeding, WEEDING_DUE_LINE, writeWeeding } from "../session/weeding.js";
@@ -17,6 +20,12 @@ async function resolveId(ctx: CommandContext, generate: boolean): Promise<string
   return generate ? randomUUID() : undefined;
 }
 
+function refreshCatalogue(ctx: CommandContext): void {
+  const text = buildCatalogue(ctx.paths.store);
+  const current = fs.existsSync(ctx.paths.catalogue) ? fs.readFileSync(ctx.paths.catalogue, "utf8") : null;
+  if (current !== text) atomicWrite(ctx.paths.catalogue, text);
+}
+
 const where = (s: SessionNote, ctx: CommandContext) => path.join(ctx.paths.store, s.rel);
 
 async function open(ctx: CommandContext): Promise<number> {
@@ -25,6 +34,7 @@ async function open(ctx: CommandContext): Promise<number> {
   const note = openSession(ctx.paths, id, str(ctx.values.label), todayUtc());
   ctx.out(`session ${id} ${where(note, ctx)}\n`);
   const closed = isNew ? closeStaleSessions(ctx.paths, id, todayUtc()) : 0;
+  refreshCatalogue(ctx);
   if (closed > 0) ctx.out(`${closed} earlier ${closed === 1 ? "session was" : "sessions were"} closed as ended unclosed\n`);
   ctx.out(`${buildDigest(ctx.paths, { days: 7 })}\n`);
   const weeding = findWeeding(ctx.paths, todayUtc());
@@ -40,6 +50,7 @@ async function label(ctx: CommandContext): Promise<number> {
   const id = await resolveId(ctx, false);
   if (!id) throw new Error("no session id: pass --id <id>");
   const note = relabelSession(ctx.paths, id, text, todayUtc());
+  refreshCatalogue(ctx);
   ctx.out(`session ${id} ${where(note, ctx)}\n`);
   return 0;
 }
