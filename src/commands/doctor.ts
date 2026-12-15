@@ -3,6 +3,7 @@ import path from "node:path";
 import { LEGACY_PLUGIN, legacyPluginEnabled } from "../adapters/claude-code/index.js";
 import { buildCatalogue } from "../core/catalogue.js";
 import { lintStore } from "../core/lint.js";
+import { checkNode, NODE_END_OF_LIFE, NODE_FLOOR } from "../core/node-support.js";
 import { readManifest } from "../core/manifest.js";
 import { readStoreConfig } from "../core/paths.js";
 import { VERSION } from "../core/version.js";
@@ -27,7 +28,9 @@ export const doctor: Command = {
     };
 
     ok(`superbrain ${VERSION}, node ${process.versions.node}`);
-    if (Number(process.versions.node.split(".")[0]) < 20) fail("node 20 or later is required");
+    const node = checkNode(process.versions.node);
+    if (!node.ok) fail(`node ${NODE_FLOOR} or later is required`);
+    else if (node.endOfLife) warn(`node ${process.versions.node} is on a line that no longer gets security fixes (checked ${NODE_END_OF_LIFE.checked}); move to a supported line`);
 
     const cfg = readStoreConfig(p);
     if (!fs.existsSync(p.store)) fail(`store: nothing at ${p.store}; run \`superbrain init\``);

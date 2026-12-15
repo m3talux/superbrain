@@ -25,7 +25,7 @@ tests/                vitest; every test works in a temporary directory
   installers can run it from a clone. After any change under `src/` or `content/` that the bundle depends on, run
   `npm run build` and commit `dist/superbrain.mjs` in the same change, or `release:check` fails.
 - **No runtime dependencies.** Libraries are `devDependencies` and get bundled in. Nothing native.
-- **Node 20 or later.**
+- **Node 22.12 or later.**
 - **Tests never touch the real home.** Set `SUPERBRAIN_HOME` and `SUPERBRAIN_USER_HOME` to a temporary directory
   (`tests/helpers.ts`). No test reads or writes `~/.superbrain` or a real harness's configuration.
 - **Test-first.** Write the failing test, see it fail, then implement. Never delete or skip a test to go green.

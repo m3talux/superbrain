@@ -23,6 +23,7 @@ SuperBrain 1.0 replaces the plugin engine with a plain-Markdown store, a Librari
   orchestrator section that `install` writes to `<SuperBrain home>/instructions/for-orchestrators.md`.
 - Added: a session note keeps a `## Facts` section of dated, self-contained facts, written by the close, checked by `lint`.
 - Changed: the npm package is named `@m3talux/superbrain` and publishes under the `alpha` dist-tag; the command stays `superbrain`.
+- Changed: the tool needs Node 22.12 or later, since Node 20 and 25 no longer get security fixes. `superbrain doctor` fails below that and warns on a Node line that has reached end of life.
 
 ## 0.8.1: a reliable first-run upgrade
 

@@ -7,7 +7,7 @@ This page explains what SuperBrain puts on a machine and what the agent does dif
 - **The store**: a folder of plain Markdown notes, `~/.superbrain/brain`.
 - **The Librarian**: a charter of standing rules and five skills, one per job.
 - **An instruction block** in the file the agent always loads (`CLAUDE.md`, `AGENTS.md`). It says when to call the Librarian.
-- **A command-line tool**: one bundled file, `~/.superbrain/app/superbrain.mjs`, run through the shim `~/.superbrain/bin/superbrain`. It needs Node 20 or later.
+- **A command-line tool**: one bundled file, `~/.superbrain/app/superbrain.mjs`, run through the shim `~/.superbrain/bin/superbrain`. It needs Node 22.12 or later.
 
 There is no database, no background process and no native dependency, and the tool never calls a model. If git is present, each finished Librarian job is committed to the store. Claude Code installs three hooks, the other harnesses a session-start step at most; the instruction block tells the agent to run the rest itself. SuperBrain 1.0 is an alpha release.
 

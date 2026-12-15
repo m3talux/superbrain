@@ -8,7 +8,7 @@ The migration never changes the 0.x vault. It reads it, writes copies and rewrit
 
 - A v1 store. The command refuses to run without one; create it with `superbrain init`. The store is `~/.superbrain/brain` unless the `SUPERBRAIN_STORE` environment variable or the SuperBrain config file points elsewhere.
 - v1 installed into Claude Code, for the Librarian step at the end. From a clone of the `v1` branch: `node dist/superbrain.mjs install --harness claude-code --scope user`.
-- Node 20 or later.
+- Node 22.12 or later.
 
 Commands below are written `superbrain ...`. If that is not on the path, use the shim at `~/.superbrain/bin/superbrain`, or from a clone of the branch, `node dist/superbrain.mjs`.
 

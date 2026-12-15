@@ -78,8 +78,8 @@
     <rect x="72" width="130" height="26" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
     <text x="137" y="18" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="13" font-weight="500" fill="#e9d5ff">macOS · Linux</text>
     <!-- Node -->
-    <rect x="214" width="110" height="26" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-    <text x="269" y="18" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="13" font-weight="500" fill="#e9d5ff">Node ≥ 20</text>
+    <rect x="214" width="124" height="26" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+    <text x="276" y="18" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="13" font-weight="500" fill="#e9d5ff">Node ≥ 22.12</text>
     <!-- Domain -->
     <text x="1080" y="18" text-anchor="end" font-family="-apple-system, system-ui, sans-serif" font-size="13" font-weight="500" fill="rgba(255,255,255,0.5)">github.com/m3talux/superbrain</text>
   </g>

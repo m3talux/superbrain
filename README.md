@@ -7,7 +7,7 @@
 SuperBrain gives a coding agent a memory: a folder of plain Markdown notes, and a Librarian that is the only thing allowed to write to it. The agent asks the Librarian what it knows before answering, hands over decisions and lessons as they form, and has the Librarian close the session.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%E2%89%A520-black.svg)](package.json)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522.12-black.svg)](package.json)
 [![CI](https://github.com/m3talux/superbrain/actions/workflows/ci.yml/badge.svg?branch=v1)](https://github.com/m3talux/superbrain/actions/workflows/ci.yml)
 [![Storage](https://img.shields.io/badge/storage-plain%20Markdown-blueviolet.svg)](#what-the-store-looks-like)
 [![No API key](https://img.shields.io/badge/API%20key-none%20needed-black.svg)](#why)
@@ -27,7 +27,7 @@ SuperBrain keeps that history as notes you can open:
 - **Notes you can read.** Every memory is a Markdown file in a folder on your machine. Open it in any editor. To correct one, tell the agent.
 - **One writer.** Only the Librarian writes to the store. The agent is told never to open, write or edit a note itself, and every job ends with `superbrain finalise`, which checks the form of every note. The store stays consistent.
 - **The agent calls it unprompted.** A short block in the file the agent always loads says when to recall, capture and close. In real Claude Code sessions, capture happened without being asked.
-- **Nothing to run.** There is no database and no background process. The tool never calls a model, so it needs no API key; the Librarian runs on the agent you already use. It is one bundled file that needs Node 20 or later.
+- **Nothing to run.** There is no database and no background process. The tool never calls a model, so it needs no API key; the Librarian runs on the agent you already use. It is one bundled file that needs Node 22.12 or later.
 - **Seven harnesses, not one.** A harness is the coding-agent tool you work in. SuperBrain installs into Claude Code, GitHub Copilot, Codex CLI, OpenCode, Grok Build, Antigravity, and any other that reads `AGENTS.md` and Agent Skills.
 
 ## Quick start

@@ -8706,6 +8706,16 @@ function lintStore(p) {
   return summarise([...lintRegisters(p), ...notes.entries], notes.notes);
 }
 
+// src/core/node-support.ts
+var NODE_FLOOR = "22.12.0";
+var NODE_END_OF_LIFE = { lines: [18, 19, 20, 21, 23, 25], checked: "2026-12-15" };
+function checkNode(version2) {
+  const parts = version2.split(".").map(Number);
+  const floor = NODE_FLOOR.split(".").map(Number);
+  const below = parts[0] < floor[0] || parts[0] === floor[0] && (parts[1] < floor[1] || parts[1] === floor[1] && parts[2] < floor[2]);
+  return { ok: !below, endOfLife: NODE_END_OF_LIFE.lines.includes(parts[0]) };
+}
+
 // package.json
 var package_default = {
   name: "@m3talux/superbrain",
@@ -8758,7 +8768,7 @@ var package_default = {
     tag: "alpha"
   },
   engines: {
-    node: ">=20"
+    node: ">=22.12"
   }
 };
 
@@ -8785,7 +8795,9 @@ var doctor = {
 `);
     };
     ok(`superbrain ${VERSION}, node ${process.versions.node}`);
-    if (Number(process.versions.node.split(".")[0]) < 20) fail("node 20 or later is required");
+    const node = checkNode(process.versions.node);
+    if (!node.ok) fail(`node ${NODE_FLOOR} or later is required`);
+    else if (node.endOfLife) warn(`node ${process.versions.node} is on a line that no longer gets security fixes (checked ${NODE_END_OF_LIFE.checked}); move to a supported line`);
     const cfg = readStoreConfig(p);
     if (!fs11.existsSync(p.store)) fail(`store: nothing at ${p.store}; run \`superbrain init\``);
     else if (!cfg) fail(`store: ${p.store} has no format 1 config at .machine/config/store.json`);

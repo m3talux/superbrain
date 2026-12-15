@@ -10,7 +10,7 @@ The run touches nothing of yours: it uses a temporary home, a temporary store an
 ## What you need
 
 - A clone of this repository, with `npm ci` and `npm run build` run in it.
-- Node 20 or later.
+- Node 22.12 or later.
 - The harness you want to measure (Claude Code, OpenCode, Codex and so on), signed in as usual.
 - About an hour for the 45 questions.
 

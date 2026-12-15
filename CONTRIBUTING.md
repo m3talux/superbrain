@@ -8,7 +8,7 @@ For security issues, **do not** open a public issue — see [SECURITY.md](SECURI
 
 ## Prerequisites
 
-- Node.js **≥ 20**
+- Node.js **≥ 22.12**
 - npm (the repo ships a `package-lock.json`; use `npm ci` for reproducible installs)
 
 ## Setup
