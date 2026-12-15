@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Budget, BudgetStop } from "../bench/budget.js";
+import { AllowListStop, Budget, BudgetStop, RunStop, SessionStop, UsageLimitStop } from "../bench/budget.js";
 import { anthropicCost, canonicalModel, openaiCost, priceOf } from "../bench/prices.js";
 
 describe("price table", () => {
@@ -69,3 +69,33 @@ describe("budget", () => {
     b.reserve("answer", 0.9);
   });
 });
+
+describe("session cap", () => {
+  it("stops before the run that would pass the number of sessions, and counts only the runs this invocation starts", () => {
+    const b = new Budget(null, 2);
+    b.reserve("ingest", 0);
+    b.reserve("ingest", 0);
+    expect(() => b.reserve("ingest", 0)).toThrow(SessionStop);
+    expect(b.stopped).toBe(true);
+  });
+
+  it("does not count a result taken from the cache as a session", () => {
+    const b = new Budget(null, 1);
+    b.addCached("ingest", 0.5, { requests: 1 });
+    b.reserve("ingest", 0);
+  });
+
+  it("keeps the seconds a stage took, cached ones included", () => {
+    const b = new Budget(null);
+    b.reserve("ingest", 0);
+    b.settle("ingest", 0, 0.1, { requests: 1, seconds: 12 });
+    b.addCached("ingest", 0.1, { requests: 1, seconds: 8 });
+    expect(b.byStage().ingest.seconds).toBe(20);
+  });
+
+  it("makes every kind of stop one family", () => {
+    for (const e of [new BudgetStop(1, 1), new SessionStop(2), new UsageLimitStop("limit reached"), new AllowListStop(["Bash"])]) expect(e).toBeInstanceOf(RunStop);
+    expect(new AllowListStop(["Bash", "WebFetch"]).message).toMatch(/Bash, WebFetch/);
+  });
+});
+

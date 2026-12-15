@@ -81,6 +81,21 @@ describe("tool", () => {
     expect(fs.existsSync(path.join(lane.store, "sessions", "stray.md"))).toBe(false);
   });
 
+  it("clears only a lane's store when it resets, and runs a command in the folder it is given", () => {
+    const tool = new Tool(BIN, CONTENT, path.join(tmp, "work"), process.env);
+    const lane = tool.lane(2);
+    tool.run(lane, ["init"]);
+    fs.mkdirSync(path.join(lane.dir, "project"), { recursive: true });
+    fs.writeFileSync(path.join(lane.dir, "project", "keep.txt"), "kept");
+    fs.writeFileSync(path.join(lane.home, "keep.txt"), "kept");
+    tool.reset(lane);
+    expect(fs.existsSync(lane.store)).toBe(false);
+    expect(fs.readFileSync(path.join(lane.dir, "project", "keep.txt"), "utf8")).toBe("kept");
+    expect(fs.readFileSync(path.join(lane.home, "keep.txt"), "utf8")).toBe("kept");
+    const where = tool.run(lane, ["version"], "", path.join(lane.dir, "project"));
+    expect(where.status).toBe(0);
+  });
+
   it("returns the gate's refusal status and message", () => {
     const tool = new Tool(BIN, CONTENT, path.join(tmp, "work"), process.env);
     const lane = tool.lane(0);
