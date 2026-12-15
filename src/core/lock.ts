@@ -7,6 +7,8 @@ export interface LockOptions {
   staleMs?: number;
 }
 
+export const INSTALL_LOCK_WAIT_MS = 120_000;
+
 function sleep(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }

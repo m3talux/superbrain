@@ -11,7 +11,7 @@ import {
 import type { Adapter, AdapterContext, Scope } from "../adapters/types.js";
 import { atomicWrite } from "../core/atomic.js";
 import { contentDir, packageRoot } from "../core/content.js";
-import { withLockAsync } from "../core/lock.js";
+import { INSTALL_LOCK_WAIT_MS, withLockAsync } from "../core/lock.js";
 import { recordEntry } from "../core/manifest.js";
 import { readStoreConfig, type Paths } from "../core/paths.js";
 import { VERSION } from "../core/version.js";
@@ -138,7 +138,7 @@ async function installLocked(ctx: CommandContext, selected: Adapter[], opts: Ins
 
 export async function installWith(ctx: CommandContext, selected: Adapter[], opts: InstallOptions): Promise<number> {
   if (opts.dryRun) return installLocked(ctx, selected, opts);
-  return withLockAsync(ctx.paths.installLock, () => installLocked(ctx, selected, opts));
+  return withLockAsync(ctx.paths.installLock, () => installLocked(ctx, selected, opts), { timeoutMs: INSTALL_LOCK_WAIT_MS });
 }
 
 export const install: Command = {

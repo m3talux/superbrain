@@ -3,7 +3,7 @@ import path from "node:path";
 import { adapters, findAdapter } from "../adapters/index.js";
 import { removeRecorded } from "../adapters/shared.js";
 import type { AdapterContext } from "../adapters/types.js";
-import { withLock } from "../core/lock.js";
+import { INSTALL_LOCK_WAIT_MS, withLock } from "../core/lock.js";
 import { readManifest } from "../core/manifest.js";
 import { rejectStrayArguments } from "./shared.js";
 import type { Command, CommandContext } from "./types.js";
@@ -60,6 +60,6 @@ export const uninstall: Command = {
     const stray = rejectStrayArguments(ctx, "uninstall");
     if (stray !== 0) return stray;
     if (ctx.values["dry-run"] === true || !fs.existsSync(ctx.paths.home)) return uninstallNow(ctx);
-    return withLock(ctx.paths.installLock, () => uninstallNow(ctx));
+    return withLock(ctx.paths.installLock, () => uninstallNow(ctx), { timeoutMs: INSTALL_LOCK_WAIT_MS });
   },
 };
