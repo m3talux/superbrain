@@ -35,7 +35,8 @@
     "build": "node scripts/build.mjs",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "release:check": "npm run build && git diff --exit-code dist"
+    "release:check": "npm run build && git diff --exit-code dist",
+    "live": "bash live/run.sh"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
