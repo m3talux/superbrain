@@ -54,7 +54,7 @@ Every adapter installs the Librarian's five jobs (recall, capture, curate, close
 | [Antigravity](docs/harnesses/antigravity.md) | A `librarian` subagent and a session-start hook |
 | [Any other](docs/harnesses/generic.md) | For a harness that reads `AGENTS.md` and Agent Skills; no hooks, no subagent, installed by name |
 
-For a multi-agent orchestrator, paste `~/.superbrain/instructions/for-orchestrators.md`, which `install` writes with this machine's paths filled in, into its instructions. The orchestrator decides when the store is read and written; the Librarian decides how.
+For a multi-agent orchestrator, paste the installed file `~/.superbrain/instructions/for-orchestrators.md`, which `install` writes with this machine's paths filled in, into its instructions. The orchestrator decides when the store is read and written; the Librarian decides how.
 
 ## What happens after install?
 
