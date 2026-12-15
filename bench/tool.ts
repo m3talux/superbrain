@@ -17,7 +17,7 @@ export interface Run {
 }
 
 // Only these variables reach the tool: the keys and the rest of the caller's environment stay out.
-const PASSED = ["PATH", "LANG", "LC_ALL", "TMPDIR"];
+const PASSED = ["LANG", "LC_ALL", "TMPDIR"];
 
 export class Tool {
   constructor(
@@ -37,6 +37,9 @@ export class Tool {
     for (const k of PASSED) if (this.base[k] !== undefined) env[k] = this.base[k];
     return {
       ...env,
+      // WHY: the scratch stores are rebuilt for every session and question, and a git commit of each costs more than the
+      // rest of the tool's work together. With no git on the path, init and finalise say so and carry on without one.
+      PATH: path.join(this.work, "no-programs-here"),
       HOME: lane.userHome,
       SUPERBRAIN_HOME: lane.home,
       SUPERBRAIN_USER_HOME: lane.userHome,
@@ -58,7 +61,7 @@ export class Tool {
 
   run(lane: Lane, args: string[], input = ""): Run {
     fs.mkdirSync(lane.userHome, { recursive: true });
-    const r = spawnSync("node", [this.bin, ...args], { cwd: lane.dir, env: this.env(lane), input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(process.execPath, [this.bin, ...args], { cwd: lane.dir, env: this.env(lane), input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     if (r.error) throw r.error;
     return { status: r.status ?? 1, stdout: r.stdout, stderr: r.stderr };
   }
