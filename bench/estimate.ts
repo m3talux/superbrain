@@ -7,7 +7,7 @@ import { EXPECTED_COUNTS } from "./dataset.js";
 import { historyString } from "./reader.js";
 
 /*
- * A projection, not a measurement. Every figure that is not read from the data or the instructions is an assumption
+ * WHY: a projection, not a measurement. Every figure that is not read from the data or the instructions is an assumption
  * named here and printed with the projection.
  */
 
@@ -135,7 +135,7 @@ export function project(command: string, shape: Shape, s: Settings, ins: Instruc
 export function projectionText(command: string, model: string, p: Projection): string {
   const rows = p.lines.map((l) => `  ${l.stage.padEnd(14)}${String(l.requests).padStart(7)} requests  about $${l.usd.toFixed(2)}`);
   return [
-    `Dry run of ${command} on ${model}: ${p.questions} questions, ${p.uniqueSessions} sessions to close. Nothing was called.`,
+    `Dry run of ${command} on ${model}: ${p.questions} questions${command === "superbrain" ? `, ${p.uniqueSessions} sessions to close` : ""}. Nothing was called.`,
     ...rows,
     `  projected total $${p.totalUsd.toFixed(2)}`,
     "Assumptions:",

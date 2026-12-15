@@ -46,9 +46,7 @@ export function writeResults(dir: string, now: Date, meta: ResultsMeta, run: Run
   let prior: Partial<ResultsFile> = {};
   try {
     prior = JSON.parse(fs.readFileSync(json, "utf8")) as ResultsFile;
-  } catch {
-    /* first run of the day for this variant and model */
-  }
+  } catch {}
   const file: ResultsFile = { ...meta, runs: { ...(prior.runs ?? {}), [run.name]: { ...run, finishedAt: now.toISOString() } } };
   fs.writeFileSync(json, `${JSON.stringify(file, null, 2)}\n`);
   const md = json.replace(/\.json$/, ".md");

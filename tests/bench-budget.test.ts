@@ -5,7 +5,6 @@ import { anthropicCost, canonicalModel, openaiCost, priceOf } from "../bench/pri
 describe("price table", () => {
   it("prices an Anthropic response from its four usage fields, cache reads at a tenth and writes at 1.25 times", () => {
     const usd = anthropicCost("claude-haiku-5-5", { input_tokens: 1_000_000, output_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000, cache_read_input_tokens: 1_000_000 });
-    // 3M input in total is over the 100k line: every token at the higher tier, 0.50 in and 2.50 out
     expect(usd).toBeCloseTo(0.5 + 2.5 + 0.5 * 1.25 + 0.5 * 0.1, 10);
   });
 

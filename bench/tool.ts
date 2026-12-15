@@ -16,7 +16,7 @@ export interface Run {
   stderr: string;
 }
 
-// Only these variables reach the tool: the keys and the rest of the caller's environment stay out.
+// WHY: only these variables reach the tool: the keys and the rest of the caller's environment stay out.
 const PASSED = ["LANG", "LC_ALL", "TMPDIR"];
 
 export class Tool {

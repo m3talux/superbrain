@@ -12,6 +12,7 @@ await build({
   platform: "node",
   format: "esm",
   target: "node22",
+  banner: { js: 'import { createRequire as __cr } from "node:module";\nconst require = __cr(import.meta.url);' },
   logLevel: "warning",
 });
 const r = spawnSync(process.execPath, [outfile, ...process.argv.slice(2)], { stdio: "inherit", env: process.env });

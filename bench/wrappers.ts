@@ -1,5 +1,5 @@
 /*
- * Every line of its own that the runner puts around the product's instructions. Each says only what is being handed
+ * WHY: every line of its own that the runner puts around the product's instructions. Each says only what is being handed
  * over and in what form the result is wanted. Nothing here advises the model on how to remember, search or answer,
  * and nothing mentions the benchmark, a question type or an example. The instructions themselves come from content/.
  */

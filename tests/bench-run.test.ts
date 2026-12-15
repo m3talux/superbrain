@@ -51,7 +51,6 @@ afterAll(async () => {
   if (shared) fs.rmSync(shared.tmp, { recursive: true, force: true });
 });
 
-// One complete run on the fixture, made once and read by every test that only looks at what it did.
 async function useFullRun(): Promise<void> {
   if (!shared) {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sb-bench-"));
@@ -119,7 +118,6 @@ describe("superbrain run end to end", () => {
     expect(json.runs.superbrain.gateRefusals).toEqual({ first: 0, dropped: 0 });
     expect(typeof r.nothingHeld).toBe("number");
 
-    // five sessions across the seven questions' histories, each closed once
     expect(fake!.anthropic.filter((s) => userText(s).startsWith("Here is the transcript")).length).toBe(5);
     expect(fake!.openai).toHaveLength(7);
     expect(out).toMatch(/Spend by stage/);

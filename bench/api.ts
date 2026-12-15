@@ -97,9 +97,7 @@ export class Api {
         let message = text.slice(0, 300);
         try {
           message = (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? message;
-        } catch {
-          /* the body was not JSON; the first 300 characters stand */
-        }
+        } catch {}
         last = `HTTP ${res.status}: ${message}`;
         if (res.status !== 429 && res.status < 500) throw new Error(`${new URL(url).host} refused the request (${last})`);
         const after = Number(res.headers.get("retry-after"));

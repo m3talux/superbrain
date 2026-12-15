@@ -35,7 +35,7 @@ export interface Counts {
   perType: Record<string, number>;
 }
 
-// The totals come from the dataset's README; the per-type counts come from a third-party report of a run, not from a
+// WHY: the totals come from the dataset's README; the per-type counts come from a third-party report of a run, not from a
 // page of the repository, which is why a mismatch stops the run until a person has looked at it.
 export const EXPECTED_COUNTS: Counts = {
   total: 500,
