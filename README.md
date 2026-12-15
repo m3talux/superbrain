@@ -53,14 +53,14 @@ Options:
 
 Every harness gets the Librarian's five jobs (recall, capture, curate, close, rollup), each shipped as an Agent Skill. Where there are no hooks, the agent is told to run those steps itself.
 
-| Harness | What it gets | Run with a real agent |
+| Harness | What it gets | Tested in a live session |
 |---|---|---|
 | [Claude Code](docs/harnesses/claude-code.md) | A `superbrain-librarian` subagent and three hooks: session start, a check before a new note is written, and `finalise` when the Librarian finishes | Yes |
 | [OpenCode](docs/harnesses/opencode.md) | A `librarian` subagent and a plugin that loads the digest on the first turn | Yes |
-| [GitHub Copilot](docs/harnesses/copilot.md) | A `librarian` custom agent and a session-start hook | Not yet |
-| [Codex CLI](docs/harnesses/codex.md) | A session-start hook; no subagent, so the agent does each job itself | Not yet |
-| [Grok Build](docs/harnesses/grok-build.md) | A `librarian` subagent and a session-start hook | Not yet |
-| [Antigravity](docs/harnesses/antigravity.md) | A `librarian` subagent and a session-start hook | Not yet |
+| [GitHub Copilot](docs/harnesses/copilot.md) | A `librarian` custom agent and a session-start hook | Supported, not yet tested live |
+| [Codex CLI](docs/harnesses/codex.md) | A session-start hook; no subagent, so the agent does each job itself | Supported, not yet tested live |
+| [Grok Build](docs/harnesses/grok-build.md) | A `librarian` subagent and a session-start hook | Supported, not yet tested live |
+| [Antigravity](docs/harnesses/antigravity.md) | A `librarian` subagent and a session-start hook | Supported, not yet tested live |
 | [Any other](docs/harnesses/generic.md) | For a harness that reads `AGENTS.md` and Agent Skills; no hooks, no subagent, installed by name | Not applicable |
 
 For a multi-agent orchestrator, paste the installed file, `~/.superbrain/instructions/for-orchestrators.md`, into its instructions. `install` writes it with this machine's paths filled in. The orchestrator decides when the store is read and written; the Librarian decides how.
@@ -184,7 +184,7 @@ Add `--scope project` for a project install. Before `install` first changes one 
 
 ## Status and what is tested
 
-Alpha. The harness table says which harnesses have run with a real agent. Claude Code has been run end to end: capture without being asked, a malformed note refused, recall from a fresh session in other words, and the close. OpenCode has been run on a small free model: the plugin loaded, and capture and recall worked. The other four are built to each product's documented formats. Each harness page records what a real run confirmed and what it still has to confirm.
+Alpha. The harness table says which harnesses have been tested in a live session. Claude Code has been run end to end: capture without being asked, a malformed note refused, recall from a fresh session in other words, and the close. OpenCode has been run on a small free model: the plugin loaded, and capture and recall worked. The other four are built to each product's documented formats. Each harness page records what a real run confirmed and what it still has to confirm.
 
 CI runs the typecheck, the build and the tests on Linux and macOS, with Node 20 and 22, and checks that the committed bundle matches the source.
 
