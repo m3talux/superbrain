@@ -45,16 +45,22 @@ const real = (p: string): string => {
   }
 };
 
-const absRule = (p: string): string => `/${real(p)}/**`;
-
-export function shimOf(l: CcLane): string {
-  return path.join(l.lane.home, "bin", "superbrain");
-}
+// WHY: the instruction text names the shim and the store as the install wrote them, while Claude Code checks file
+// paths with symbolic links resolved (a temporary folder on macOS is one), so a rule is given in both spellings.
+const spellings = (p: string): string[] => [...new Set([path.resolve(p), real(p)])];
 
 export function allowRules(l: CcLane, extra: string[]): string[] {
-  const store = path.join(real(l.lane.home), "brain");
-  const shim = path.join(real(l.lane.home), "bin", "superbrain");
-  return ["Agent", "Skill", `Edit(/${store}/**)`, `Write(/${store}/**)`, `Bash(${shim})`, `Bash(${shim} *)`, ...extra];
+  const forms = spellings(l.lane.home);
+  return [
+    "Agent",
+    "Skill",
+    ...forms.flatMap((h) => {
+      const store = path.join(h, "brain");
+      const shim = path.join(h, "bin", "superbrain");
+      return [`Edit(/${store}/**)`, `Write(/${store}/**)`, `Bash(${shim})`, `Bash(${shim} *)`];
+    }),
+    ...extra,
+  ];
 }
 
 export const DENIED = ["WebFetch", "WebSearch"];
@@ -68,7 +74,7 @@ export function commandLine(rc: RunContext, kind: Kind, l: CcLane): string[] {
   const args = ["-p", "--output-format", "stream-json", "--verbose", "--model", model, "--setting-sources", "project,local", "--settings", '{"autoMemoryEnabled":false}', "--strict-mcp-config", "--no-session-persistence", "--permission-prompts", "none", "--max-turns", String(turns)];
   if (kind === "judge" || kind === "full") return [...args, "--tools", "", "--disallowedTools", ...DENIED];
   const rules = allowRules(l, s.extraAllow);
-  const dirs = kind === "bare" ? [] : ["--add-dir", real(l.lane.home)];
+  const dirs = kind === "bare" ? [] : ["--add-dir", ...spellings(l.lane.home)];
   return [...args, "--disallowedTools", ...DENIED, "--allowedTools", ...rules, ...dirs];
 }
 

@@ -118,13 +118,13 @@ describe("claude-code driver, one complete run on the fixture", () => {
     const ingest = log.find((x) => kindOf(x) === "ingest")!;
     const allowed = ingest.args.slice(ingest.args.indexOf("--allowedTools") + 1);
     const rules = allowed.slice(0, allowed.indexOf("--add-dir") === -1 ? undefined : allowed.indexOf("--add-dir"));
-    const store = path.join(real(ingest.env.SUPERBRAIN_HOME!), "brain");
-    const shim = path.join(real(ingest.env.SUPERBRAIN_HOME!), "bin", "superbrain");
-    expect(rules).toEqual(["Agent", "Skill", `Edit(/${store}/**)`, `Write(/${store}/**)`, `Bash(${shim})`, `Bash(${shim} *)`]);
+    const homes = [...new Set([ingest.env.SUPERBRAIN_HOME!, real(ingest.env.SUPERBRAIN_HOME!)])];
+    const expected = ["Agent", "Skill", ...homes.flatMap((h) => [`Edit(/${path.join(h, "brain")}/**)`, `Write(/${path.join(h, "brain")}/**)`, `Bash(${path.join(h, "bin", "superbrain")})`, `Bash(${path.join(h, "bin", "superbrain")} *)`])];
+    expect(rules).toEqual(expected);
     expect(allowed).toContain("--add-dir");
-    expect(allowed[allowed.indexOf("--add-dir") + 1]).toBe(real(ingest.env.SUPERBRAIN_HOME!));
+    expect(allowed.slice(allowed.indexOf("--add-dir") + 1)).toEqual(homes);
     const question = log.find((x) => kindOf(x) === "question")!;
-    expect(question.args.slice(question.args.indexOf("--allowedTools") + 1, question.args.indexOf("--allowedTools") + 7)).toEqual(rules);
+    expect(question.args.slice(question.args.indexOf("--allowedTools") + 1, question.args.indexOf("--allowedTools") + 1 + rules.length)).toEqual(rules);
     const judge = log.find((x) => kindOf(x) === "judge")!;
     expect(judge.args[judge.args.indexOf("--tools") + 1]).toBe("");
     expect(judge.args).not.toContain("--allowedTools");
