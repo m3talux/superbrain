@@ -56,7 +56,10 @@ install prints a warning: its hooks and these would both run. The check is expor
 ## Facts to confirm against a live Claude Code
 
 The adapter was written from the documented events (SessionStart, PreToolUse, SubagentStop, `additionalContext`, a
-10,000 character cap) and agent locations. These details come from outside that research and need one live check:
-the `settings.json` shape (`hooks.<Event>[].{matcher, hooks:[{type:"command", command}]}`), the hook input fields
-`session_id`, `tool_input.file_path`, `tool_input.content` and `agent_type`, the `Write` tool name, matching a
-`SubagentStop` hook by agent name, and the `hookSpecificOutput` reply shape.
+10,000 character cap) and agent locations. Real Claude Code 2.1.347 sessions have since confirmed some details that
+came from outside that research: the `settings.json` shape (`hooks.<Event>[].{matcher, hooks:[{type:"command", command}]}`),
+the hook input fields `tool_input.file_path` and `tool_input.content`, the `Write` tool name, and the
+`hookSpecificOutput` reply shape for `SessionStart`. In those sessions the session-start text reached the model, and a
+`Write` of a note with no front matter was refused before the file existed. These details still need a live check:
+the hook input fields `session_id` and `agent_type`, matching a `SubagentStop` hook by agent name, and the
+`hookSpecificOutput` reply shape of the `SubagentStop` hook when `finalise` reports errors.

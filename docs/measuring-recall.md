@@ -98,3 +98,12 @@ The bench is small and invented, so it says whether recall works, not how well i
 When you add a case, write the question the way a person would ask it, in words different from the note's title and
 summary, and write the note's cues before you write the question, as a capture would. A question built from the
 note's own words measures nothing.
+
+## Results so far
+
+Measured by hand as this page describes, on Claude Code with the Sonnet model, one fresh session per question, at commit
+`25dcab5` of this branch. Of 12 questions, 11 were answered with the right note among the lines handed back, and 12 of 12
+were answered if reading the right note counts although its line was not handed back. Both of the 2 unanswerable
+questions returned `nothing held`.
+
+If you repeat the measurement, add your entry here with the harness, the model, the commit and the three numbers.

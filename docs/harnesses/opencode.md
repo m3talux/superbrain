@@ -61,15 +61,22 @@ each new session opened later in the same process.
 
 ## Not yet confirmed by running OpenCode
 
-All of this rests on the documentation pages read on 2026-12-14, not on a run of OpenCode:
+Real runs of OpenCode 2.3.0 on a small free model have confirmed three of the points below:
 
-- that a plain `.js` file in the plugin folder loads, and that `@opencode/plugin` resolves for it;
-- that `setup` runs once at load, and that registering the `context` hook inside `setup` is allowed;
-- that the `context` hook's `event.system.push({ type: "text", text })` reaches the model, and that one `context` call
-  per turn is what happens (the documentation says it runs for the agent loop, including tool-driven continuations);
-- that the older `export const X = async () => ({ ... })` plugin form is not needed;
+- that a plain `.js` file in the plugin folder loads, and that `@opencode/plugin` resolves for it: the plugin loaded
+  with no error;
+- that the `context` hook's `event.system.push({ type: "text", text })` reaches the model: the model quoted the
+  session-start line and digest the plugin added;
 - that a subagent prompted as "Use the librarian subagent ..." is launched, and that the `.opencode/agents` file's
-  `mode: subagent` is enough with no `permissions`.
+  `mode: subagent` is enough with no `permissions`: the `librarian` subagent captured a decision and, in a fresh run,
+  recalled it.
+
+The rest rests on the documentation pages read on 2026-12-14, not on a run of OpenCode:
+
+- that `setup` runs once at load;
+- that one `context` call per turn is what happens (the documentation says it runs for the agent loop, including
+  tool-driven continuations);
+- that the older `export const X = async () => ({ ... })` plugin form is not needed.
 
 ## Overlap with Claude Code paths
 
