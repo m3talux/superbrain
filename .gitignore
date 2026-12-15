@@ -15,3 +15,6 @@ docs/assessments/
 docs/plans/
 docs/specs/
 
+
+# Benchmark runner: downloaded data, stage cache and scratch stores
+bench/.cache/
