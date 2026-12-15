@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Api } from "../bench/api.js";
-import { Budget, BudgetStop } from "../bench/budget.js";
+import { Budget, BudgetStop, UsageLimitStop } from "../bench/budget.js";
 import { runPool } from "../bench/pool.js";
 import { claudeReply, fakeApis, openaiReply, type FakeApis } from "./bench-fake-server.js";
 
@@ -94,6 +94,13 @@ describe("pool", () => {
     expect(done).toEqual([1, 2]);
     expect(res.stopped).toBe(true);
     expect(res.left).toEqual([3, 4, 5]);
+  });
+
+  it("stops the same way on a usage limit", async () => {
+    const res = await runPool([1, 2, 3], 1, async (n) => {
+      if (n === 2) throw new UsageLimitStop("limit reached");
+    });
+    expect(res).toMatchObject({ stopped: true, left: [2, 3] });
   });
 
   it("rethrows any other error once the running tasks have finished", async () => {

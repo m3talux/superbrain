@@ -20,6 +20,14 @@ export const WRAPPERS = {
   answer:
     "Question date: <<questionDate>>\nQuestion: <<question>>\n\nWhat the memory recall handed back:\n<<lines>>\n\nAnswer the question in a sentence or two. If the recall handed back `nothing held`, say the information is not available.",
 
+  hostClose: "Here is the transcript of a past session, in the file <<path>>. Its id is <<sessionId>> and it is dated <<isoDate>> (<<dateRaw>>). Have the Librarian close it.",
+
+  hostCloseMany: "Here are the transcripts of past sessions, one file each:\n<<items>>\nHave the Librarian close each of them.",
+
+  hostCloseItem: "- <<path>>, session id <<sessionId>>, dated <<isoDate>> (<<dateRaw>>)",
+
+  hostQuestion: "Today is <<questionDate>>.\n<<question>>",
+
   tools: [
     {
       name: "read_note",

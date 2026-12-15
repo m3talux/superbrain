@@ -56,15 +56,15 @@ export class Tool {
   }
 
   reset(lane: Lane): void {
-    if (!path.resolve(lane.dir).startsWith(path.resolve(this.work) + path.sep)) throw new Error(`refusing to clear ${lane.dir}: it is not inside the work folder`);
-    fs.rmSync(lane.dir, { recursive: true, force: true });
+    if (!path.resolve(lane.store).startsWith(path.resolve(this.work) + path.sep)) throw new Error(`refusing to clear ${lane.store}: it is not inside the work folder`);
+    fs.rmSync(lane.store, { recursive: true, force: true });
     fs.mkdirSync(lane.userHome, { recursive: true });
   }
 
-  run(lane: Lane, args: string[], input = ""): Run {
+  run(lane: Lane, args: string[], input = "", cwd: string = lane.dir): Run {
     fs.mkdirSync(lane.userHome, { recursive: true });
     this.calls.push(args);
-    const r = spawnSync(process.execPath, [this.bin, ...args], { cwd: lane.dir, env: this.env(lane), input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(process.execPath, [this.bin, ...args], { cwd, env: this.env(lane), input, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
     if (r.error) throw r.error;
     return { status: r.status ?? 1, stdout: r.stdout, stderr: r.stderr };
   }

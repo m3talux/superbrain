@@ -31,7 +31,7 @@ function lookup<T>(rc: RunContext, stage: string, key: string): T | undefined {
   return hit.value;
 }
 
-async function cached<T>(rc: RunContext, stage: string, key: string, produce: () => Promise<Produced<T>>): Promise<T> {
+export async function cached<T>(rc: RunContext, stage: string, key: string, produce: () => Promise<Produced<T>>): Promise<T> {
   const hit = lookup<T>(rc, stage, key);
   if (hit !== undefined) return hit;
   const made = await produce();
@@ -97,15 +97,20 @@ export interface RunReport {
   stoppedByCap: boolean;
   questions: { id: string; type: string; label: boolean }[];
   spend: { byStage: Record<string, StageUsage>; totalUsd: number };
-  gateRefusals?: { first: number; dropped: number };
+  gateRefusals?: { first: number; dropped: number | null };
   unparsableCloses?: number;
   lintErrors?: number;
   collisions?: { renamed: number; dropped: number };
   nothingHeld?: number;
   recallFailed?: number;
+  driver?: string;
+  stopReason?: string;
+  librarianCalled?: { called: number; of: number };
+  notes?: string[];
+  allowListRefusals?: string[];
 }
 
-function finish(rc: RunContext, name: string, sampled: number, judged: JudgedItem[], stopped: boolean, extra: Partial<RunReport> = {}): RunReport {
+export function finish(rc: RunContext, name: string, sampled: number, judged: JudgedItem[], stopped: boolean, extra: Partial<RunReport> = {}): RunReport {
   const ordered = [...judged].sort((a, b) => (a.id < b.id ? -1 : 1));
   return {
     name,
@@ -126,7 +131,7 @@ export async function runBaseline(rc: RunContext, mode: "full" | "none", items: 
     const label = await judgeOne(rc, item, hypothesis);
     judged.push({ id: item.question_id, type: item.question_type, label, hypothesis });
   });
-  return finish(rc, `baseline-${mode}`, items.length, judged, pool.stopped);
+  return finish(rc, `baseline-${mode}`, items.length, judged, pool.stopped, { driver: "api", stopReason: pool.reason });
 }
 
 interface SessionRef {
@@ -242,6 +247,8 @@ export async function runSuperBrain(rc: RunContext, items: Item[]): Promise<RunR
   stopped ||= asking.stopped;
 
   return finish(rc, "superbrain", items.length, judged, stopped, {
+    driver: "api",
+    stopReason: closing.reason ?? asking.reason,
     gateRefusals: { first: refusedFirst, dropped },
     unparsableCloses: unparsable,
     lintErrors,
