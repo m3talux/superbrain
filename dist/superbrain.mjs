@@ -8744,6 +8744,7 @@ var package_default = {
     build: "node scripts/build.mjs",
     test: "vitest run",
     typecheck: "tsc -p tsconfig.json --noEmit",
+    bench: "node bench/run.mjs",
     "release:check": "npm run build && git diff --exit-code dist"
   },
   devDependencies: {

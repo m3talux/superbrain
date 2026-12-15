@@ -34,6 +34,10 @@ describe("published package", () => {
     }
   });
 
+  it("leaves the benchmark runner out", () => {
+    expect(paths.filter((p) => p.startsWith("bench/"))).toEqual([]);
+  });
+
   it("ships nothing else", () => {
     for (const p of paths) {
       expect(p === "LICENSE" || p === "README.md" || p === "CHANGELOG.md" || p === "package.json" || p.startsWith("dist/") || p.startsWith("content/")).toBe(true);
