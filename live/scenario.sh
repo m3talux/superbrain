@@ -102,12 +102,12 @@ toolstart() {
   esac
 }
 case "$H" in
-  claude-code) TS_EXPECT=('superbrain-librarian' '"outcome":"success"') ;;
-  opencode) TS_EXPECT=('"id": "librarian"') ;;
-  codex) TS_EXPECT=('config +loaded') ;;
-  copilot) TS_EXPECT=('superbrain-recall') ;;
-  grok-build) TS_EXPECT=('└ librarian +user' 'superbrain-recall') ;;
-  antigravity) TS_EXPECT=('librarian') ;;
+  claude-code) TS_EXPECT=('"outcome":"success"'); AGENT_EXPECT='superbrain-librarian' ;;
+  opencode) TS_EXPECT=('"id": "build"'); AGENT_EXPECT='"id": "librarian"' ;;
+  codex) TS_EXPECT=('config +loaded'); AGENT_EXPECT="" ;;
+  copilot) TS_EXPECT=('superbrain-recall'); AGENT_EXPECT="" ;;
+  grok-build) TS_EXPECT=('superbrain-recall'); AGENT_EXPECT='└ librarian +user' ;;
+  antigravity) TS_EXPECT=('.'); AGENT_EXPECT='librarian' ;;
 esac
 
 # One headless session. Final text goes to $2; the raw stream stays in $OUT for the transcript.
@@ -204,16 +204,31 @@ if [ -z "$missing" ]; then note A pass "files are where the harness page says" "
 # Anything the install wrote outside the paths the page names.
 (cd "$HOME" && find . -type f -newer "$OUT/.stamp" -not -path './.npm/*' -not -path './.npm-global/*' -not -path './.superbrain/brain/*' -not -path './.cache/*' 2>/dev/null | sort) > "$OUT/written-files.txt"
 
+if out="$("$SB/bin/superbrain" doctor </dev/null 2>&1)" && ! printf '%s' "$out" | grep -Eq '^(fail|warn)'; then
+  note A pass "doctor is clean after a fresh install" "$(printf '%s' "$out" | tail -1)"
+else
+  note A fail "doctor is clean after a fresh install" "$(printf '%s' "$out" | grep -E '^(fail|warn)' | head -3)"
+fi
+printf '%s\n' "$out" > "$OUT/doctor-fresh.txt"
+
 out="$(toolstart 2>&1)"
 printf '%s\n' "$out" > "$OUT/toolstart.txt"
 absent=""
 for e in "${TS_EXPECT[@]}"; do printf '%s' "$out" | grep -Eq -- "$e" || absent="$absent [$e]"; done
 if [ -z "$absent" ]; then note A pass "tool starts with SuperBrain's files in place" "output shows: ${TS_EXPECT[*]}"; else note A fail "tool starts with SuperBrain's files in place" "output lacks:$absent; first line: $(printf '%s' "$out" | head -1)"; fi
 
-if out="$("$SB/bin/superbrain" doctor </dev/null 2>&1)" && ! printf '%s' "$out" | grep -Eq '^(fail|warn)'; then
-  note A pass "doctor is clean" "$(printf '%s' "$out" | tail -1)"
+if [ -z "$AGENT_EXPECT" ]; then
+  note A skip "tool lists the Librarian agent" "$H cannot list agents without signing in, or installs no Librarian agent"
+elif printf '%s' "$out" | grep -Eq -- "$AGENT_EXPECT"; then
+  note A pass "tool lists the Librarian agent" "found: $AGENT_EXPECT"
 else
-  note A fail "doctor is clean" "$(printf '%s' "$out" | grep -E '^(fail|warn)' | head -3)"
+  note A fail "tool lists the Librarian agent" "not in the tool's agent listing ($AGENT_EXPECT)"
+fi
+
+if out="$("$SB/bin/superbrain" doctor </dev/null 2>&1)" && ! printf '%s' "$out" | grep -Eq '^(fail|warn)'; then
+  note A pass "doctor is clean after the tool started a session" "$(printf '%s' "$out" | tail -1)"
+else
+  note A fail "doctor is clean after the tool started a session" "$(printf '%s' "$out" | grep -E '^(fail|warn)' | head -3)"
 fi
 printf '%s\n' "$out" > "$OUT/doctor.txt"
 

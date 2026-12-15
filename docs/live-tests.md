@@ -33,7 +33,10 @@ Level A needs no account, and runs for every harness:
 - the tool's binary runs and prints its version;
 - `superbrain install --harness <id>` exits 0 and every file lands where `docs/harnesses/<id>.md` says;
 - the tool starts with SuperBrain's files in place, by a command that does not sign in (a skill or agent listing, a
-  config check, or for Claude Code a one-turn run that shows the session start hook ran and the agent is known);
+  config check, or for Claude Code a one-turn run that shows the session start hook ran);
+- the tool lists the Librarian agent, where it can without signing in: Claude Code (the init event), OpenCode
+  (`opencode debug agents`), Grok Build (`grok inspect`) and Antigravity (`agy agents`). Codex installs no agent, and
+  Copilot cannot list agents without a key, so those two report the check as skipped;
 - `superbrain doctor` is clean and `superbrain gate` refuses a malformed note;
 - `superbrain uninstall` gives back a settings file and an instruction file the scenario wrote beforehand byte for
   byte, and nothing with the product's name is left outside the store.
@@ -56,7 +59,7 @@ where one is known, with the tool's own approval-skipping flag, which is why thi
 | Harness | Set this variable | What it must be |
 |---|---|---|
 | Claude Code | `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` | a Console API key, or a one-year token from `claude setup-token` on a paid plan |
-| OpenCode | nothing, or `OPENCODE_API_KEY` | the free `opencode/*-free` models need no account until their anonymous limit is reached |
+| OpenCode | nothing, or `OPENCODE_API_KEY` | the free `opencode/*-free` models answered once with no account, then returned "Free usage limit reached"; a key, or a retry later, may be needed |
 | Codex CLI | `CODEX_API_KEY` | an OpenAI API key, billed at API rates |
 | GitHub Copilot CLI | `COPILOT_GITHUB_TOKEN` | a fine-grained personal access token with the "Copilot Requests" permission; a classic token does not work |
 | Grok Build | `XAI_API_KEY` | an xAI API key |
@@ -66,7 +69,7 @@ where one is known, with the tool's own approval-skipping flag, which is why thi
 
 - Level B has been run live on no harness yet; the plumbing is checked against a stand-in tool only.
 - Antigravity with only `GEMINI_API_KEY` and no earlier sign-in is untested; without a sign-in `agy -p` waits for a
-  browser sign-in instead of failing, so the scenario never calls it without a key.
+  browser sign-in link for about a minute instead of failing, so the scenario never calls it without a key and keeps a time limit on every call to it.
 - Codex and Grok Build print a "Cross-device link" warning in the container; it comes from the image's file system
   and does not affect the checks.
 - The scenario's model choices for Codex, Copilot, Grok Build and Antigravity are the tools' defaults, because no
