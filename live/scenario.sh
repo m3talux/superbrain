@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the container: scenario.sh <harness id>. A failed check is recorded and the run goes on, so no `set -e`.
+# WHY: no `set -e`; a failed check is recorded and the run goes on to the next one.
 set -uo pipefail
 
 H="${1:?harness id}"
@@ -26,7 +26,6 @@ sb_npx() {
   esac
 }
 
-# Per-harness facts. BIN: the tool's binary. KEYS: env vars that sign it in headless. PRE_*: files a user already has.
 case "$H" in
   claude-code)
     BIN=claude; KEYS="ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN"
@@ -57,7 +56,6 @@ esac
 
 SKILLS="superbrain-recall superbrain-capture superbrain-curate superbrain-close superbrain-rollup"
 
-# Paths relative to $HOME that docs/harnesses/<id>.md says a user-scope install writes. A trailing /* means "at least one".
 expected_files() {
   local s
   case "$H" in
@@ -90,7 +88,6 @@ expected_files() {
   esac
 }
 
-# A command that starts the tool with SuperBrain's files in place, without signing in; TS_EXPECT must appear in its output.
 toolstart() {
   case "$H" in
     claude-code) cd "$PROJECT" && timeout 90 claude -p hi --output-format stream-json --verbose --max-turns 1 </dev/null; cd "$HOME" || true ;;
@@ -110,7 +107,6 @@ case "$H" in
   antigravity) TS_EXPECT=('.'); AGENT_EXPECT='librarian' ;;
 esac
 
-# One headless session. Final text goes to $2; the raw stream stays in $OUT for the transcript.
 ask() {
   local prompt="$2" ans="$OUT/session-$1.answer" raw="$OUT/session-$1.raw"
   cd "$PROJECT" || return 1
@@ -155,7 +151,6 @@ finish() {
   "${REPORT[@]}" result "$OUT"
 }
 
-# ---------------------------------------------------------------- level A
 
 VERSION=""
 INSTALLED=false
@@ -178,7 +173,6 @@ git config --global user.name "Live Test"
 git config --global user.email "live@example.invalid"
 mkdir -p "$PROJECT" && git -C "$PROJECT" init -q
 
-# The user's own files, written before SuperBrain is installed.
 mkdir -p "$(dirname "$HOME/$PRE_SETTINGS")"
 if [ -e "$HOME/$PRE_SETTINGS" ]; then printf '\n%s' "$PRE_SETTINGS_BODY" >> "$HOME/$PRE_SETTINGS"; else printf '%s' "$PRE_SETTINGS_BODY" > "$HOME/$PRE_SETTINGS"; fi
 if [ -n "$PRE_INSTR" ]; then
@@ -201,7 +195,6 @@ while read -r pat; do
 done < <(expected_files | tr ' ' '\n')
 if [ -z "$missing" ]; then note A pass "files are where the harness page says" "$(expected_files | tr ' ' '\n' | wc -l) paths present"; else note A fail "files are where the harness page says" "missing:$missing"; fi
 
-# Anything the install wrote outside the paths the page names.
 (cd "$HOME" && find . -type f -newer "$OUT/.stamp" -not -path './.npm/*' -not -path './.npm-global/*' -not -path './.superbrain/brain/*' -not -path './.cache/*' 2>/dev/null | sort) > "$OUT/written-files.txt"
 
 if out="$("$SB/bin/superbrain" doctor </dev/null 2>&1)" && ! printf '%s' "$out" | grep -Eq '^(fail|warn)'; then
@@ -251,7 +244,6 @@ left="$(cd "$HOME" && {
 if [ -z "$left" ]; then note A pass "nothing with the product's name is left" "none outside the store"; else note A fail "nothing with the product's name is left" "$(echo "$left" | head -5 | tr '\n' ' ')"; fi
 printf '%s\n' "$left" > "$OUT/left-after-uninstall.txt"
 
-# ---------------------------------------------------------------- level B
 
 reason=""
 if [ "$H" != opencode ] && ! have_key; then

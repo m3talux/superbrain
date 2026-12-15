@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Host side of the live container tests: build the image, pack this checkout, run one throwaway container per harness.
 set -euo pipefail
 
 HARNESSES=(claude-code opencode codex copilot grok-build antigravity)

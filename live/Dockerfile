@@ -16,7 +16,7 @@ WORKDIR /home/tester
 
 RUN node --version > /opt/live/node.txt
 
-# Each tool is its own layer. A failed install is written to the manifest and does not stop the build.
+# WHY: a failed install is written to the manifest and must not stop the build or hide the other tools.
 RUN { npm install -g @anthropic-ai/claude-code@latest >/tmp/claude-code.log 2>&1 \
       && echo "claude-code claude $(claude --version 2>&1 | head -1)" \
       || echo "claude-code claude NOT INSTALLED: $(tail -3 /tmp/claude-code.log | tr '\n' ' ')"; } > /opt/live/claude-code.txt; cat /opt/live/claude-code.txt
