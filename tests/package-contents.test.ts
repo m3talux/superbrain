@@ -39,4 +39,8 @@ describe("published package", () => {
       expect(p === "LICENSE" || p === "README.md" || p === "CHANGELOG.md" || p === "package.json" || p.startsWith("dist/") || p.startsWith("content/")).toBe(true);
     }
   });
+
+  it("leaves the live container tests out", () => {
+    expect(paths.filter((p) => p.startsWith("live/"))).toEqual([]);
+  });
 });
