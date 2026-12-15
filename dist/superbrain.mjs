@@ -6918,14 +6918,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs35 = this.flowScalar(this.type);
+              const fs36 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs35, sep: [] });
+                map.items.push({ start, key: fs36, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs35);
+                this.stack.push(fs36);
               } else {
-                Object.assign(it, { key: fs35, sep: [] });
+                Object.assign(it, { key: fs36, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7053,13 +7053,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs35 = this.flowScalar(this.type);
+              const fs36 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs35, sep: [] });
+                fc.items.push({ start: [], key: fs36, sep: [] });
               else if (it.sep)
-                this.stack.push(fs35);
+                this.stack.push(fs36);
               else
-                Object.assign(it, { key: fs35, sep: [] });
+                Object.assign(it, { key: fs36, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -9289,6 +9289,7 @@ Each topic is a "## <slug>" entry with topic_type, description, borders, aliases
     writeIfAbsent(path14.join(paths.store, ".gitignore"), GITIGNORE);
     writeIfAbsent(paths.storeConfig, `${JSON.stringify({ format: 1, areas, owner: null }, null, 2)}
 `);
+    writeCatalogue(paths);
     let git = "git not found; the store is not under version control";
     if (!fs18.existsSync(path14.join(paths.store, ".git"))) {
       try {
@@ -9872,6 +9873,7 @@ function terminalHookFile(cmd) {
 function agentContent2(ctx, agentFile2) {
   const charter = fillPlaceholders(readCharter(ctx.env), ctx, { charterPath: agentFile2, howToCallLibrarian: HOW_TO_CALL4 });
   return `---
+name: librarian
 description: ${AGENT_DESCRIPTION4}
 ---
 ${charter}`;
@@ -11118,6 +11120,7 @@ ${FOOTER}
 
 // src/commands/session.ts
 import { randomUUID } from "node:crypto";
+import fs34 from "node:fs";
 import path30 from "node:path";
 
 // src/session/weeding.ts
@@ -11400,6 +11403,11 @@ async function resolveId(ctx, generate) {
   if (fromStdin) return fromStdin;
   return generate ? randomUUID() : void 0;
 }
+function refreshCatalogue(ctx) {
+  const text = buildCatalogue(ctx.paths.store);
+  const current = fs34.existsSync(ctx.paths.catalogue) ? fs34.readFileSync(ctx.paths.catalogue, "utf8") : null;
+  if (current !== text) atomicWrite(ctx.paths.catalogue, text);
+}
 var where = (s, ctx) => path30.join(ctx.paths.store, s.rel);
 async function open(ctx) {
   const id = await resolveId(ctx, true);
@@ -11408,6 +11416,7 @@ async function open(ctx) {
   ctx.out(`session ${id} ${where(note, ctx)}
 `);
   const closed = isNew ? closeStaleSessions(ctx.paths, id, todayUtc()) : 0;
+  refreshCatalogue(ctx);
   if (closed > 0) ctx.out(`${closed} earlier ${closed === 1 ? "session was" : "sessions were"} closed as ended unclosed
 `);
   ctx.out(`${buildDigest(ctx.paths, { days: 7 })}
@@ -11425,6 +11434,7 @@ async function label(ctx) {
   const id = await resolveId(ctx, false);
   if (!id) throw new Error("no session id: pass --id <id>");
   const note = relabelSession(ctx.paths, id, text, todayUtc());
+  refreshCatalogue(ctx);
   ctx.out(`session ${id} ${where(note, ctx)}
 `);
   return 0;
@@ -11472,7 +11482,7 @@ ${USAGE}
 };
 
 // src/commands/uninstall.ts
-import fs34 from "node:fs";
+import fs35 from "node:fs";
 import path31 from "node:path";
 function uninstallNow(ctx) {
   const dryRun = ctx.values["dry-run"] === true;
@@ -11500,7 +11510,7 @@ function uninstallNow(ctx) {
   for (const f of removeRecorded(actx, only, { keep })) removed.add(f);
   if (!dryRun) {
     try {
-      fs34.rmdirSync(path31.join(ctx.paths.home, "backups"));
+      fs35.rmdirSync(path31.join(ctx.paths.home, "backups"));
     } catch {
     }
   }
@@ -11510,13 +11520,13 @@ function uninstallNow(ctx) {
     ctx.out(`kept the hook scripts, the app and the manifest because ${unread.join(", ")} could not be read; repair it, then run superbrain uninstall again to finish the removal
 `);
   } else if (!only && !dryRun) {
-    fs34.rmSync(ctx.paths.appDir, { recursive: true, force: true });
-    fs34.rmSync(ctx.paths.shim, { force: true });
+    fs35.rmSync(ctx.paths.appDir, { recursive: true, force: true });
+    fs35.rmSync(ctx.paths.shim, { force: true });
     try {
-      fs34.rmdirSync(ctx.paths.binDir);
+      fs35.rmdirSync(ctx.paths.binDir);
     } catch {
     }
-    if (readManifest(ctx.paths).entries.length === 0) fs34.rmSync(ctx.paths.installed, { force: true });
+    if (readManifest(ctx.paths).entries.length === 0) fs35.rmSync(ctx.paths.installed, { force: true });
   }
   return 0;
 }
@@ -11528,7 +11538,7 @@ var uninstall2 = {
   run(ctx) {
     const stray = rejectStrayArguments(ctx, "uninstall");
     if (stray !== 0) return stray;
-    if (ctx.values["dry-run"] === true || !fs34.existsSync(ctx.paths.home)) return uninstallNow(ctx);
+    if (ctx.values["dry-run"] === true || !fs35.existsSync(ctx.paths.home)) return uninstallNow(ctx);
     return withLock(ctx.paths.installLock, () => uninstallNow(ctx), { timeoutMs: INSTALL_LOCK_WAIT_MS });
   }
 };

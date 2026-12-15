@@ -101,7 +101,7 @@ function terminalHookFile(cmd: string): string {
 
 function agentContent(ctx: AdapterContext, agentFile: string): string {
   const charter = fillPlaceholders(readCharter(ctx.env), ctx, { charterPath: agentFile, howToCallLibrarian: HOW_TO_CALL });
-  return `---\ndescription: ${AGENT_DESCRIPTION}\n---\n${charter}`;
+  return `---\nname: librarian\ndescription: ${AGENT_DESCRIPTION}\n---\n${charter}`;
 }
 
 function contract(ctx: AdapterContext, agentFile: string): string {

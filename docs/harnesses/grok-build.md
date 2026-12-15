@@ -35,8 +35,9 @@ because other harnesses install there and a shared folder would be written by tw
 | `<SuperBrain home>/hooks/grok-build-terminal-session-start.mjs` | when `<root>` is `.grok` | the terminal agent session-start wrapper, a managed file |
 | `.grok/hooks/superbrain.json` | when `<root>` is `.grok` | the terminal agent hook file, written whole by SuperBrain |
 
-The agent file carries only `description` in its front matter. The documented `name` is derived from the file name
-(`librarian`), there is no `tools` key (a subagent inherits the parent's tools), and the other optional keys (`model`,
+The agent file carries `name: librarian` and a `description` in its front matter. The name is required: Grok Build's
+terminal agent lists an agent from `.grok/agents` only when the front matter has a `name`, and ignores the file name (checked
+with `grok inspect` on Grok Build 2.0.21). There is no `tools` key (a subagent inherits the parent's tools), and the other optional keys (`model`,
 `readonly`) are left unset so the Librarian can write to the store and uses the user's model. A named subagent is
 called by putting `/librarian` in the prompt.
 

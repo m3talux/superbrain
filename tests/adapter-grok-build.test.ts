@@ -65,7 +65,7 @@ describe("grok-build adapter", () => {
     const root = path.join(base(), ".cursor");
     for (const s of SKILLS) expect(fs.existsSync(path.join(root, "skills", s, "SKILL.md"))).toBe(true);
     const agent = fs.readFileSync(path.join(root, "agents", "librarian.md"), "utf8");
-    expect(agent).toMatch(/^---\ndescription: [^:\n]+\n---\n/);
+    expect(agent).toMatch(/^---\nname: librarian\ndescription: [^:\n]+\n---\n/);
     expect(agent).toContain("The Librarian");
     expect(agent).not.toMatch(/\{\{/);
     expect(fs.existsSync(path.join(base(), ".grok"))).toBe(false);
@@ -177,11 +177,12 @@ const hookCommand = (script: string) => `node '${script}'`;
 const scriptPath = (name: string) => path.join(sb.home, "hooks", `grok-build-${name}.mjs`);
 
 describe("grok-build agent file wording", () => {
-  it("has no tools or name key and tells the host to call the subagent with /librarian", () => {
+  it("names the agent, has no tools key and tells the host to call the subagent with /librarian", () => {
     grokBuild.install(ctxFor("project"));
     const agent = fs.readFileSync(path.join(project, ".cursor", "agents", "librarian.md"), "utf8");
     const front = agent.split("---\n")[1];
-    expect(front).not.toMatch(/^(tools|name):/m);
+    expect(front).toMatch(/^name: librarian$/m);
+    expect(front).not.toMatch(/^tools:/m);
     const contract = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
     expect(contract).toContain('"/librarian job:recall');
     expect(contract).not.toContain("by name with a brief");

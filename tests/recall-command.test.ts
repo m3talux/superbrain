@@ -90,6 +90,7 @@ describe("recall", () => {
 
   it("fails with recall: on stderr, never nothing held, when the catalogue cannot be read", async () => {
     add("decisions", "a", "Adopt a linter", "lint everything");
+    fs.rmSync(path.join(sb.store, ".machine/index.md"), { force: true });
     fs.mkdirSync(path.join(sb.store, ".machine/index.md"), { recursive: true });
     const r = await cli(sb, ["recall", "linter"]);
     expect(r.code).not.toBe(0);
