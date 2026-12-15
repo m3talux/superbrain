@@ -15,7 +15,7 @@ afterEach(() => sb?.cleanup());
 const file = () => path.join(sb.store, "sessions/fix-the-loop.md");
 const today = () => /^created: (\S+)/m.exec(fs.readFileSync(file(), "utf8"))![1];
 
-const SECTIONS = ["TLDR", "Goal", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
+const SECTIONS = ["TLDR", "Goal", "Facts", "Struggles", "Decided and rejected", "Accepted solution", "Owed", "For later", "Refs", "Written to memory"];
 
 function closeNote(outcome: string, skip: string[] = []): void {
   let text = fs.readFileSync(file(), "utf8").replace("outcome: open", `outcome: ${outcome}`);
