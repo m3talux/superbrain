@@ -17,7 +17,7 @@ const FACTS = [
 
 const sessionNote = (facts: string[]) => `---
 id: m-1
-summary: "Planning the move to Lisbon. Facts: the move date, the user's new editor, Dana's new job"
+summary: Planning the move to Lisbon; facts on the move date, the user's new editor, Dana's new job
 cues: [relocating abroad, moving house, switched code editor, sister's new job]
 kind: session
 area: personal
